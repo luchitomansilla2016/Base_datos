@@ -16850,14 +16850,14 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       let sections = moduloFormFields[currentTable] || moduloFormFields.personal;
 
       // Si estamos editando un personal existente, ocultar las secciones de incorporación
-      if (isEdit && (currentTable === 'personal' || currentTable === 'oficiales')) {
+      if (isEdit && (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte')) {
         sections = sections.filter(s => !s.id || !s.id.startsWith('sec_datos_'));
       }
 
       form.innerHTML = sections.map(sec => {
         const fieldsHtml = sec.fields.map(k => {
           let meta = { ...(allFieldMeta[k] || { label: k, type: 'text', cls: '' }) };
-          if (currentTable === 'personal' || currentTable === 'oficiales') {
+          if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
             if (k === 'unidad_de_origen') {
               meta.cls = 'col-span-3'; // Ampliado hacia la derecha completando la fila con ESPECIALIDAD (1 + 3 = 4)
             } else if (k === 'lista_de_revista') {
@@ -16972,7 +16972,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
             return `<div class="field ${meta.cls || ''}"><label for="${k}">${meta.label}</label><input id="${k}" type="text" placeholder="Causal o motivo del pase a disponibilidad / retiro" /></div>`;
           }
 
-          if (k === 'incorp_motivo' || k === 'dest_incorp_motivo' || (currentTable === 'reasignados' && k === 'motivo') || ((currentTable === 'personal' || currentTable === 'oficiales') && k === 'motivo')) {
+          if (k === 'incorp_motivo' || k === 'dest_incorp_motivo' || (currentTable === 'reasignados' && k === 'motivo') || ((currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') && k === 'motivo')) {
             const motivoList = ['NECESIDAD DEL SERVICIO', 'A SU SOLICITUD', 'PERMUTA'];
             return `<div class="field ${meta.cls || ''}">
               <label for="${k}">${meta.label}</label>
@@ -17019,7 +17019,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
             const espOpts = (catalogos['especialidad'] && catalogos['especialidad'].length)
               ? catalogos['especialidad']
               : ['ABOGADO', 'ECONOMISTA', 'INV. CRIMI.', 'ING. QUIMICO', 'ORDEN PUBL. SEG.', 'POLICÍA'];
-            const defaultVal = (!isEdit && (currentTable === 'personal' || currentTable === 'oficiales')) ? (espOpts.find(o => normalizeText(o) === 'policia') || espOpts[0] || '') : '';
+            const defaultVal = (!isEdit && (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte')) ? (espOpts.find(o => normalizeText(o) === 'policia') || espOpts[0] || '') : '';
             const optionsHtml = espOpts.map(o => {
               const selected = (!isEdit && defaultVal && o.toUpperCase() === defaultVal.toUpperCase()) ? ' selected' : '';
               return `<option value="${esc(o)}"${selected}>${esc(o)}</option>`;
@@ -17047,7 +17047,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
 
           if (k === 'cargo') {
             const cargoOpts = (catalogos['cargo'] || []).length ? catalogos['cargo'] : ['OPERATIVO', 'ADMINISTRATIVO', 'JEFE', 'COMISARIO', 'SECRETARIO', 'OFAD'];
-            const defaultVal = (!isEdit && (currentTable === 'personal' || currentTable === 'oficiales')) ? 'OPERATIVO' : '';
+            const defaultVal = (!isEdit && (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte')) ? 'OPERATIVO' : '';
             const optionsHtml = cargoOpts.map(o => {
               const selected = (!isEdit && defaultVal && o.toUpperCase() === defaultVal.toUpperCase()) ? ' selected' : '';
               return `<option value="${esc(o)}"${selected}>${esc(o)}</option>`;
@@ -17070,7 +17070,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
 
           if (opts && opts.length) {
             let defaultVal = '';
-            if ((currentTable === 'personal' || currentTable === 'oficiales') && !isEdit) {
+            if ((currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') && !isEdit) {
               if (k === 'situacion_actual') defaultVal = 'PRESENTE';
               else if (k === 'cargo') defaultVal = 'OPERATIVO';
               else if (k === 'aptitud_psicosomatico') defaultVal = 'APTO CODIGO 0';
@@ -17104,7 +17104,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
 
       const condEl = document.getElementById('condicion');
       if (condEl) {
-        if (currentTable === 'personal' || currentTable === 'oficiales') {
+        if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
           condEl.addEventListener('change', updateCondicionVisibility);
           condEl.addEventListener('input', updateCondicionVisibility);
         } else if (currentTable === 'destacados') {
@@ -17123,7 +17123,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
         } else if (currentTable === 'en_curso') {
           sitEl.addEventListener('change', () => checkSituacionRetornoCursoVisibility(true));
           sitEl.addEventListener('input', () => checkSituacionRetornoCursoVisibility(true));
-        } else if (currentTable === 'personal' || currentTable === 'oficiales') {
+        } else if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
           sitEl.addEventListener('change', function() {
             const val = String(this.value || '').trim().toUpperCase();
             if (val === 'REFERIDO') {
@@ -22206,7 +22206,7 @@ REGLAS CRÍTICAS:
       if (btnVerOrden) btnVerOrden.style.display = 'none';
 
       const btnGenDocPer = document.getElementById('btnGenerarDocPersonal');
-      if (btnGenDocPer) btnGenDocPer.style.display = ((currentTable === 'personal' || currentTable === 'oficiales') && !current && canEdit()) ? 'inline-block' : 'none';
+      if (btnGenDocPer) btnGenDocPer.style.display = ((currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') && !current && canEdit()) ? 'inline-block' : 'none';
 
       const btnSaveGen = document.getElementById('btnSaveAndGenOrden');
       if (btnSaveGen) btnSaveGen.style.display = 'none';
@@ -22219,7 +22219,7 @@ REGLAS CRÍTICAS:
             if (el) {
               const meta = allFieldMeta[k] || {};
               let val = '';
-              if ((currentTable === 'personal' || currentTable === 'oficiales') && (personalDbColumnMap[k] || k === 'observaciones' || k === 'observacion')) {
+              if ((currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') && (personalDbColumnMap[k] || k === 'observaciones' || k === 'observacion')) {
                 val = firstValue(current, [personalDbColumnMap[k], k, 'OBSERVACIONES', 'observaciones', 'OBSERVACION', 'observacion', 'detalle']);
                 if (!val && (k === 'observaciones' || k === 'observacion')) {
                   val = getObservacionEfectivo(current);
@@ -22384,7 +22384,7 @@ REGLAS CRÍTICAS:
         }
       } else {
         // Valores por defecto al abrir formulario de NUEVO REGISTRO
-        if (currentTable === 'personal' || currentTable === 'oficiales') {
+        if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
           const todayYMD = new Date().toISOString().slice(0, 10);
 
           const fIncorpEl = document.getElementById('fecha_de_incorporacion');
@@ -22444,7 +22444,7 @@ REGLAS CRÍTICAS:
         checkDestacadoRetornoVisibility();
       }
 
-      if (currentTable === 'personal' || currentTable === 'oficiales') {
+      if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
         const cipEl = document.getElementById('cip');
         const dniEl = document.getElementById('dni');
         if (cipEl) {
@@ -22494,7 +22494,7 @@ REGLAS CRÍTICAS:
             if (el && el.value !== undefined) {
               const val = el.value.trim();
               current[k] = val;
-              if ((currentTable === 'personal' || currentTable === 'oficiales') && (personalDbColumnMap[k] || k === 'observaciones' || k === 'observacion')) {
+              if ((currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') && (personalDbColumnMap[k] || k === 'observaciones' || k === 'observacion')) {
                 current[personalDbColumnMap[k]] = val;
               } else if (currentTable === 'referidos' && referidosDbColumnMap[k]) {
                 current[referidosDbColumnMap[k]] = val;
@@ -22600,7 +22600,7 @@ REGLAS CRÍTICAS:
       if (!canEdit()) return;
 
       // Validación de duplicados al crear o editar en PERSONAL u OFICIALES
-      if (currentTable === 'personal' || currentTable === 'oficiales') {
+      if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
         const cipInp = onlyDigits(document.getElementById('cip')?.value || '');
         const dniInp = onlyDigits(document.getElementById('dni')?.value || '');
         const dupCheck = await validarDuplicadosPersonal(cipInp, dniInp, current ? current.id : null);
@@ -22611,7 +22611,7 @@ REGLAS CRÍTICAS:
       }
 
       // Si es un nuevo registro en PERSONAL u OFICIALES, abrir modal para seleccionar tipo de documento a generar
-      if (!current && (currentTable === 'personal' || currentTable === 'oficiales')) {
+      if (!current && (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte')) {
         return openGenerarDocNuevoPersonalModal(e);
       }
 
@@ -22660,7 +22660,7 @@ REGLAS CRÍTICAS:
             if (['cip', 'dni', 'celular'].includes(k)) v = onlyDigits(v);
             const finalVal = v === '' ? null : (meta.type === 'number' ? Number(v) : v);
 
-            if (currentTable === 'personal' || currentTable === 'oficiales') {
+            if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
               const dbCol = personalDbColumnMap[k];
               if (dbCol) {
                 obj[dbCol] = finalVal;
@@ -22742,7 +22742,7 @@ REGLAS CRÍTICAS:
           });
         }
 
-        const cipVal = (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'referidos') ? (obj['CIP'] || obj['cip']) : obj['cip'];
+        const cipVal = (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte' || currentTable === 'referidos') ? (obj['CIP'] || obj['cip']) : obj['cip'];
         if (!cipVal || String(cipVal).length < 6) { 
           toast('Ingrese un CIP válido (mínimo 6 dígitos)', 'warning'); 
           return; 
@@ -22764,7 +22764,7 @@ REGLAS CRÍTICAS:
           if (finalPayload['FECHA DOC RETORNO'] !== undefined && finalPayload['FECHA_DOC_RETORNO'] === undefined) {
             finalPayload['FECHA_DOC_RETORNO'] = finalPayload['FECHA DOC RETORNO'];
           }
-        } else if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'cambio_subunidad') {
+        } else if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte' || currentTable === 'cambio_subunidad') {
           finalPayload = buildCleanPersonalPayload(obj);
           delete finalPayload['OBSERVACIONES'];
           delete finalPayload['observaciones'];
@@ -22783,7 +22783,7 @@ REGLAS CRÍTICAS:
             } else if (currentTable === 'referidos') {
               const refFilter = buildReferidosTargetFilter(current);
               return await req(API + refFilter, { method: 'PATCH', body: JSON.stringify(payload) });
-            } else if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'cambio_subunidad') {
+            } else if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte' || currentTable === 'cambio_subunidad') {
               const cipKey = firstValue(current, ['CIP', 'cip']);
               const dbCipCol = getDbColumnKey('CIP', tableSampleRows['personal'] || rows?.[0]);
               return await req(API + `?${encodeURIComponent(dbCipCol)}=eq.` + encodeURIComponent(cipKey), { method: 'PATCH', body: JSON.stringify(payload) });
@@ -22797,7 +22797,7 @@ REGLAS CRÍTICAS:
             await tryPatch(finalPayload);
           } catch (errPatch) {
             const errStr = String(errPatch?.message || errPatch || '');
-            if ((currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'cambio_subunidad') && (errStr.includes('OBSERVACIONES') || errStr.includes('observaciones') || errStr.includes('42703'))) {
+            if ((currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte' || currentTable === 'cambio_subunidad') && (errStr.includes('OBSERVACIONES') || errStr.includes('observaciones') || errStr.includes('42703'))) {
               console.warn('Columna OBSERVACIONES no encontrada en base de datos personal_policial, guardando sin esta columna:', errPatch);
               delete finalPayload['OBSERVACIONES'];
               delete finalPayload['observaciones'];
@@ -22807,7 +22807,7 @@ REGLAS CRÍTICAS:
             }
           }
         } else {
-          if (API === API_PERSONAL || currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'cambio_subunidad') {
+          if (API === API_PERSONAL || currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte' || currentTable === 'cambio_subunidad') {
             delete finalPayload['OBSERVACIONES'];
             delete finalPayload['observaciones'];
             delete finalPayload['observacion'];
@@ -22828,7 +22828,7 @@ REGLAS CRÍTICAS:
           } catch (_) {}
 
           // Sincronización automática al registrar nuevo efectivo en PERSONAL u OFICIALES
-          if (currentTable === 'personal' || currentTable === 'oficiales') {
+          if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
             const condVal = String(document.getElementById('condicion')?.value || obj['CONDICIÓN'] || '').trim().toUpperCase();
             const cipClean = onlyDigits(document.getElementById('cip')?.value || obj['CIP']);
 
@@ -22953,7 +22953,7 @@ REGLAS CRÍTICAS:
               });
             }
 
-            if (currentTable === 'personal' || currentTable === 'oficiales') {
+            if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
               const obsValInput = document.getElementById('observaciones')?.value?.trim() || obj['OBSERVACIONES'] || obj['observaciones'] || '';
               const obsAnterior = String(firstValue(current, ['OBSERVACIONES', 'observaciones', 'observacion']) || '').trim();
               if (obsValInput) {
@@ -23042,6 +23042,7 @@ REGLAS CRÍTICAS:
           _preindexRow(current);
           ordenarRegistros(rows);
           render();
+          if (currentTable === 'parte') closeParteUnidadModal();
           setTimeout(refreshDataSilent, 300);
           return;
         }
