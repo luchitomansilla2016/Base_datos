@@ -3581,6 +3581,7 @@
           <button id="menuIncorpDestacados" class="side-sub-btn" onclick="switchTable('incorporados_destacados')">↳ Destacados</button>
         </div>
         <button id="menuUnidades" class="side-btn" onclick="switchTable('unidades')">&#9635; Unidades</button>
+        <button id="menuParte" class="side-btn" onclick="switchTable('parte')">&#128202; Parte</button>
         <button id="menuCambioSubunidad" class="side-btn" onclick="switchTable('cambio_subunidad')">&#9635; Cambio de subunidad</button>
         <button id="menuAuditoria" class="side-btn admin-only" onclick="openAuditPanel()" style="display:none">&#9635; Auditor&iacute;a</button>
       </div>
@@ -7196,6 +7197,7 @@
       incorporados_reasignados: { title: 'INCORP. POR REASIGNACIÓN', api: API_INCORPORADOS_REASIGNADOS, menu: 'menuIncorpReasignados', optValue: '', optLabel: 'INCORP. REASIGNACIÓN' },
       incorporados_destacados: { title: 'INCORP. POR DESTAQUE', api: API_INCORPORADOS_DESTACADOS, menu: 'menuIncorpDestacados', optValue: 'PRESENTE', optLabel: 'PRESENTES' },
       unidades: { title: 'UNIDADES POR DIVISI\u00d3N', api: API_UNIDADES, menu: 'menuUnidades', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
+      parte: { title: 'PARTE DE PERSONAL POR DIVISI\u00d3N Y UNIDAD', api: API_PERSONAL, menu: 'menuParte', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
       cambio_subunidad: { title: 'CAMBIO DE SUBUNIDAD', api: API_PERSONAL, menu: 'menuCambioSubunidad', optValue: '', optLabel: 'TODAS LAS SUBUNIDADES' }
     };
 
@@ -8483,7 +8485,7 @@
         const orderParam = (tableSnapshot === 'referidos') ? '' : '&order=id.asc';
 
         const fetchRowsPromise = (async () => {
-          if (tableSnapshot === 'personal' || tableSnapshot === 'cambio_subunidad' || tableSnapshot === 'oficiales') {
+          if (tableSnapshot === 'personal' || tableSnapshot === 'cambio_subunidad' || tableSnapshot === 'oficiales' || tableSnapshot === 'parte') {
             const [p0, p1, p2] = await Promise.all([
               req(apiSnapshot + '?select=*' + orderParam + '&offset=0&limit=' + pageSize),
               req(apiSnapshot + '?select=*' + orderParam + '&offset=1000&limit=' + pageSize),
@@ -8527,7 +8529,7 @@
         rows = (loadedRows || []).map(_preindexRow);
         tableSampleRows[tableSnapshot] = (rows && rows[0]) ? rows[0] : null;
         ordenarRegistros(rows);
-        if (currentTable === 'unidades' || currentTable === 'cambio_subunidad' || currentTable === 'oficiales') {
+        if (currentTable === 'unidades' || currentTable === 'cambio_subunidad' || currentTable === 'oficiales' || currentTable === 'parte') {
           configureModuleStatusSelect();
         }
         buildAdvancedFilters();
@@ -8729,7 +8731,7 @@
         return;
       }
 
-      if (currentTable === 'unidades') {
+      if (currentTable === 'unidades' || currentTable === 'parte') {
         const divOrder = [
           'JEFATURA',
           'ESTADO MAYOR',
@@ -8875,7 +8877,9 @@
           ? 'Buscar efectivo por CIP, DNI, Apellidos y Nombres, Lista de Revista o Documento...'
           : (tableName === 'oficiales')
             ? 'Buscar oficial o mando por CIP, Grado, Apellidos y Nombres, Cargo o Lista de Revista...'
-            : 'Buscar por nombres, DNI, CIP, unidad, curso, destino...';
+            : (tableName === 'parte')
+              ? 'Buscar divisi\u00f3n o unidad (ej. DIVOPUS, COMISARIA, DIVINCRI)...'
+              : 'Buscar por nombres, DNI, CIP, unidad, curso, destino...';
       }
       configureModuleStatusSelect();
       updatePrimaryActionButton();
@@ -8910,6 +8914,8 @@
         headRow.innerHTML = `<th style="width:88px;">CIP</th><th style="width:95px;">GRADO</th><th>APELLIDOS Y NOMBRES</th><th>LISTA DE REVISTA ACTUAL (SUBUNIDAD)</th><th style="width:135px;">FECHA INCORPORACI&Oacute;N</th><th>DOCUMENTO QUE SUSTENTA</th><th style="width:215px;text-align:center;">ACCI&Oacute;N</th>`;
       } else if (currentTable === 'unidades') {
         headRow.innerHTML = `<th style="width:48px;">N&deg;</th><th style="width:155px;">CLASIFICACI&Oacute;N</th><th>DPTO / COMISAR&Iacute;A (NIVEL 2)</th><th>SECCI&Oacute;N (NIVEL 3)</th><th>&Aacute;REA (NIVEL 4)</th><th>DENOMINACI&Oacute;N OFICIAL (LISTA DE REVISTA)</th><th style="width:105px;text-align:center;">ACCI&Oacute;N</th>`;
+      } else if (currentTable === 'parte') {
+        headRow.innerHTML = `<th style="width:52px;text-align:center;">N&deg;</th><th>UNIDAD / SUBUNIDAD (LISTA DE REVISTA)</th><th style="width:120px;text-align:center;">OFICIALES</th><th style="width:130px;text-align:center;">SUBOFICIALES</th><th style="width:130px;text-align:center;">PERSONAL CAS</th><th style="width:110px;text-align:center;">TOTAL</th>`;
       } else if (currentTable === 'incorporados_destacados') {
         headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD ACTUAL</th><th>LISTA REVISTA ANT.</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>FECHA INCORP</th><th>MOTIVO</th><th>DOC. REFERENCIA</th><th>DESTINO</th><th>N° INCLUSIÓN</th><th>F. INCLUSIÓN</th><th>DOC. PONE DISP.</th><th>F. DOC</th><th>F. RETORNO</th><th>DOC. RETORNO</th><th>N° EXCLUSIÓN</th><th>F. EXCLUSIÓN</th><th>OBSERVACIÓN</th>`;
       } else {
@@ -9655,9 +9661,253 @@
       return `<span class="pill" style="font-weight:700; font-size:11px;">${esc(raw)}</span>`;
     }
 
+    let _parteSoloConPersonal = false;
+
+    function toggleParteSoloConPersonal() {
+      _parteSoloConPersonal = !_parteSoloConPersonal;
+      render();
+    }
+
+    function clasificarCategoriaParte(r) {
+      if (!r) return 'SUBOFICIAL';
+      const grado = normalizeText(firstValue(r, ['grado', 'GRADO']) || '');
+      const jerarquia = normalizeText(firstValue(r, ['jerarquia', 'JERARQUIA']) || '');
+      const condicion = normalizeText(firstValue(r, ['condicion', 'CONDICIÓN', 'CONDICION']) || '');
+      const situacion = normalizeText(firstValue(r, ['situacion_actual', 'SITUACIÓN ACTUAL', 'SITUACION ACTUAL']) || '');
+      const blob = `${grado} ${jerarquia} ${condicion} ${situacion}`;
+
+      if (/\bcas\b/.test(blob) || blob.includes('personal cas') || blob.includes('contrato administrativo') || blob.includes('ec cas') || blob.includes('empleado civil')) {
+        return 'CAS';
+      }
+
+      const sc = getGradoRankScore(firstValue(r, ['grado', 'GRADO']));
+      const esGradoSub = grado.startsWith('ss') || grado.startsWith('sb') ||
+        grado.startsWith('st') || grado.startsWith('s1') ||
+        grado.startsWith('s2') || grado.startsWith('s3') ||
+        grado.includes('suboficial') || jerarquia.includes('suboficial');
+
+      if (!esGradoSub && ((sc >= 1 && sc <= 7) || (jerarquia.includes('oficial') && !jerarquia.includes('suboficial')))) {
+        return 'OFICIAL';
+      }
+
+      return 'SUBOFICIAL';
+    }
+
+    function buildParteData(records, searchQuery = '', divFilter = '', soloConPersonal = false) {
+      const divOrderBase = [
+        'JEFATURA',
+        'ESTADO MAYOR',
+        'UNIADM (UE - HUANUCO)',
+        'DIVREINT',
+        'DIVINCRI',
+        'DIVPOCOM',
+        'DIVOPUS HUANUCO',
+        'DIVOPUS LEONCIO PRADO',
+        'DIVOPUS PUERTO INCA',
+        'DIVCUD HUANUCO'
+      ];
+
+      const divMap = new Map();
+      const unitLookup = new Map();
+
+      function ensureDivision(divKey, divLabel) {
+        const key = String(divKey || 'OTRAS / SIN DIVISIÓN').trim() || 'OTRAS / SIN DIVISIÓN';
+        if (!divMap.has(key)) {
+          divMap.set(key, {
+            division: key,
+            divisionNombre: String(divLabel || key).trim(),
+            unitsMap: new Map(),
+            oficiales: 0,
+            suboficiales: 0,
+            cas: 0,
+            total: 0
+          });
+        }
+        return divMap.get(key);
+      }
+
+      function ensureUnit(divObj, unitKey, unitMeta = {}) {
+        const normU = normalizeText(unitKey || '').toUpperCase().trim() || 'SIN UNIDAD';
+        if (!divObj.unitsMap.has(normU)) {
+          divObj.unitsMap.set(normU, {
+            unidad: String(unitKey || 'SIN UNIDAD').trim() || 'SIN UNIDAD',
+            nivel2: String(unitMeta.nivel2 || '').trim(),
+            nivel3: String(unitMeta.nivel3 || '').trim(),
+            cataloged: Boolean(unitMeta.cataloged),
+            order: unitMeta.order !== undefined ? unitMeta.order : 999999,
+            oficiales: 0,
+            suboficiales: 0,
+            cas: 0,
+            total: 0
+          });
+        }
+        return divObj.unitsMap.get(normU);
+      }
+
+      // 1. Sembrar todas las divisiones y unidades oficiales del catálogo
+      (unidadesCatalog || []).forEach((u, idx) => {
+        const n1 = String(u.nivel_1 || '').trim();
+        if (!n1 || n1.toUpperCase() === 'TODOS') return;
+        const divObj = ensureDivision(n1, u.nivel_1_nombre || n1);
+        const uName = unidadNombreFinal(u) || n1;
+        const unitObj = ensureUnit(divObj, uName, {
+          nivel2: u.nivel_2_nombre || u.nivel_2 || '',
+          nivel3: u.nivel_3_nombre || u.nivel_3 || '',
+          cataloged: true,
+          order: Number(u.id) || idx
+        });
+
+        [uName, u.nivel_4_nombre, u.nivel_3_nombre, u.nivel_2_nombre, u.nivel_1_nombre].forEach(alias => {
+          const k = normalizeText(alias || '').toUpperCase().trim();
+          if (k && !unitLookup.has(k)) {
+            unitLookup.set(k, { divObj, unitObj });
+          }
+        });
+      });
+
+      // 2. Contar efectivos por unidad y categoría
+      (records || []).forEach(r => {
+        const rev = String(firstValue(r, ['lista_de_revista', 'LISTA DE REVISTA', 'lista_revista']) || '').trim();
+        const normRev = normalizeText(rev).toUpperCase().trim();
+        let target = normRev ? unitLookup.get(normRev) : null;
+
+        if (!target) {
+          let divKey = rev ? (canonicalDivision(rev) || 'OTRAS / SIN DIVISIÓN') : 'OTRAS / SIN DIVISIÓN';
+          // Si canonicalDivision devolvió 'UNIADM', mapearlo a 'UNIADM (UE - HUANUCO)' si existe en divMap
+          if (divKey === 'UNIADM' && divMap.has('UNIADM (UE - HUANUCO)')) {
+            divKey = 'UNIADM (UE - HUANUCO)';
+          }
+          const divObj = ensureDivision(divKey, divKey);
+          const uLabel = rev || 'SIN LISTA DE REVISTA';
+          const unitObj = ensureUnit(divObj, uLabel, { cataloged: false, order: 999999 });
+          target = { divObj, unitObj };
+        }
+
+        const cat = clasificarCategoriaParte(r);
+        if (cat === 'OFICIAL') {
+          target.unitObj.oficiales++;
+          target.divObj.oficiales++;
+        } else if (cat === 'CAS') {
+          target.unitObj.cas++;
+          target.divObj.cas++;
+        } else {
+          target.unitObj.suboficiales++;
+          target.divObj.suboficiales++;
+        }
+        target.unitObj.total++;
+        target.divObj.total++;
+      });
+
+      // 3. Filtrar y ordenar
+      const qNorm = normalizeText(searchQuery || '').trim();
+      const divFilterUpper = String(divFilter || '').trim().toUpperCase();
+
+      const divisions = Array.from(divMap.values())
+        .filter(d => !divFilterUpper || d.division.toUpperCase() === divFilterUpper)
+        .map(d => {
+          const allUnits = Array.from(d.unitsMap.values()).sort((a, b) => a.order - b.order || a.unidad.localeCompare(b.unidad));
+          const divMatch = qNorm && (normalizeText(d.division).includes(qNorm) || normalizeText(d.divisionNombre).includes(qNorm));
+          const units = allUnits.filter(u => {
+            if (soloConPersonal && u.total === 0) return false;
+            if (!qNorm || divMatch) return true;
+            return normalizeText(u.unidad).includes(qNorm) || normalizeText(u.nivel2).includes(qNorm) || normalizeText(u.nivel3).includes(qNorm);
+          });
+          const oficiales = units.reduce((s, u) => s + u.oficiales, 0);
+          const suboficiales = units.reduce((s, u) => s + u.suboficiales, 0);
+          const cas = units.reduce((s, u) => s + u.cas, 0);
+          const total = units.reduce((s, u) => s + u.total, 0);
+          return {
+            division: d.division,
+            divisionNombre: d.divisionNombre,
+            units,
+            oficiales,
+            suboficiales,
+            cas,
+            total
+          };
+        })
+        .filter(d => d.units.length > 0)
+        .sort((a, b) => {
+          const ia = divOrderBase.indexOf(a.division);
+          const ib = divOrderBase.indexOf(b.division);
+          if (a.division === 'OTRAS / SIN DIVISIÓN') return 1;
+          if (b.division === 'OTRAS / SIN DIVISIÓN') return -1;
+          if (ia !== -1 && ib !== -1) return ia - ib;
+          if (ia !== -1) return -1;
+          if (ib !== -1) return 1;
+          return a.division.localeCompare(b.division);
+        });
+
+      const totals = divisions.reduce((acc, d) => {
+        acc.oficiales += d.oficiales;
+        acc.suboficiales += d.suboficiales;
+        acc.cas += d.cas;
+        acc.total += d.total;
+        acc.unitsCount += d.units.length;
+        return acc;
+      }, { oficiales: 0, suboficiales: 0, cas: 0, total: 0, unitsCount: 0, divisionsCount: divisions.length });
+
+      return { divisions, totals };
+    }
+
     function renderGenericRows(filtered) {
       const tbody = document.getElementById('tbody');
       if (!tbody) return;
+      if (currentTable === 'parte') {
+        const q = (document.getElementById('q')?.value || '').trim();
+        const divFilter = document.getElementById('filterModuloEstado')?.value || '';
+        const parte = buildParteData(rows, q, divFilter, _parteSoloConPersonal);
+        if (!parte.divisions.length) {
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:28px; color:var(--muted); font-weight:700;">No se encontraron divisiones o unidades para el filtro seleccionado.</td></tr>`;
+          return;
+        }
+        let htmlOut = '';
+        parte.divisions.forEach(d => {
+          htmlOut += `
+            <tr style="background: linear-gradient(90deg, #06351f 0%, #0b5a3c 100%); color: #ffffff;">
+              <td colspan="6" style="padding: 10px 14px; font-weight: 900; font-size: 13px; letter-spacing: 0.35px; border-top: 2px solid #d8b23f;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                  <span>&#127963;&#65039; DIVISI&Oacute;N: <span style="color:#fde047;">${esc(d.division)}</span>${d.divisionNombre && d.divisionNombre !== d.division ? ` <span style="font-weight:600; color:#cbd5e1; font-size:11.5px; margin-left:6px;">(${esc(d.divisionNombre)})</span>` : ''}</span>
+                  <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+                    <span style="background:rgba(255,255,255,0.16); color:#f8fafc; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700;">Unidades: ${d.units.length}</span>
+                    <span style="background:#1e3a8a; color:#dbeafe; border:1px solid #60a5fa; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">Oficiales: ${d.oficiales}</span>
+                    <span style="background:#065f46; color:#d1fae5; border:1px solid #34d399; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">Suboficiales: ${d.suboficiales}</span>
+                    <span style="background:#78350f; color:#fef3c7; border:1px solid #fbbf24; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">CAS: ${d.cas}</span>
+                    <span style="background:#d8b23f; color:#06351f; padding:2px 10px; border-radius:999px; font-size:11.5px; font-weight:900;">Total: ${d.total}</span>
+                  </div>
+                </div>
+              </td>
+            </tr>`;
+          d.units.forEach((u, idx) => {
+            const numBadge = (val, bg, col) => val > 0
+              ? `<span style="display:inline-block; min-width:34px; padding:3px 9px; border-radius:999px; background:${bg}; color:${col}; font-weight:800; font-size:12px;">${val}</span>`
+              : `<span style="color:#94a3b8; font-weight:600; font-size:12px;">0</span>`;
+            htmlOut += `
+              <tr class="data-row" style="cursor:default;">
+                <td style="text-align:center; font-weight:700; color:#64748b;">${idx + 1}</td>
+                <td>
+                  <div style="font-weight:800; color:#0f172a;">${esc(u.unidad)}${!u.cataloged ? ' <span style="font-size:10px; background:#fef3c7; color:#92400e; padding:1px 6px; border-radius:999px; font-weight:700; margin-left:4px;">En registro</span>' : ''}</div>
+                  ${(u.nivel2 && u.nivel2 !== u.unidad) ? `<div style="font-size:11px; color:#64748b; margin-top:2px;">${esc(u.nivel2)}${(u.nivel3 && u.nivel3 !== u.nivel2 && u.nivel3 !== u.unidad) ? ' &middot; ' + esc(u.nivel3) : ''}</div>` : ''}
+                </td>
+                <td style="text-align:center;">${numBadge(u.oficiales, '#dbeafe', '#1e40af')}</td>
+                <td style="text-align:center;">${numBadge(u.suboficiales, '#d1fae5', '#065f46')}</td>
+                <td style="text-align:center;">${numBadge(u.cas, '#fef3c7', '#92400e')}</td>
+                <td style="text-align:center; font-weight:900; font-size:13px; color:#06351f;">${u.total}</td>
+              </tr>`;
+          });
+        });
+
+        htmlOut += `
+          <tr style="background:#f1f5f9; border-top:3px solid #06351f;">
+            <td colspan="2" style="padding:12px 14px; font-weight:900; font-size:13.5px; color:#06351f; text-align:right; letter-spacing:0.3px;">TOTAL GENERAL (${parte.totals.divisionsCount} Divisiones &middot; ${parte.totals.unitsCount} Unidades)</td>
+            <td style="text-align:center; font-weight:900; font-size:14px; color:#1e40af;">${parte.totals.oficiales}</td>
+            <td style="text-align:center; font-weight:900; font-size:14px; color:#065f46;">${parte.totals.suboficiales}</td>
+            <td style="text-align:center; font-weight:900; font-size:14px; color:#92400e;">${parte.totals.cas}</td>
+            <td style="text-align:center; font-weight:900; font-size:15px; color:#ffffff; background:#06351f;">${parte.totals.total}</td>
+          </tr>`;
+        tbody.innerHTML = htmlOut;
+        return;
+      }
       if (currentTable === 'unidades') {
         const allGlobalValid = (rows || []).filter(r => String(r.NIVEL1 || r.nivel_1 || '').trim().toUpperCase() !== 'TODOS');
         const validRows = filtered.filter(r => String(r.NIVEL1 || r.nivel_1 || '').trim().toUpperCase() !== 'TODOS');
@@ -10293,7 +10543,7 @@
       const sitUpper = situacion ? String(situacion).toUpperCase() : '';
       const isGenMod = isGenericModule();
 
-      const filtered = rows.filter(r => {
+      const filtered = (currentTable === 'parte') ? rows : rows.filter(r => {
         const searchBlob = (r._searchBlob !== undefined) ? r._searchBlob : _preindexRow(r)._searchBlob;
         const matchesSearch = !q || searchBlob.includes(q);
         if (!matchesSearch) return false;
@@ -10369,7 +10619,7 @@
       });
       if (false) {
 
-      const filtered = rows.filter(r => {
+      const filtered = (currentTable === 'parte') ? rows : rows.filter(r => {
         const searchBlob = normalizeText([
           firstValue(r, ['cip', 'CIP']),
           firstValue(r, ['dni', 'DNI']),
@@ -10537,6 +10787,21 @@
             .map(([d, c]) => `<span onclick="filterUnidadesByDivision('${esc(d)}')" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#065f46;background:#d1fae5;border:1px solid #065f4630;" title="Clic para filtrar por ${esc(d)}">${esc(d)}: ${c}</span>`)
             .join(' ');
           status.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;"><span>${esc(baseStatus)}</span><span style="color:#cbd5e1;">|</span>${divPills}</div>`;
+        } else if (currentTable === 'parte') {
+          const qVal = (document.getElementById('q')?.value || '').trim();
+          const divVal = document.getElementById('filterModuloEstado')?.value || '';
+          const pResumen = buildParteData(rows, qVal, divVal, _parteSoloConPersonal);
+          const t = pResumen.totals;
+          status.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;">
+            <span><b>PARTE GENERAL</b> &middot; ${t.divisionsCount} Divisiones &middot; ${t.unitsCount} Unidades</span>
+            <span style="color:#cbd5e1;">|</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#1e40af;background:#dbeafe;border:1px solid #93c5fd;">&#11088; OFICIALES: ${t.oficiales}</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#065f46;background:#d1fae5;border:1px solid #6ee7b7;">&#128110; SUBOFICIALES: ${t.suboficiales}</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;">&#129706; PERSONAL CAS: ${t.cas}</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:900;color:#ffffff;background:#06351f;">TOTAL: ${t.total}</span>
+            <button type="button" onclick="toggleParteSoloConPersonal()" style="margin-left:auto; padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid ${_parteSoloConPersonal ? '#065f46' : '#cbd5e1'}; background:${_parteSoloConPersonal ? '#065f46' : '#ffffff'}; color:${_parteSoloConPersonal ? '#ffffff' : '#334155'};">${_parteSoloConPersonal ? '&#10004; Solo con efectivos' : 'Mostrar todas las unidades'}</button>
+            <button type="button" onclick="window.print()" style="padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a;">&#128424; Imprimir</button>
+          </div>`;
         } else if (currentTable === 'oficiales') {
           let oficialesCount = 0;
           let mandosCount = 0;
@@ -10578,6 +10843,33 @@
       if (window.innerWidth > 900) return;
       const box = document.getElementById('mobileCards');
       if (!box) return;
+      if (currentTable === 'parte') {
+        const qVal = (document.getElementById('q')?.value || '').trim();
+        const divVal = document.getElementById('filterModuloEstado')?.value || '';
+        const parte = buildParteData(rows, qVal, divVal, _parteSoloConPersonal);
+        if (!parte.divisions.length) {
+          box.innerHTML = '<div class="person-card"><h3>Sin datos</h3><div class="meta">No se encontraron divisiones o unidades con los filtros actuales.</div></div>';
+          return;
+        }
+        box.innerHTML = parte.divisions.map(d => {
+          const header = `<div style="background:linear-gradient(90deg,#06351f,#0b5a3c); color:#fde047; font-weight:900; padding:8px 12px; border-radius:8px; margin:10px 0 6px; font-size:12.5px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <span>&#127963;&#65039; ${esc(d.division)}</span>
+            <span style="color:#fff; font-size:11px;">Of: ${d.oficiales} &middot; SO: ${d.suboficiales} &middot; CAS: ${d.cas} &middot; Total: ${d.total}</span>
+          </div>`;
+          const cards = d.units.map(u => `
+            <article class="person-card">
+              <h3>${esc(u.unidad)}</h3>
+              <div class="meta">
+                <div><b>Oficiales</b><span style="color:#1e40af; font-weight:800;">${u.oficiales}</span></div>
+                <div><b>Suboficiales</b><span style="color:#065f46; font-weight:800;">${u.suboficiales}</span></div>
+                <div><b>Personal CAS</b><span style="color:#92400e; font-weight:800;">${u.cas}</span></div>
+                <div><b>Total</b><span style="color:#06351f; font-weight:900;">${u.total}</span></div>
+              </div>
+            </article>`).join('');
+          return header + cards;
+        }).join('');
+        return;
+      }
       if (currentTable === 'oficiales') {
         if (!filtered || !filtered.length) {
           box.innerHTML = '<div class="person-card"><h3>Sin registros</h3><div class="meta">No se encontraron oficiales o mandos con el filtro seleccionado.</div></div>';
@@ -13021,6 +13313,10 @@ MOTIVO: ${motivoText}`;
     function updatePrimaryActionButton() {
       const btn = document.getElementById('newRecordBtn');
       if (!btn) return;
+      if (currentTable === 'parte') {
+        btn.style.display = 'none';
+        return;
+      }
       if (currentTable === 'unidades') {
         btn.textContent = '+ Nueva unidad';
       } else if (currentTable === 'cambio_subunidad') {
