@@ -9850,6 +9850,82 @@
       return { divisions, totals };
     }
 
+    function exportParteExcel() {
+      const qVal = (document.getElementById('q')?.value || '').trim();
+      const divVal = document.getElementById('filterModuloEstado')?.value || '';
+      const parte = buildParteData(rows, qVal, divVal, _parteSoloConPersonal);
+      if (!parte.divisions.length) {
+        toast('No hay datos en el Parte para exportar', 'warning');
+        return;
+      }
+
+      const now = new Date();
+      const fechaHora = now.toLocaleDateString('es-PE') + ' ' + now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+      const filtroTexto = divVal ? `DIVISI\u00d3N: ${divVal}` : 'TODAS LAS DIVISIONES';
+
+      let rowsHtml = '';
+      parte.divisions.forEach(d => {
+        rowsHtml += `
+          <tr>
+            <td colspan="2" style="background:#06351f; color:#fde047; font-weight:bold; font-size:12px; padding:6px 8px;">DIVISI\u00d3N: ${esc(d.division)}${d.divisionNombre && d.divisionNombre !== d.division ? ' (' + esc(d.divisionNombre) + ')' : ''} &mdash; [${d.units.length} unidades]</td>
+            <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center;">${d.oficiales}</td>
+            <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center;">${d.suboficiales}</td>
+            <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center;">${d.cas}</td>
+            <td style="background:#d8b23f; color:#06351f; font-weight:bold; text-align:center;">${d.total}</td>
+          </tr>`;
+
+        d.units.forEach((u, idx) => {
+          const detalleSub = (u.nivel2 && u.nivel2 !== u.unidad)
+            ? ` (${u.nivel2}${(u.nivel3 && u.nivel3 !== u.nivel2 && u.nivel3 !== u.unidad) ? ' - ' + u.nivel3 : ''})`
+            : '';
+          rowsHtml += `
+            <tr>
+              <td style="text-align:center; color:#475569;">${idx + 1}</td>
+              <td style="mso-number-format:'\\@';">${esc(u.unidad + detalleSub)}</td>
+              <td style="text-align:center; color:#1e40af; font-weight:bold;">${u.oficiales}</td>
+              <td style="text-align:center; color:#065f46; font-weight:bold;">${u.suboficiales}</td>
+              <td style="text-align:center; color:#92400e; font-weight:bold;">${u.cas}</td>
+              <td style="text-align:center; font-weight:bold; color:#06351f;">${u.total}</td>
+            </tr>`;
+        });
+      });
+
+      const t = parte.totals;
+      rowsHtml += `
+        <tr>
+          <td colspan="2" style="background:#e2e8f0; color:#06351f; font-weight:bold; text-align:right; padding:8px;">TOTAL GENERAL (${t.divisionsCount} Divisiones &middot; ${t.unitsCount} Unidades)</td>
+          <td style="background:#dbeafe; color:#1e40af; font-weight:bold; text-align:center; font-size:13px;">${t.oficiales}</td>
+          <td style="background:#d1fae5; color:#065f46; font-weight:bold; text-align:center; font-size:13px;">${t.suboficiales}</td>
+          <td style="background:#fef3c7; color:#92400e; font-weight:bold; text-align:center; font-size:13px;">${t.cas}</td>
+          <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center; font-size:13px;">${t.total}</td>
+        </tr>`;
+
+      const html = `<html><head><meta charset="utf-8"></head><body>
+        <table border="1" style="border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;">
+          <thead>
+            <tr><th colspan="6" style="background:#0b5a3c; color:#ffffff; font-size:14px; padding:8px;">POLIC\u00cdA NACIONAL DEL PER\u00da &mdash; REGI\u00d3N POLICIAL HU\u00c1NUCO</th></tr>
+            <tr><th colspan="6" style="background:#f8fafc; color:#06351f; font-size:12px; padding:6px;">PARTE NUM\u00c9RICO DE PERSONAL POR DIVISI\u00d3N Y UNIDAD (${esc(filtroTexto)}) &middot; Emitido: ${esc(fechaHora)}</th></tr>
+            <tr>
+              <th style="background:#0b5a3c; color:#ffffff; width:45px;">N\u00b0</th>
+              <th style="background:#0b5a3c; color:#ffffff; width:420px; text-align:left;">UNIDAD / SUBUNIDAD (LISTA DE REVISTA)</th>
+              <th style="background:#1e3a8a; color:#ffffff; width:100px;">OFICIALES</th>
+              <th style="background:#065f46; color:#ffffff; width:110px;">SUBOFICIALES</th>
+              <th style="background:#78350f; color:#ffffff; width:110px;">PERSONAL CAS</th>
+              <th style="background:#06351f; color:#fde047; width:100px;">TOTAL</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </body></html>`;
+
+      const blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `parte_personal_regpol_huanuco_${now.toISOString().slice(0, 10)}.xls`;
+      a.click();
+      toast(`Parte exportado a Excel (${t.divisionsCount} divisiones, ${t.unitsCount} unidades, ${t.total} efectivos)`, 'success');
+    }
+
     function renderGenericRows(filtered) {
       const tbody = document.getElementById('tbody');
       if (!tbody) return;
@@ -10800,6 +10876,7 @@
             <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;">&#129706; PERSONAL CAS: ${t.cas}</span>
             <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:900;color:#ffffff;background:#06351f;">TOTAL: ${t.total}</span>
             <button type="button" onclick="toggleParteSoloConPersonal()" style="margin-left:auto; padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid ${_parteSoloConPersonal ? '#065f46' : '#cbd5e1'}; background:${_parteSoloConPersonal ? '#065f46' : '#ffffff'}; color:${_parteSoloConPersonal ? '#ffffff' : '#334155'};">${_parteSoloConPersonal ? '&#10004; Solo con efectivos' : 'Mostrar todas las unidades'}</button>
+            <button type="button" onclick="exportParteExcel()" style="padding:3px 11px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #047857; background:#ecfdf5; color:#065f46;">&#11015; Exportar Excel</button>
             <button type="button" onclick="window.print()" style="padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a;">&#128424; Imprimir</button>
           </div>`;
         } else if (currentTable === 'oficiales') {
@@ -23239,6 +23316,10 @@ REGLAS CRÍTICAS:
 
     // Exportación e Importación
     function openExportModal() {
+      if (currentTable === 'parte') {
+        exportParteExcel();
+        return;
+      }
       render();
       const box = document.getElementById('exportFields');
       let fieldList = Object.entries(allFieldMeta).map(([k, v]) => [k, v.label]);
