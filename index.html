@@ -9864,43 +9864,57 @@
       const filtroTexto = divVal ? `DIVISI\u00d3N: ${divVal}` : 'TODAS LAS DIVISIONES';
 
       let rowsHtml = '';
+      let rowIdx = 4; // Filas 1-3 corresponden al encabezado (thead)
+      const divRows = [];
+
       parte.divisions.forEach(d => {
+        const divRow = rowIdx++;
+        divRows.push(divRow);
+        const startUnitRow = rowIdx;
+        const endUnitRow = rowIdx + d.units.length - 1;
+
         rowsHtml += `
           <tr>
             <td colspan="2" style="background:#06351f; color:#fde047; font-weight:bold; font-size:12px; padding:6px 8px;">DIVISI\u00d3N: ${esc(d.division)}${d.divisionNombre && d.divisionNombre !== d.division ? ' (' + esc(d.divisionNombre) + ')' : ''} &mdash; [${d.units.length} unidades]</td>
-            <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center;">${d.oficiales}</td>
-            <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center;">${d.suboficiales}</td>
-            <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center;">${d.cas}</td>
-            <td style="background:#d8b23f; color:#06351f; font-weight:bold; text-align:center;">${d.total}</td>
+            <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center;" x:num="${d.oficiales}" x:fmla="=SUM(C${startUnitRow}:C${endUnitRow})">${d.oficiales}</td>
+            <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center;" x:num="${d.suboficiales}" x:fmla="=SUM(D${startUnitRow}:D${endUnitRow})">${d.suboficiales}</td>
+            <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center;" x:num="${d.cas}" x:fmla="=SUM(E${startUnitRow}:E${endUnitRow})">${d.cas}</td>
+            <td style="background:#d8b23f; color:#06351f; font-weight:bold; text-align:center;" x:num="${d.total}" x:fmla="=SUM(C${divRow}:E${divRow})">${d.total}</td>
           </tr>`;
 
         d.units.forEach((u, idx) => {
+          const uRow = rowIdx++;
           const detalleSub = (u.nivel2 && u.nivel2 !== u.unidad)
             ? ` (${u.nivel2}${(u.nivel3 && u.nivel3 !== u.nivel2 && u.nivel3 !== u.unidad) ? ' - ' + u.nivel3 : ''})`
             : '';
           rowsHtml += `
             <tr>
-              <td style="text-align:center; color:#475569;">${idx + 1}</td>
+              <td style="text-align:center; color:#475569;" x:num="${idx + 1}">${idx + 1}</td>
               <td style="mso-number-format:'\\@';">${esc(u.unidad + detalleSub)}</td>
-              <td style="text-align:center; color:#1e40af; font-weight:bold;">${u.oficiales}</td>
-              <td style="text-align:center; color:#065f46; font-weight:bold;">${u.suboficiales}</td>
-              <td style="text-align:center; color:#92400e; font-weight:bold;">${u.cas}</td>
-              <td style="text-align:center; font-weight:bold; color:#06351f;">${u.total}</td>
+              <td style="text-align:center; color:#1e40af; font-weight:bold;" x:num="${u.oficiales}">${u.oficiales}</td>
+              <td style="text-align:center; color:#065f46; font-weight:bold;" x:num="${u.suboficiales}">${u.suboficiales}</td>
+              <td style="text-align:center; color:#92400e; font-weight:bold;" x:num="${u.cas}">${u.cas}</td>
+              <td style="text-align:center; font-weight:bold; color:#06351f;" x:num="${u.total}" x:fmla="=SUM(C${uRow}:E${uRow})">${u.total}</td>
             </tr>`;
         });
       });
 
       const t = parte.totals;
+      const totalRow = rowIdx;
+      const sumDivC = divRows.map(r => 'C' + r).join('+') || '0';
+      const sumDivD = divRows.map(r => 'D' + r).join('+') || '0';
+      const sumDivE = divRows.map(r => 'E' + r).join('+') || '0';
+
       rowsHtml += `
         <tr>
           <td colspan="2" style="background:#e2e8f0; color:#06351f; font-weight:bold; text-align:right; padding:8px;">TOTAL GENERAL (${t.divisionsCount} Divisiones &middot; ${t.unitsCount} Unidades)</td>
-          <td style="background:#dbeafe; color:#1e40af; font-weight:bold; text-align:center; font-size:13px;">${t.oficiales}</td>
-          <td style="background:#d1fae5; color:#065f46; font-weight:bold; text-align:center; font-size:13px;">${t.suboficiales}</td>
-          <td style="background:#fef3c7; color:#92400e; font-weight:bold; text-align:center; font-size:13px;">${t.cas}</td>
-          <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center; font-size:13px;">${t.total}</td>
+          <td style="background:#dbeafe; color:#1e40af; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.oficiales}" x:fmla="=${sumDivC}">${t.oficiales}</td>
+          <td style="background:#d1fae5; color:#065f46; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.suboficiales}" x:fmla="=${sumDivD}">${t.suboficiales}</td>
+          <td style="background:#fef3c7; color:#92400e; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.cas}" x:fmla="=${sumDivE}">${t.cas}</td>
+          <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.total}" x:fmla="=SUM(C${totalRow}:E${totalRow})">${t.total}</td>
         </tr>`;
 
-      const html = `<html><head><meta charset="utf-8"></head><body>
+      const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"></head><body>
         <table border="1" style="border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;">
           <thead>
             <tr><th colspan="6" style="background:#0b5a3c; color:#ffffff; font-size:14px; padding:8px;">POLIC\u00cdA NACIONAL DEL PER\u00da &mdash; REGI\u00d3N POLICIAL HU\u00c1NUCO</th></tr>
