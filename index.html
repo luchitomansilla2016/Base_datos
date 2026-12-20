@@ -3623,6 +3623,10 @@
         <div class="toolbar">
           <!-- Filtro Dinámico del Módulo a la Izquierda del Buscador -->
           <select id="filterModuloEstado" class="module-select" style="display:none"></select>
+          <select id="parteModoSelect" class="module-select" style="display:none" onchange="onParteModoChange(this.value)">
+            <option value="TOTAL">TOTAL</option>
+            <option value="CON_DESCUENTOS">CON DESCUENTOS</option>
+          </select>
           <input id="q" placeholder="Buscar por nombres, DNI, CIP, unidad, curso, destino..." />
           <button class="secondary" onclick="clearSearch()">Limpiar</button>
           <button class="secondary" onclick="loadData()">Actualizar</button>
@@ -8863,6 +8867,16 @@
       if (uTabs) {
         uTabs.style.display = (tableName === 'unidades') ? 'flex' : 'none';
       }
+      const parteModoEl = document.getElementById('parteModoSelect');
+      if (parteModoEl) {
+        if (tableName === 'parte') {
+          _parteModo = 'TOTAL';
+          parteModoEl.value = 'TOTAL';
+          parteModoEl.style.display = 'inline-block';
+        } else {
+          parteModoEl.style.display = 'none';
+        }
+      }
       const secPanel = document.getElementById('seccionesEspFilterPanel');
       if (secPanel && tableName !== 'unidades') {
         secPanel.style.display = 'none';
@@ -8933,7 +8947,10 @@
       } else if (currentTable === 'unidades') {
         headRow.innerHTML = `<th style="width:48px;">N&deg;</th><th style="width:155px;">CLASIFICACI&Oacute;N</th><th>DPTO / COMISAR&Iacute;A (NIVEL 2)</th><th>SECCI&Oacute;N (NIVEL 3)</th><th>&Aacute;REA (NIVEL 4)</th><th>DENOMINACI&Oacute;N OFICIAL (LISTA DE REVISTA)</th><th style="width:105px;text-align:center;">ACCI&Oacute;N</th>`;
       } else if (currentTable === 'parte') {
-        headRow.innerHTML = `<th style="width:52px;text-align:center;">N&deg;</th><th>UNIDAD / SUBUNIDAD (LISTA DE REVISTA)</th><th style="width:120px;text-align:center;">OFICIALES</th><th style="width:130px;text-align:center;">SUBOFICIALES</th><th style="width:130px;text-align:center;">PERSONAL CAS</th><th style="width:110px;text-align:center;">TOTAL</th>`;
+        const extraCols = (_parteModo === 'CON_DESCUENTOS')
+          ? `<th style="width:105px;text-align:center;">REFERIDOS</th><th style="width:95px;text-align:center;">CURSO</th><th style="width:115px;text-align:center;">DISPONIBLE</th>`
+          : '';
+        headRow.innerHTML = `<th style="width:52px;text-align:center;">N&deg;</th><th>UNIDAD / SUBUNIDAD (LISTA DE REVISTA)</th><th style="width:115px;text-align:center;">OFICIALES</th><th style="width:125px;text-align:center;">SUBOFICIALES</th><th style="width:120px;text-align:center;">PERSONAL CAS</th><th style="width:105px;text-align:center;">TOTAL</th>${extraCols}`;
       } else if (currentTable === 'incorporados_destacados') {
         headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD ACTUAL</th><th>LISTA REVISTA ANT.</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>FECHA INCORP</th><th>MOTIVO</th><th>DOC. REFERENCIA</th><th>DESTINO</th><th>N° INCLUSIÓN</th><th>F. INCLUSIÓN</th><th>DOC. PONE DISP.</th><th>F. DOC</th><th>F. RETORNO</th><th>DOC. RETORNO</th><th>N° EXCLUSIÓN</th><th>F. EXCLUSIÓN</th><th>OBSERVACIÓN</th>`;
       } else {
@@ -9680,6 +9697,13 @@
     }
 
     let _parteSoloConPersonal = false;
+    let _parteModo = 'TOTAL';
+
+    function onParteModoChange(val) {
+      _parteModo = (val === 'CON_DESCUENTOS') ? 'CON_DESCUENTOS' : 'TOTAL';
+      setTableHeaders();
+      render();
+    }
 
     function toggleParteSoloConPersonal() {
       _parteSoloConPersonal = !_parteSoloConPersonal;
@@ -9738,7 +9762,10 @@
             oficiales: 0,
             suboficiales: 0,
             cas: 0,
-            total: 0
+            total: 0,
+            referidos: 0,
+            curso: 0,
+            disponible: 0
           });
         }
         return divMap.get(key);
@@ -9757,6 +9784,9 @@
             suboficiales: 0,
             cas: 0,
             total: 0,
+            referidos: 0,
+            curso: 0,
+            disponible: 0,
             records: []
           });
         }
@@ -9815,6 +9845,18 @@
         }
         target.unitObj.total++;
         target.divObj.total++;
+
+        const sitUpper = String(firstValue(r, ['situacion_actual', 'SITUACIÓN ACTUAL', 'SITUACION ACTUAL', 'situacion']) || '').trim().toUpperCase();
+        if (sitUpper.includes('REFERID')) {
+          target.unitObj.referidos++;
+          target.divObj.referidos++;
+        } else if (sitUpper.includes('CURSO')) {
+          target.unitObj.curso++;
+          target.divObj.curso++;
+        }
+
+        target.unitObj.disponible = Math.max(0, target.unitObj.total - target.unitObj.referidos - target.unitObj.curso);
+        target.divObj.disponible = Math.max(0, target.divObj.total - target.divObj.referidos - target.divObj.curso);
         target.unitObj.records.push(r);
       });
 
@@ -9836,6 +9878,9 @@
           const suboficiales = units.reduce((s, u) => s + u.suboficiales, 0);
           const cas = units.reduce((s, u) => s + u.cas, 0);
           const total = units.reduce((s, u) => s + u.total, 0);
+          const referidos = units.reduce((s, u) => s + u.referidos, 0);
+          const curso = units.reduce((s, u) => s + u.curso, 0);
+          const disponible = Math.max(0, total - referidos - curso);
           return {
             division: d.division,
             divisionNombre: d.divisionNombre,
@@ -9843,7 +9888,10 @@
             oficiales,
             suboficiales,
             cas,
-            total
+            total,
+            referidos,
+            curso,
+            disponible
           };
         })
         .filter(d => d.units.length > 0)
@@ -9863,9 +9911,12 @@
         acc.suboficiales += d.suboficiales;
         acc.cas += d.cas;
         acc.total += d.total;
+        acc.referidos += d.referidos;
+        acc.curso += d.curso;
+        acc.disponible += d.disponible;
         acc.unitsCount += d.units.length;
         return acc;
-      }, { oficiales: 0, suboficiales: 0, cas: 0, total: 0, unitsCount: 0, divisionsCount: divisions.length });
+      }, { oficiales: 0, suboficiales: 0, cas: 0, total: 0, referidos: 0, curso: 0, disponible: 0, unitsCount: 0, divisionsCount: divisions.length });
 
       return { divisions, totals };
     }
@@ -9882,6 +9933,9 @@
       const now = new Date();
       const fechaHora = now.toLocaleDateString('es-PE') + ' ' + now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
       const filtroTexto = divVal ? `DIVISI\u00d3N: ${divVal}` : 'TODAS LAS DIVISIONES';
+      const conDesc = (_parteModo === 'CON_DESCUENTOS');
+      const colSpanAll = conDesc ? 9 : 6;
+      const modoTexto = conDesc ? 'CON DESCUENTOS (REFERIDOS Y CURSO)' : 'TOTAL';
 
       let rowsHtml = '';
       let rowIdx = 4; // Filas 1-3 corresponden al encabezado (thead)
@@ -9900,6 +9954,10 @@
             <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center;" x:num="${d.suboficiales}" x:fmla="=SUM(D${startUnitRow}:D${endUnitRow})">${d.suboficiales}</td>
             <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center;" x:num="${d.cas}" x:fmla="=SUM(E${startUnitRow}:E${endUnitRow})">${d.cas}</td>
             <td style="background:#d8b23f; color:#06351f; font-weight:bold; text-align:center;" x:num="${d.total}" x:fmla="=SUM(C${divRow}:E${divRow})">${d.total}</td>
+            ${conDesc ? `
+            <td style="background:#ff9800; color:#000000; font-weight:bold; text-align:center;" x:num="${d.referidos}" x:fmla="=SUM(G${startUnitRow}:G${endUnitRow})">${d.referidos}</td>
+            <td style="background:#dc2626; color:#ffffff; font-weight:bold; text-align:center;" x:num="${d.curso}" x:fmla="=SUM(H${startUnitRow}:H${endUnitRow})">${d.curso}</td>
+            <td style="background:#065f46; color:#ffffff; font-weight:bold; text-align:center;" x:num="${d.disponible}" x:fmla="=F${divRow}-G${divRow}-H${divRow}">${d.disponible}</td>` : ''}
           </tr>`;
 
         d.units.forEach((u, idx) => {
@@ -9915,6 +9973,10 @@
               <td style="text-align:center; color:#065f46; font-weight:bold;" x:num="${u.suboficiales}">${u.suboficiales}</td>
               <td style="text-align:center; color:#92400e; font-weight:bold;" x:num="${u.cas}">${u.cas}</td>
               <td style="text-align:center; font-weight:bold; color:#06351f;" x:num="${u.total}" x:fmla="=SUM(C${uRow}:E${uRow})">${u.total}</td>
+              ${conDesc ? `
+              <td style="text-align:center; color:#b45309; font-weight:bold;" x:num="${u.referidos}">${u.referidos}</td>
+              <td style="text-align:center; color:#dc2626; font-weight:bold;" x:num="${u.curso}">${u.curso}</td>
+              <td style="text-align:center; color:#065f46; font-weight:bold;" x:num="${u.disponible}" x:fmla="=F${uRow}-G${uRow}-H${uRow}">${u.disponible}</td>` : ''}
             </tr>`;
         });
       });
@@ -9924,6 +9986,8 @@
       const sumDivC = divRows.map(r => 'C' + r).join('+') || '0';
       const sumDivD = divRows.map(r => 'D' + r).join('+') || '0';
       const sumDivE = divRows.map(r => 'E' + r).join('+') || '0';
+      const sumDivG = divRows.map(r => 'G' + r).join('+') || '0';
+      const sumDivH = divRows.map(r => 'H' + r).join('+') || '0';
 
       rowsHtml += `
         <tr>
@@ -9932,13 +9996,17 @@
           <td style="background:#d1fae5; color:#065f46; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.suboficiales}" x:fmla="=${sumDivD}">${t.suboficiales}</td>
           <td style="background:#fef3c7; color:#92400e; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.cas}" x:fmla="=${sumDivE}">${t.cas}</td>
           <td style="background:#06351f; color:#ffffff; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.total}" x:fmla="=SUM(C${totalRow}:E${totalRow})">${t.total}</td>
+          ${conDesc ? `
+          <td style="background:#ffedd5; color:#9a3412; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.referidos}" x:fmla="=${sumDivG}">${t.referidos}</td>
+          <td style="background:#fee2e2; color:#991b1b; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.curso}" x:fmla="=${sumDivH}">${t.curso}</td>
+          <td style="background:#065f46; color:#ffffff; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.disponible}" x:fmla="=F${totalRow}-G${totalRow}-H${totalRow}">${t.disponible}</td>` : ''}
         </tr>`;
 
       const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"></head><body>
         <table border="1" style="border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;">
           <thead>
-            <tr><th colspan="6" style="background:#0b5a3c; color:#ffffff; font-size:14px; padding:8px;">POLIC\u00cdA NACIONAL DEL PER\u00da &mdash; REGI\u00d3N POLICIAL HU\u00c1NUCO</th></tr>
-            <tr><th colspan="6" style="background:#f8fafc; color:#06351f; font-size:12px; padding:6px;">PARTE NUM\u00c9RICO DE PERSONAL POR DIVISI\u00d3N Y UNIDAD (${esc(filtroTexto)}) &middot; Emitido: ${esc(fechaHora)}</th></tr>
+            <tr><th colspan="${colSpanAll}" style="background:#0b5a3c; color:#ffffff; font-size:14px; padding:8px;">POLIC\u00cdA NACIONAL DEL PER\u00da &mdash; REGI\u00d3N POLICIAL HU\u00c1NUCO</th></tr>
+            <tr><th colspan="${colSpanAll}" style="background:#f8fafc; color:#06351f; font-size:12px; padding:6px;">PARTE NUM\u00c9RICO DE PERSONAL POR DIVISI\u00d3N Y UNIDAD &mdash; ${esc(modoTexto)} (${esc(filtroTexto)}) &middot; Emitido: ${esc(fechaHora)}</th></tr>
             <tr>
               <th style="background:#0b5a3c; color:#ffffff; width:45px;">N\u00b0</th>
               <th style="background:#0b5a3c; color:#ffffff; width:420px; text-align:left;">UNIDAD / SUBUNIDAD (LISTA DE REVISTA)</th>
@@ -9946,6 +10014,10 @@
               <th style="background:#065f46; color:#ffffff; width:110px;">SUBOFICIALES</th>
               <th style="background:#78350f; color:#ffffff; width:110px;">PERSONAL CAS</th>
               <th style="background:#06351f; color:#fde047; width:100px;">TOTAL</th>
+              ${conDesc ? `
+              <th style="background:#ff9800; color:#000000; width:100px;">REFERIDOS</th>
+              <th style="background:#dc2626; color:#ffffff; width:95px;">CURSO</th>
+              <th style="background:#047857; color:#ffffff; width:110px;">DISPONIBLE</th>` : ''}
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -10061,16 +10133,18 @@
         const q = (document.getElementById('q')?.value || '').trim();
         const divFilter = document.getElementById('filterModuloEstado')?.value || '';
         const parte = buildParteData(rows, q, divFilter, _parteSoloConPersonal);
+        const conDesc = (_parteModo === 'CON_DESCUENTOS');
+        const colSpanAll = conDesc ? 9 : 6;
         _parteRenderedUnits = [];
         if (!parte.divisions.length) {
-          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:28px; color:var(--muted); font-weight:700;">No se encontraron divisiones o unidades para el filtro seleccionado.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="${colSpanAll}" style="text-align:center; padding:28px; color:var(--muted); font-weight:700;">No se encontraron divisiones o unidades para el filtro seleccionado.</td></tr>`;
           return;
         }
         let htmlOut = '';
         parte.divisions.forEach(d => {
           htmlOut += `
             <tr style="background: linear-gradient(90deg, #06351f 0%, #0b5a3c 100%); color: #ffffff;">
-              <td colspan="6" style="padding: 10px 14px; font-weight: 900; font-size: 13px; letter-spacing: 0.35px; border-top: 2px solid #d8b23f;">
+              <td colspan="${colSpanAll}" style="padding: 10px 14px; font-weight: 900; font-size: 13px; letter-spacing: 0.35px; border-top: 2px solid #d8b23f;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                   <span>&#127963;&#65039; DIVISI&Oacute;N: <span style="color:#fde047;">${esc(d.division)}</span>${d.divisionNombre && d.divisionNombre !== d.division ? ` <span style="font-weight:600; color:#cbd5e1; font-size:11.5px; margin-left:6px;">(${esc(d.divisionNombre)})</span>` : ''}</span>
                   <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
@@ -10079,6 +10153,10 @@
                     <span style="background:#065f46; color:#d1fae5; border:1px solid #34d399; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">Suboficiales: ${d.suboficiales}</span>
                     <span style="background:#78350f; color:#fef3c7; border:1px solid #fbbf24; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">CAS: ${d.cas}</span>
                     <span style="background:#d8b23f; color:#06351f; padding:2px 10px; border-radius:999px; font-size:11.5px; font-weight:900;">Total: ${d.total}</span>
+                    ${conDesc ? `
+                    <span style="background:#ff9800; color:#000000; border:1px solid #f57c00; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">Referidos: ${d.referidos}</span>
+                    <span style="background:#dc2626; color:#ffffff; border:1px solid #fca5a5; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">Curso: ${d.curso}</span>
+                    <span style="background:#047857; color:#ffffff; border:1px solid #34d399; padding:2px 10px; border-radius:999px; font-size:11.5px; font-weight:900;">Disponible: ${d.disponible}</span>` : ''}
                   </div>
                 </div>
               </td>
@@ -10099,6 +10177,10 @@
                 <td style="text-align:center;">${numBadge(u.suboficiales, '#d1fae5', '#065f46')}</td>
                 <td style="text-align:center;">${numBadge(u.cas, '#fef3c7', '#92400e')}</td>
                 <td style="text-align:center; font-weight:900; font-size:13px; color:#06351f;">${u.total}</td>
+                ${conDesc ? `
+                <td style="text-align:center;">${numBadge(u.referidos, '#ff9800', '#000000')}</td>
+                <td style="text-align:center;">${numBadge(u.curso, '#dc2626', '#ffffff')}</td>
+                <td style="text-align:center;">${numBadge(u.disponible, '#dcfce7', '#065f46')}</td>` : ''}
               </tr>`;
           });
         });
@@ -10110,6 +10192,10 @@
             <td style="text-align:center; font-weight:900; font-size:14px; color:#065f46;">${parte.totals.suboficiales}</td>
             <td style="text-align:center; font-weight:900; font-size:14px; color:#92400e;">${parte.totals.cas}</td>
             <td style="text-align:center; font-weight:900; font-size:15px; color:#ffffff; background:#06351f;">${parte.totals.total}</td>
+            ${conDesc ? `
+            <td style="text-align:center; font-weight:900; font-size:14px; color:#9a3412; background:#ffedd5;">${parte.totals.referidos}</td>
+            <td style="text-align:center; font-weight:900; font-size:14px; color:#991b1b; background:#fee2e2;">${parte.totals.curso}</td>
+            <td style="text-align:center; font-weight:900; font-size:15px; color:#ffffff; background:#047857;">${parte.totals.disponible}</td>` : ''}
           </tr>`;
         tbody.innerHTML = htmlOut;
         return;
@@ -10998,6 +11084,7 @@
           const divVal = document.getElementById('filterModuloEstado')?.value || '';
           const pResumen = buildParteData(rows, qVal, divVal, _parteSoloConPersonal);
           const t = pResumen.totals;
+          const conDesc = (_parteModo === 'CON_DESCUENTOS');
           status.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;">
             <span><b>PARTE GENERAL</b> &middot; ${t.divisionsCount} Divisiones &middot; ${t.unitsCount} Unidades</span>
             <span style="color:#cbd5e1;">|</span>
@@ -11005,6 +11092,10 @@
             <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#065f46;background:#d1fae5;border:1px solid #6ee7b7;">&#128110; SUBOFICIALES: ${t.suboficiales}</span>
             <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;">&#129706; PERSONAL CAS: ${t.cas}</span>
             <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:900;color:#ffffff;background:#06351f;">TOTAL: ${t.total}</span>
+            ${conDesc ? `
+            <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#000000;background:#ff9800;border:1px solid #f57c00;">&#127973; REFERIDOS: ${t.referidos}</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#ffffff;background:#dc2626;border:1px solid #b91c1c;">&#128218; CURSO: ${t.curso}</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:900;color:#ffffff;background:#047857;">&#9989; DISPONIBLE: ${t.disponible}</span>` : ''}
             <button type="button" onclick="toggleParteSoloConPersonal()" style="margin-left:auto; padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid ${_parteSoloConPersonal ? '#065f46' : '#cbd5e1'}; background:${_parteSoloConPersonal ? '#065f46' : '#ffffff'}; color:${_parteSoloConPersonal ? '#ffffff' : '#334155'};">${_parteSoloConPersonal ? '&#10004; Solo con efectivos' : 'Mostrar todas las unidades'}</button>
             <button type="button" onclick="exportParteExcel()" style="padding:3px 11px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #047857; background:#ecfdf5; color:#065f46;">&#11015; Exportar Excel</button>
             <button type="button" onclick="window.print()" style="padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a;">&#128424; Imprimir</button>
@@ -11054,6 +11145,7 @@
         const qVal = (document.getElementById('q')?.value || '').trim();
         const divVal = document.getElementById('filterModuloEstado')?.value || '';
         const parte = buildParteData(rows, qVal, divVal, _parteSoloConPersonal);
+        const conDesc = (_parteModo === 'CON_DESCUENTOS');
         if (window.innerWidth <= 900) _parteRenderedUnits = [];
         if (!parte.divisions.length) {
           box.innerHTML = '<div class="person-card"><h3>Sin datos</h3><div class="meta">No se encontraron divisiones o unidades con los filtros actuales.</div></div>';
@@ -11062,7 +11154,7 @@
         box.innerHTML = parte.divisions.map(d => {
           const header = `<div style="background:linear-gradient(90deg,#06351f,#0b5a3c); color:#fde047; font-weight:900; padding:8px 12px; border-radius:8px; margin:10px 0 6px; font-size:12.5px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
             <span>&#127963;&#65039; ${esc(d.division)}</span>
-            <span style="color:#fff; font-size:11px;">Of: ${d.oficiales} &middot; SO: ${d.suboficiales} &middot; CAS: ${d.cas} &middot; Total: ${d.total}</span>
+            <span style="color:#fff; font-size:11px;">Of: ${d.oficiales} &middot; SO: ${d.suboficiales} &middot; CAS: ${d.cas} &middot; Total: ${d.total}${conDesc ? ` &middot; Ref: ${d.referidos} &middot; Curso: ${d.curso} &middot; Disp: ${d.disponible}` : ''}</span>
           </div>`;
           const cards = d.units.map(u => {
             const uIdx = _parteRenderedUnits.push({ division: d.division, unit: u }) - 1;
@@ -11074,6 +11166,10 @@
                 <div><b>Suboficiales</b><span style="color:#065f46; font-weight:800;">${u.suboficiales}</span></div>
                 <div><b>Personal CAS</b><span style="color:#92400e; font-weight:800;">${u.cas}</span></div>
                 <div><b>Total</b><span style="color:#06351f; font-weight:900;">${u.total}</span></div>
+                ${conDesc ? `
+                <div><b>Referidos</b><span style="color:#d97706; font-weight:800;">${u.referidos}</span></div>
+                <div><b>Curso</b><span style="color:#dc2626; font-weight:800;">${u.curso}</span></div>
+                <div><b>Disponible</b><span style="color:#047857; font-weight:900;">${u.disponible}</span></div>` : ''}
               </div>
             </article>`;
           }).join('');
