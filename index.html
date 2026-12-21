@@ -8948,7 +8948,7 @@
         headRow.innerHTML = `<th style="width:48px;">N&deg;</th><th style="width:155px;">CLASIFICACI&Oacute;N</th><th>DPTO / COMISAR&Iacute;A (NIVEL 2)</th><th>SECCI&Oacute;N (NIVEL 3)</th><th>&Aacute;REA (NIVEL 4)</th><th>DENOMINACI&Oacute;N OFICIAL (LISTA DE REVISTA)</th><th style="width:105px;text-align:center;">ACCI&Oacute;N</th>`;
       } else if (currentTable === 'parte') {
         const extraCols = (_parteModo === 'CON_DESCUENTOS')
-          ? `<th style="width:105px;text-align:center;">REFERIDOS</th><th style="width:95px;text-align:center;">CURSO</th><th style="width:115px;text-align:center;">DISPONIBLE</th>`
+          ? `<th style="width:105px;text-align:center;">REFERIDOS</th><th style="width:95px;text-align:center;">CURSO</th><th style="width:105px;text-align:center;">SOMET.LEY</th><th style="width:115px;text-align:center;">DISPONIBLE</th>`
           : '';
         headRow.innerHTML = `<th style="width:52px;text-align:center;">N&deg;</th><th>UNIDAD / SUBUNIDAD (LISTA DE REVISTA)</th><th style="width:115px;text-align:center;">OFICIALES</th><th style="width:125px;text-align:center;">SUBOFICIALES</th><th style="width:120px;text-align:center;">PERSONAL CAS</th><th style="width:105px;text-align:center;">TOTAL</th>${extraCols}`;
       } else if (currentTable === 'incorporados_destacados') {
@@ -9765,6 +9765,7 @@
             total: 0,
             referidos: 0,
             curso: 0,
+            sometidoLey: 0,
             disponible: 0
           });
         }
@@ -9786,6 +9787,7 @@
             total: 0,
             referidos: 0,
             curso: 0,
+            sometidoLey: 0,
             disponible: 0,
             records: []
           });
@@ -9853,10 +9855,13 @@
         } else if (sitUpper.includes('CURSO')) {
           target.unitObj.curso++;
           target.divObj.curso++;
+        } else if (sitUpper.includes('SOMETID') || sitUpper.includes('LEY')) {
+          target.unitObj.sometidoLey++;
+          target.divObj.sometidoLey++;
         }
 
-        target.unitObj.disponible = Math.max(0, target.unitObj.total - target.unitObj.referidos - target.unitObj.curso);
-        target.divObj.disponible = Math.max(0, target.divObj.total - target.divObj.referidos - target.divObj.curso);
+        target.unitObj.disponible = Math.max(0, target.unitObj.total - target.unitObj.referidos - target.unitObj.curso - target.unitObj.sometidoLey);
+        target.divObj.disponible = Math.max(0, target.divObj.total - target.divObj.referidos - target.divObj.curso - target.divObj.sometidoLey);
         target.unitObj.records.push(r);
       });
 
@@ -9880,7 +9885,8 @@
           const total = units.reduce((s, u) => s + u.total, 0);
           const referidos = units.reduce((s, u) => s + u.referidos, 0);
           const curso = units.reduce((s, u) => s + u.curso, 0);
-          const disponible = Math.max(0, total - referidos - curso);
+          const sometidoLey = units.reduce((s, u) => s + u.sometidoLey, 0);
+          const disponible = Math.max(0, total - referidos - curso - sometidoLey);
           return {
             division: d.division,
             divisionNombre: d.divisionNombre,
@@ -9891,6 +9897,7 @@
             total,
             referidos,
             curso,
+            sometidoLey,
             disponible
           };
         })
@@ -9913,10 +9920,11 @@
         acc.total += d.total;
         acc.referidos += d.referidos;
         acc.curso += d.curso;
+        acc.sometidoLey += d.sometidoLey;
         acc.disponible += d.disponible;
         acc.unitsCount += d.units.length;
         return acc;
-      }, { oficiales: 0, suboficiales: 0, cas: 0, total: 0, referidos: 0, curso: 0, disponible: 0, unitsCount: 0, divisionsCount: divisions.length });
+      }, { oficiales: 0, suboficiales: 0, cas: 0, total: 0, referidos: 0, curso: 0, sometidoLey: 0, disponible: 0, unitsCount: 0, divisionsCount: divisions.length });
 
       return { divisions, totals };
     }
@@ -9934,8 +9942,8 @@
       const fechaHora = now.toLocaleDateString('es-PE') + ' ' + now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
       const filtroTexto = divVal ? `DIVISI\u00d3N: ${divVal}` : 'TODAS LAS DIVISIONES';
       const conDesc = (_parteModo === 'CON_DESCUENTOS');
-      const colSpanAll = conDesc ? 9 : 6;
-      const modoTexto = conDesc ? 'CON DESCUENTOS (REFERIDOS Y CURSO)' : 'TOTAL';
+      const colSpanAll = conDesc ? 10 : 6;
+      const modoTexto = conDesc ? 'CON DESCUENTOS (REFERIDOS, CURSO Y SOMET.LEY)' : 'TOTAL';
 
       let rowsHtml = '';
       let rowIdx = 4; // Filas 1-3 corresponden al encabezado (thead)
@@ -9957,7 +9965,8 @@
             ${conDesc ? `
             <td style="background:#ff9800; color:#000000; font-weight:bold; text-align:center;" x:num="${d.referidos}" x:fmla="=SUM(G${startUnitRow}:G${endUnitRow})">${d.referidos}</td>
             <td style="background:#dc2626; color:#ffffff; font-weight:bold; text-align:center;" x:num="${d.curso}" x:fmla="=SUM(H${startUnitRow}:H${endUnitRow})">${d.curso}</td>
-            <td style="background:#065f46; color:#ffffff; font-weight:bold; text-align:center;" x:num="${d.disponible}" x:fmla="=F${divRow}-G${divRow}-H${divRow}">${d.disponible}</td>` : ''}
+            <td style="background:#991b1b; color:#fee2e2; font-weight:bold; text-align:center;" x:num="${d.sometidoLey}" x:fmla="=SUM(I${startUnitRow}:I${endUnitRow})">${d.sometidoLey}</td>
+            <td style="background:#065f46; color:#ffffff; font-weight:bold; text-align:center;" x:num="${d.disponible}" x:fmla="=F${divRow}-G${divRow}-H${divRow}-I${divRow}">${d.disponible}</td>` : ''}
           </tr>`;
 
         d.units.forEach((u, idx) => {
@@ -9976,7 +9985,8 @@
               ${conDesc ? `
               <td style="text-align:center; color:#b45309; font-weight:bold;" x:num="${u.referidos}">${u.referidos}</td>
               <td style="text-align:center; color:#dc2626; font-weight:bold;" x:num="${u.curso}">${u.curso}</td>
-              <td style="text-align:center; color:#065f46; font-weight:bold;" x:num="${u.disponible}" x:fmla="=F${uRow}-G${uRow}-H${uRow}">${u.disponible}</td>` : ''}
+              <td style="text-align:center; color:#991b1b; font-weight:bold;" x:num="${u.sometidoLey}">${u.sometidoLey}</td>
+              <td style="text-align:center; color:#065f46; font-weight:bold;" x:num="${u.disponible}" x:fmla="=F${uRow}-G${uRow}-H${uRow}-I${uRow}">${u.disponible}</td>` : ''}
             </tr>`;
         });
       });
@@ -9988,6 +9998,7 @@
       const sumDivE = divRows.map(r => 'E' + r).join('+') || '0';
       const sumDivG = divRows.map(r => 'G' + r).join('+') || '0';
       const sumDivH = divRows.map(r => 'H' + r).join('+') || '0';
+      const sumDivI = divRows.map(r => 'I' + r).join('+') || '0';
 
       rowsHtml += `
         <tr>
@@ -9999,7 +10010,8 @@
           ${conDesc ? `
           <td style="background:#ffedd5; color:#9a3412; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.referidos}" x:fmla="=${sumDivG}">${t.referidos}</td>
           <td style="background:#fee2e2; color:#991b1b; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.curso}" x:fmla="=${sumDivH}">${t.curso}</td>
-          <td style="background:#065f46; color:#ffffff; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.disponible}" x:fmla="=F${totalRow}-G${totalRow}-H${totalRow}">${t.disponible}</td>` : ''}
+          <td style="background:#fecaca; color:#7f1d1d; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.sometidoLey}" x:fmla="=${sumDivI}">${t.sometidoLey}</td>
+          <td style="background:#065f46; color:#ffffff; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.disponible}" x:fmla="=F${totalRow}-G${totalRow}-H${totalRow}-I${totalRow}">${t.disponible}</td>` : ''}
         </tr>`;
 
       const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"></head><body>
@@ -10017,6 +10029,7 @@
               ${conDesc ? `
               <th style="background:#ff9800; color:#000000; width:100px;">REFERIDOS</th>
               <th style="background:#dc2626; color:#ffffff; width:95px;">CURSO</th>
+              <th style="background:#991b1b; color:#fee2e2; width:100px;">SOMET.LEY</th>
               <th style="background:#047857; color:#ffffff; width:110px;">DISPONIBLE</th>` : ''}
             </tr>
           </thead>
@@ -10134,7 +10147,7 @@
         const divFilter = document.getElementById('filterModuloEstado')?.value || '';
         const parte = buildParteData(rows, q, divFilter, _parteSoloConPersonal);
         const conDesc = (_parteModo === 'CON_DESCUENTOS');
-        const colSpanAll = conDesc ? 9 : 6;
+        const colSpanAll = conDesc ? 10 : 6;
         _parteRenderedUnits = [];
         if (!parte.divisions.length) {
           tbody.innerHTML = `<tr><td colspan="${colSpanAll}" style="text-align:center; padding:28px; color:var(--muted); font-weight:700;">No se encontraron divisiones o unidades para el filtro seleccionado.</td></tr>`;
@@ -10156,6 +10169,7 @@
                     ${conDesc ? `
                     <span style="background:#ff9800; color:#000000; border:1px solid #f57c00; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">Referidos: ${d.referidos}</span>
                     <span style="background:#dc2626; color:#ffffff; border:1px solid #fca5a5; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">Curso: ${d.curso}</span>
+                    <span style="background:#991b1b; color:#fee2e2; border:1px solid #f87171; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">Somet.Ley: ${d.sometidoLey}</span>
                     <span style="background:#047857; color:#ffffff; border:1px solid #34d399; padding:2px 10px; border-radius:999px; font-size:11.5px; font-weight:900;">Disponible: ${d.disponible}</span>` : ''}
                   </div>
                 </div>
@@ -10180,6 +10194,7 @@
                 ${conDesc ? `
                 <td style="text-align:center;">${numBadge(u.referidos, '#ff9800', '#000000')}</td>
                 <td style="text-align:center;">${numBadge(u.curso, '#dc2626', '#ffffff')}</td>
+                <td style="text-align:center;">${numBadge(u.sometidoLey, '#fee2e2', '#991b1b')}</td>
                 <td style="text-align:center;">${numBadge(u.disponible, '#dcfce7', '#065f46')}</td>` : ''}
               </tr>`;
           });
@@ -10195,6 +10210,7 @@
             ${conDesc ? `
             <td style="text-align:center; font-weight:900; font-size:14px; color:#9a3412; background:#ffedd5;">${parte.totals.referidos}</td>
             <td style="text-align:center; font-weight:900; font-size:14px; color:#991b1b; background:#fee2e2;">${parte.totals.curso}</td>
+            <td style="text-align:center; font-weight:900; font-size:14px; color:#7f1d1d; background:#fecaca;">${parte.totals.sometidoLey}</td>
             <td style="text-align:center; font-weight:900; font-size:15px; color:#ffffff; background:#047857;">${parte.totals.disponible}</td>` : ''}
           </tr>`;
         tbody.innerHTML = htmlOut;
@@ -11095,6 +11111,7 @@
             ${conDesc ? `
             <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#000000;background:#ff9800;border:1px solid #f57c00;">&#127973; REFERIDOS: ${t.referidos}</span>
             <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#ffffff;background:#dc2626;border:1px solid #b91c1c;">&#128218; CURSO: ${t.curso}</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#991b1b;background:#fee2e2;border:1px solid #fca5a5;">&#9878;&#65039; SOMET.LEY: ${t.sometidoLey}</span>
             <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:900;color:#ffffff;background:#047857;">&#9989; DISPONIBLE: ${t.disponible}</span>` : ''}
             <button type="button" onclick="toggleParteSoloConPersonal()" style="margin-left:auto; padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid ${_parteSoloConPersonal ? '#065f46' : '#cbd5e1'}; background:${_parteSoloConPersonal ? '#065f46' : '#ffffff'}; color:${_parteSoloConPersonal ? '#ffffff' : '#334155'};">${_parteSoloConPersonal ? '&#10004; Solo con efectivos' : 'Mostrar todas las unidades'}</button>
             <button type="button" onclick="exportParteExcel()" style="padding:3px 11px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #047857; background:#ecfdf5; color:#065f46;">&#11015; Exportar Excel</button>
@@ -11154,7 +11171,7 @@
         box.innerHTML = parte.divisions.map(d => {
           const header = `<div style="background:linear-gradient(90deg,#06351f,#0b5a3c); color:#fde047; font-weight:900; padding:8px 12px; border-radius:8px; margin:10px 0 6px; font-size:12.5px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
             <span>&#127963;&#65039; ${esc(d.division)}</span>
-            <span style="color:#fff; font-size:11px;">Of: ${d.oficiales} &middot; SO: ${d.suboficiales} &middot; CAS: ${d.cas} &middot; Total: ${d.total}${conDesc ? ` &middot; Ref: ${d.referidos} &middot; Curso: ${d.curso} &middot; Disp: ${d.disponible}` : ''}</span>
+            <span style="color:#fff; font-size:11px;">Of: ${d.oficiales} &middot; SO: ${d.suboficiales} &middot; CAS: ${d.cas} &middot; Total: ${d.total}${conDesc ? ` &middot; Ref: ${d.referidos} &middot; Curso: ${d.curso} &middot; S.Ley: ${d.sometidoLey} &middot; Disp: ${d.disponible}` : ''}</span>
           </div>`;
           const cards = d.units.map(u => {
             const uIdx = _parteRenderedUnits.push({ division: d.division, unit: u }) - 1;
@@ -11169,6 +11186,7 @@
                 ${conDesc ? `
                 <div><b>Referidos</b><span style="color:#d97706; font-weight:800;">${u.referidos}</span></div>
                 <div><b>Curso</b><span style="color:#dc2626; font-weight:800;">${u.curso}</span></div>
+                <div><b>Somet.Ley</b><span style="color:#991b1b; font-weight:800;">${u.sometidoLey}</span></div>
                 <div><b>Disponible</b><span style="color:#047857; font-weight:900;">${u.disponible}</span></div>` : ''}
               </div>
             </article>`;
