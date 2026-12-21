@@ -8891,8 +8891,10 @@
       }
       const parteModoEl = document.getElementById('parteModoSelect');
       if (parteModoEl) {
-        if (tableName === 'parte') {
+        if (tableName === 'parte' || tableName === 'cap') {
           _parteModo = 'TOTAL';
+          const firstOptLabel = (tableName === 'cap') ? 'TODOS' : 'TOTAL';
+          parteModoEl.innerHTML = `<option value="TOTAL">${firstOptLabel}</option><option value="CON_DESCUENTOS">CON DESCUENTOS</option>`;
           parteModoEl.value = 'TOTAL';
           parteModoEl.style.display = 'inline-block';
         } else {
@@ -8945,6 +8947,7 @@
       const thead = document.querySelector('.table-wrap table thead');
       if (!thead) return;
       if (currentTable === 'cap') {
+        const conDesc = (_parteModo === 'CON_DESCUENTOS');
         const groupHeaders = CAP_COL_GROUPS.map(g =>
           `<th colspan="${g.cols.length}" style="text-align:center; background:${g.bg}; color:${g.col}; border:1px solid #cbd5e1; font-size:10.5px; padding:4px 6px;">${esc(g.title)}</th>`
         ).join('');
@@ -8953,12 +8956,18 @@
             `<th class="cap-vhead" style="background:${c.isTotal ? '#fef08a' : '#f8fafc'}; color:${c.isTotal ? '#78350f' : '#1e293b'}; border:1px solid #cbd5e1;">${esc(c.label)}</th>`
           )
         ).join('');
+        const descHeaders = conDesc ? `
+          <th rowspan="2" class="cap-vhead" style="background:#ff9800; color:#000000; border:1px solid #cbd5e1; width:36px;">REF</th>
+          <th rowspan="2" class="cap-vhead" style="background:#dc2626; color:#ffffff; border:1px solid #cbd5e1; width:36px;">CURSO</th>
+          <th rowspan="2" class="cap-vhead" style="background:#991b1b; color:#fee2e2; border:1px solid #cbd5e1; width:36px;">SOMET.LEY</th>
+          <th rowspan="2" class="cap-vhead" style="background:#047857; color:#ffffff; border:1px solid #cbd5e1; width:42px;">DISPONIBLE</th>` : '';
         thead.innerHTML = `
           <tr>
             <th rowspan="2" style="width:40px; text-align:center; border:1px solid #cbd5e1; vertical-align:middle;">N&deg;</th>
             <th rowspan="2" style="min-width:290px; border:1px solid #cbd5e1; vertical-align:middle;">UNIDADES</th>
             ${groupHeaders}
             <th rowspan="2" class="cap-vhead" style="background:#06351f; color:#fde047; border:1px solid #cbd5e1; width:46px;">TOTAL GENERAL</th>
+            ${descHeaders}
           </tr>
           <tr>${subHeaders}</tr>`;
         return;
@@ -9887,7 +9896,8 @@
       }
 
       const allDataCols = CAP_COL_GROUPS.flatMap(g => g.cols);
-      const totalColsCount = 2 + allDataCols.length + 1;
+      const conDesc = (_parteModo === 'CON_DESCUENTOS');
+      const totalColsCount = 2 + allDataCols.length + 1 + (conDesc ? 4 : 0);
       const now = new Date();
       const fechaHora = now.toLocaleDateString('es-PE') + ' ' + now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
       const colLetter = (idxZero) => {
@@ -9927,6 +9937,10 @@
             return `<td style="text-align:center; color:${val > 0 ? '#b91c1c' : '#64748b'}; font-weight:${val > 0 ? 'bold' : 'normal'};" x:num="${val}">${val}</td>`;
           }).join('');
 
+          const tgColL = colLetter(2 + allDataCols.length);
+          const refColL = colLetter(2 + allDataCols.length + 1);
+          const curColL = colLetter(2 + allDataCols.length + 2);
+          const leyColL = colLetter(2 + allDataCols.length + 3);
           const tgFormula = CAP_COL_GROUPS.map(g => colLetter(2 + allDataCols.indexOf(g.cols[g.cols.length - 1])) + uRow).join('+');
           rowsHtml += `
             <tr>
@@ -9934,6 +9948,11 @@
               <td style="mso-number-format:'\\@'; color:#b91c1c; font-weight:bold;">${esc(u.unidad)}</td>
               ${cellsHtml}
               <td style="text-align:center; font-weight:bold; color:#b91c1c; background:#fef2f2;" x:num="${u.cap.totalGeneral}" x:fmla="=${tgFormula}">${u.cap.totalGeneral}</td>
+              ${conDesc ? `
+              <td style="text-align:center; color:#b45309; font-weight:bold;" x:num="${u.referidos}">${u.referidos}</td>
+              <td style="text-align:center; color:#dc2626; font-weight:bold;" x:num="${u.curso}">${u.curso}</td>
+              <td style="text-align:center; color:#991b1b; font-weight:bold;" x:num="${u.sometidoLey}">${u.sometidoLey}</td>
+              <td style="text-align:center; color:#065f46; font-weight:bold; background:#ecfdf5;" x:num="${u.disponible}" x:fmla="=${tgColL}${uRow}-${refColL}${uRow}-${curColL}${uRow}-${leyColL}${uRow}">${u.disponible}</td>` : ''}
             </tr>`;
         });
 
@@ -9945,14 +9964,23 @@
           return `<td style="text-align:center; font-weight:bold; background:#fef3c7;" x:num="${val}" x:fmla="=SUM(${colL}${startUnitRow}:${colL}${endUnitRow})">${val}</td>`;
         }).join('');
         const subTgCol = colLetter(2 + allDataCols.length);
+        const subRefCol = colLetter(2 + allDataCols.length + 1);
+        const subCurCol = colLetter(2 + allDataCols.length + 2);
+        const subLeyCol = colLetter(2 + allDataCols.length + 3);
         rowsHtml += `
           <tr>
             <td colspan="2" style="background:#fef3c7; font-weight:bold; text-align:left; padding:5px;">SUB TOTAL (${esc(d.division)})</td>
             ${subCellsHtml}
             <td style="text-align:center; font-weight:bold; color:#b91c1c; background:#fde68a;" x:num="${d.capSubTotal.totalGeneral}" x:fmla="=SUM(${subTgCol}${startUnitRow}:${subTgCol}${endUnitRow})">${d.capSubTotal.totalGeneral}</td>
+            ${conDesc ? `
+            <td style="text-align:center; font-weight:bold; background:#ffedd5; color:#9a3412;" x:num="${d.referidos}" x:fmla="=SUM(${subRefCol}${startUnitRow}:${subRefCol}${endUnitRow})">${d.referidos}</td>
+            <td style="text-align:center; font-weight:bold; background:#fee2e2; color:#991b1b;" x:num="${d.curso}" x:fmla="=SUM(${subCurCol}${startUnitRow}:${subCurCol}${endUnitRow})">${d.curso}</td>
+            <td style="text-align:center; font-weight:bold; background:#fecaca; color:#7f1d1d;" x:num="${d.sometidoLey}" x:fmla="=SUM(${subLeyCol}${startUnitRow}:${subLeyCol}${endUnitRow})">${d.sometidoLey}</td>
+            <td style="text-align:center; font-weight:bold; background:#d1fae5; color:#065f46;" x:num="${d.disponible}" x:fmla="=${subTgCol}${subRow}-${subRefCol}${subRow}-${subCurCol}${subRow}-${subLeyCol}${subRow}">${d.disponible}</td>` : ''}
           </tr>`;
       });
 
+      const grandRow = rowIdx;
       const grandCellsHtml = allDataCols.map((c, cIdx) => {
         const colL = colLetter(2 + cIdx);
         const val = capData.grand[c.key] || 0;
@@ -9960,24 +9988,40 @@
         return `<td style="text-align:center; font-weight:bold; background:#0b5a3c; color:#ffffff;" x:num="${val}" x:fmla="=${fmla}">${val}</td>`;
       }).join('');
       const tgColL = colLetter(2 + allDataCols.length);
+      const refColL = colLetter(2 + allDataCols.length + 1);
+      const curColL = colLetter(2 + allDataCols.length + 2);
+      const leyColL = colLetter(2 + allDataCols.length + 3);
       const grandTgFmla = subTotalRows.map(r => tgColL + r).join('+') || '0';
+      const grandRefFmla = subTotalRows.map(r => refColL + r).join('+') || '0';
+      const grandCurFmla = subTotalRows.map(r => curColL + r).join('+') || '0';
+      const grandLeyFmla = subTotalRows.map(r => leyColL + r).join('+') || '0';
       rowsHtml += `
         <tr>
           <td colspan="2" style="background:#06351f; color:#fde047; font-weight:bold; text-align:right; padding:7px;">TOTAL GENERAL REGPOL HU\u00c1NUCO</td>
           ${grandCellsHtml}
           <td style="text-align:center; font-weight:bold; background:#d8b23f; color:#06351f; font-size:13px;" x:num="${capData.grand.totalGeneral}" x:fmla="=${grandTgFmla}">${capData.grand.totalGeneral}</td>
+          ${conDesc ? `
+          <td style="text-align:center; font-weight:bold; background:#ff9800; color:#000000; font-size:12px;" x:num="${capData.totals.referidos}" x:fmla="=${grandRefFmla}">${capData.totals.referidos}</td>
+          <td style="text-align:center; font-weight:bold; background:#dc2626; color:#ffffff; font-size:12px;" x:num="${capData.totals.curso}" x:fmla="=${grandCurFmla}">${capData.totals.curso}</td>
+          <td style="text-align:center; font-weight:bold; background:#991b1b; color:#fee2e2; font-size:12px;" x:num="${capData.totals.sometidoLey}" x:fmla="=${grandLeyFmla}">${capData.totals.sometidoLey}</td>
+          <td style="text-align:center; font-weight:bold; background:#047857; color:#ffffff; font-size:13px;" x:num="${capData.totals.disponible}" x:fmla="=${tgColL}${grandRow}-${refColL}${grandRow}-${curColL}${grandRow}-${leyColL}${grandRow}">${capData.totals.disponible}</td>` : ''}
         </tr>`;
 
       const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"></head><body>
         <table border="1" style="border-collapse:collapse; font-family:Arial, sans-serif; font-size:10.5px;">
           <thead>
-            <tr><th colspan="${totalColsCount}" style="background:#0b5a3c; color:#ffffff; font-size:14px; padding:7px;">CUADRO DE ASIGNACI\u00d3N DE PERSONAL (C.A.P) &mdash; REGI\u00d3N POLICIAL HU\u00c1NUCO</th></tr>
+            <tr><th colspan="${totalColsCount}" style="background:#0b5a3c; color:#ffffff; font-size:14px; padding:7px;">CUADRO DE ASIGNACI\u00d3N DE PERSONAL (C.A.P) &mdash; ${conDesc ? 'CON DESCUENTOS' : 'TODOS'} &mdash; REGI\u00d3N POLICIAL HU\u00c1NUCO</th></tr>
             <tr><th colspan="${totalColsCount}" style="background:#f8fafc; color:#06351f; font-size:11px; padding:5px;">Emitido: ${esc(fechaHora)}</th></tr>
             <tr>
               <th rowspan="2" style="background:#f8fafc; font-weight:bold;">N\u00b0</th>
               <th rowspan="2" style="background:#f8fafc; font-weight:bold; width:360px;">UNIDADES</th>
               ${groupHeaders}
               <th rowspan="2" style="background:#06351f; color:#fde047; font-weight:bold;">TOTAL GENERAL</th>
+              ${conDesc ? `
+              <th rowspan="2" style="background:#ff9800; color:#000000; font-weight:bold;">REF</th>
+              <th rowspan="2" style="background:#dc2626; color:#ffffff; font-weight:bold;">CURSO</th>
+              <th rowspan="2" style="background:#991b1b; color:#fee2e2; font-weight:bold;">SOMET.LEY</th>
+              <th rowspan="2" style="background:#047857; color:#ffffff; font-weight:bold;">DISPONIBLE</th>` : ''}
             </tr>
             <tr>${subHeaders}</tr>
           </thead>
@@ -10444,7 +10488,8 @@
         const divFilter = document.getElementById('filterModuloEstado')?.value || '';
         const capData = buildCapData(rows, q, divFilter, _parteSoloConPersonal);
         const allDataCols = CAP_COL_GROUPS.flatMap(g => g.cols);
-        const totalColsCount = 2 + allDataCols.length + 1;
+        const conDesc = (_parteModo === 'CON_DESCUENTOS');
+        const totalColsCount = 2 + allDataCols.length + 1 + (conDesc ? 4 : 0);
         _parteRenderedUnits = [];
 
         if (!capData.divisions.length) {
@@ -10477,6 +10522,11 @@
                 <td style="font-weight:800; color:#b91c1c; font-size:11.5px; white-space:nowrap;">${esc(u.unidad)}${!u.cataloged ? ' <span style="font-size:9.5px; background:#fef3c7; color:#92400e; padding:1px 5px; border-radius:999px; font-weight:700; margin-left:4px;">En registro</span>' : ''}</td>
                 ${cellsHtml}
                 <td class="cap-cell" style="font-weight:900; font-size:12px; color:#b91c1c; background:#fef2f2;">${u.cap.totalGeneral}</td>
+                ${conDesc ? `
+                <td class="cap-cell" style="color:${u.referidos > 0 ? '#b45309' : '#94a3b8'}; font-weight:${u.referidos > 0 ? '800' : '500'}; background:#fff7ed;">${u.referidos}</td>
+                <td class="cap-cell" style="color:${u.curso > 0 ? '#dc2626' : '#94a3b8'}; font-weight:${u.curso > 0 ? '800' : '500'}; background:#fef2f2;">${u.curso}</td>
+                <td class="cap-cell" style="color:${u.sometidoLey > 0 ? '#991b1b' : '#94a3b8'}; font-weight:${u.sometidoLey > 0 ? '800' : '500'}; background:#fef2f2;">${u.sometidoLey}</td>
+                <td class="cap-cell" style="color:#065f46; font-weight:900; background:#ecfdf5;">${u.disponible}</td>` : ''}
               </tr>`;
           });
 
@@ -10490,6 +10540,11 @@
               <td colspan="2" style="padding:6px 12px; font-weight:900; font-size:11.5px; color:#0f172a; background:#fef3c7; border-top:1.5px solid #cbd5e1; border-bottom:2px solid #94a3b8;">SUB TOTAL (${esc(d.division)})</td>
               ${subCellsHtml}
               <td class="cap-cell" style="font-weight:900; font-size:12.5px; color:#b91c1c; background:#fde68a; border-top:1.5px solid #cbd5e1; border-bottom:2px solid #94a3b8;">${d.capSubTotal.totalGeneral}</td>
+              ${conDesc ? `
+              <td class="cap-cell" style="font-weight:900; background:#ffedd5; color:#9a3412; border-top:1.5px solid #cbd5e1; border-bottom:2px solid #94a3b8;">${d.referidos}</td>
+              <td class="cap-cell" style="font-weight:900; background:#fee2e2; color:#991b1b; border-top:1.5px solid #cbd5e1; border-bottom:2px solid #94a3b8;">${d.curso}</td>
+              <td class="cap-cell" style="font-weight:900; background:#fecaca; color:#7f1d1d; border-top:1.5px solid #cbd5e1; border-bottom:2px solid #94a3b8;">${d.sometidoLey}</td>
+              <td class="cap-cell" style="font-weight:900; background:#d1fae5; color:#065f46; border-top:1.5px solid #cbd5e1; border-bottom:2px solid #94a3b8;">${d.disponible}</td>` : ''}
             </tr>`;
         });
 
@@ -10503,6 +10558,11 @@
             <td colspan="2" style="padding:10px 12px; font-weight:900; font-size:12.5px; color:#fde047; background:#06351f; text-align:right;">TOTAL GENERAL REGPOL HU&Aacute;NUCO (${capData.totals.divisionsCount} Div. &middot; ${capData.totals.unitsCount} UU.UU)</td>
             ${grandCellsHtml}
             <td class="cap-cell" style="font-weight:900; font-size:13px; background:#d8b23f; color:#06351f;">${capData.grand.totalGeneral}</td>
+            ${conDesc ? `
+            <td class="cap-cell" style="font-weight:900; font-size:12px; background:#ff9800; color:#000000;">${capData.totals.referidos}</td>
+            <td class="cap-cell" style="font-weight:900; font-size:12px; background:#dc2626; color:#ffffff;">${capData.totals.curso}</td>
+            <td class="cap-cell" style="font-weight:900; font-size:12px; background:#991b1b; color:#fee2e2;">${capData.totals.sometidoLey}</td>
+            <td class="cap-cell" style="font-weight:900; font-size:13px; background:#047857; color:#ffffff;">${capData.totals.disponible}</td>` : ''}
           </tr>`;
 
         tbody.innerHTML = htmlOut;
@@ -11468,8 +11528,10 @@
           const divVal = document.getElementById('filterModuloEstado')?.value || '';
           const capRes = buildCapData(rows, qVal, divVal, _parteSoloConPersonal);
           const g = capRes.grand;
+          const tCap = capRes.totals;
+          const conDesc = (_parteModo === 'CON_DESCUENTOS');
           status.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;width:100%;">
-            <span><b>C.A.P REGPOL HU&Aacute;NUCO</b> &middot; ${capRes.totals.divisionsCount} Div. &middot; ${capRes.totals.unitsCount} UU.UU</span>
+            <span><b>C.A.P REGPOL HU&Aacute;NUCO</b> &middot; ${tCap.divisionsCount} Div. &middot; ${tCap.unitsCount} UU.UU</span>
             <span style="color:#cbd5e1;">|</span>
             <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#1e40af;background:#dbeafe;">Of. Armas: ${g.oa_total}</span>
             <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#854d0e;background:#fef9c3;">Of. Serv: ${g.os_total}</span>
@@ -11477,6 +11539,11 @@
             <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#0f766e;background:#ccfbf1;">SO. Serv: ${g.ss_total}</span>
             <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#92400e;background:#fef3c7;">EE.CC / CAS: ${g.ec_total}</span>
             <span style="padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:900;color:#ffffff;background:#06351f;">TOTAL: ${g.totalGeneral}</span>
+            ${conDesc ? `
+            <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#000000;background:#ff9800;">REF: ${tCap.referidos}</span>
+            <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#ffffff;background:#dc2626;">CURSO: ${tCap.curso}</span>
+            <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#fee2e2;background:#991b1b;">SOMET.LEY: ${tCap.sometidoLey}</span>
+            <span style="padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:900;color:#ffffff;background:#047857;">DISPONIBLE: ${tCap.disponible}</span>` : ''}
             <button type="button" onclick="toggleParteSoloConPersonal()" style="margin-left:auto; padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid ${_parteSoloConPersonal ? '#065f46' : '#cbd5e1'}; background:${_parteSoloConPersonal ? '#065f46' : '#ffffff'}; color:${_parteSoloConPersonal ? '#ffffff' : '#334155'};">${_parteSoloConPersonal ? '&#10004; Solo con efectivos' : 'Mostrar todas las unidades'}</button>
             <button type="button" onclick="exportCapExcel()" style="padding:3px 11px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #047857; background:#ecfdf5; color:#065f46;">&#11015; Exportar Excel</button>
             <button type="button" onclick="window.print()" style="padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a;">&#128424; Imprimir</button>
@@ -11548,6 +11615,7 @@
         const qVal = (document.getElementById('q')?.value || '').trim();
         const divVal = document.getElementById('filterModuloEstado')?.value || '';
         const capData = buildCapData(rows, qVal, divVal, _parteSoloConPersonal);
+        const conDesc = (_parteModo === 'CON_DESCUENTOS');
         if (window.innerWidth <= 900) _parteRenderedUnits = [];
         if (!capData.divisions.length) {
           box.innerHTML = '<div class="person-card"><h3>Sin datos</h3><div class="meta">No se encontraron unidades en el C.A.P con los filtros actuales.</div></div>';
@@ -11557,7 +11625,7 @@
           const st = d.capSubTotal;
           const header = `<div style="background:linear-gradient(90deg,#06351f,#0b5a3c); color:#fde047; font-weight:900; padding:8px 12px; border-radius:8px; margin:10px 0 6px; font-size:12.5px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
             <span>&#127963;&#65039; ${esc(d.division)}</span>
-            <span style="color:#fff; font-size:11px;">OA: ${st.oa_total} &middot; OS: ${st.os_total} &middot; SA: ${st.sa_total} &middot; SS: ${st.ss_total} &middot; EECC: ${st.ec_total} &middot; Total: ${st.totalGeneral}</span>
+            <span style="color:#fff; font-size:11px;">OA: ${st.oa_total} &middot; OS: ${st.os_total} &middot; SA: ${st.sa_total} &middot; SS: ${st.ss_total} &middot; EECC: ${st.ec_total} &middot; Total: ${st.totalGeneral}${conDesc ? ` &middot; REF: ${d.referidos} &middot; Curso: ${d.curso} &middot; S.Ley: ${d.sometidoLey} &middot; Disp: ${d.disponible}` : ''}</span>
           </div>`;
           const cards = d.units.map(u => {
             const uIdx = _parteRenderedUnits.push({ division: d.division, unit: u }) - 1;
@@ -11572,6 +11640,11 @@
                 <div><b>SO. Serv.</b><span>${c.ss_total}</span></div>
                 <div><b>EE.CC / CAS</b><span>${c.ec_total}</span></div>
                 <div><b>Total</b><span style="color:#b91c1c; font-weight:900;">${c.totalGeneral}</span></div>
+                ${conDesc ? `
+                <div><b>REF</b><span style="color:#d97706; font-weight:800;">${u.referidos}</span></div>
+                <div><b>Curso</b><span style="color:#dc2626; font-weight:800;">${u.curso}</span></div>
+                <div><b>Somet.Ley</b><span style="color:#991b1b; font-weight:800;">${u.sometidoLey}</span></div>
+                <div><b>Disponible</b><span style="color:#047857; font-weight:900;">${u.disponible}</span></div>` : ''}
               </div>
             </article>`;
           }).join('');
