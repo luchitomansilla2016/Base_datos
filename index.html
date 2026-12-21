@@ -607,6 +607,26 @@
       box-shadow: 0 2px 6px rgba(245, 124, 0, 0.45);
     }
 
+    .cap-vhead {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+      padding: 6px 3px !important;
+      font-size: 10px !important;
+      line-height: 1.1;
+      height: 58px;
+      text-align: center !important;
+      vertical-align: middle !important;
+    }
+
+    .cap-cell {
+      text-align: center;
+      font-size: 11px;
+      padding: 5px 4px !important;
+      min-width: 28px;
+      border-left: 1px solid #e2e8f0;
+    }
+
     .obs-btn {
       background: #edf6ef;
       border: 1px solid #c9decb;
@@ -3582,6 +3602,7 @@
         </div>
         <button id="menuUnidades" class="side-btn" onclick="switchTable('unidades')">&#9635; Unidades</button>
         <button id="menuParte" class="side-btn" onclick="switchTable('parte')">&#128202; Parte</button>
+        <button id="menuCap" class="side-btn" onclick="switchTable('cap')">&#128203; C.A.P</button>
         <button id="menuCambioSubunidad" class="side-btn" onclick="switchTable('cambio_subunidad')">&#9635; Cambio de subunidad</button>
         <button id="menuAuditoria" class="side-btn admin-only" onclick="openAuditPanel()" style="display:none">&#9635; Auditor&iacute;a</button>
       </div>
@@ -7220,6 +7241,7 @@
       incorporados_destacados: { title: 'INCORP. POR DESTAQUE', api: API_INCORPORADOS_DESTACADOS, menu: 'menuIncorpDestacados', optValue: 'PRESENTE', optLabel: 'PRESENTES' },
       unidades: { title: 'UNIDADES POR DIVISI\u00d3N', api: API_UNIDADES, menu: 'menuUnidades', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
       parte: { title: 'PARTE DE PERSONAL POR DIVISI\u00d3N Y UNIDAD', api: API_PERSONAL, menu: 'menuParte', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
+      cap: { title: 'CUADRO DE ASIGNACI\u00d3N DE PERSONAL (C.A.P)', api: API_PERSONAL, menu: 'menuCap', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
       cambio_subunidad: { title: 'CAMBIO DE SUBUNIDAD', api: API_PERSONAL, menu: 'menuCambioSubunidad', optValue: '', optLabel: 'TODAS LAS SUBUNIDADES' }
     };
 
@@ -8507,7 +8529,7 @@
         const orderParam = (tableSnapshot === 'referidos') ? '' : '&order=id.asc';
 
         const fetchRowsPromise = (async () => {
-          if (tableSnapshot === 'personal' || tableSnapshot === 'cambio_subunidad' || tableSnapshot === 'oficiales' || tableSnapshot === 'parte') {
+          if (tableSnapshot === 'personal' || tableSnapshot === 'cambio_subunidad' || tableSnapshot === 'oficiales' || tableSnapshot === 'parte' || tableSnapshot === 'cap') {
             const [p0, p1, p2] = await Promise.all([
               req(apiSnapshot + '?select=*' + orderParam + '&offset=0&limit=' + pageSize),
               req(apiSnapshot + '?select=*' + orderParam + '&offset=1000&limit=' + pageSize),
@@ -8551,7 +8573,7 @@
         rows = (loadedRows || []).map(_preindexRow);
         tableSampleRows[tableSnapshot] = (rows && rows[0]) ? rows[0] : null;
         ordenarRegistros(rows);
-        if (currentTable === 'unidades' || currentTable === 'cambio_subunidad' || currentTable === 'oficiales' || currentTable === 'parte') {
+        if (currentTable === 'unidades' || currentTable === 'cambio_subunidad' || currentTable === 'oficiales' || currentTable === 'parte' || currentTable === 'cap') {
           configureModuleStatusSelect();
         }
         buildAdvancedFilters();
@@ -8753,7 +8775,7 @@
         return;
       }
 
-      if (currentTable === 'unidades' || currentTable === 'parte') {
+      if (currentTable === 'unidades' || currentTable === 'parte' || currentTable === 'cap') {
         const divOrder = [
           'JEFATURA',
           'ESTADO MAYOR',
@@ -8909,7 +8931,7 @@
           ? 'Buscar efectivo por CIP, DNI, Apellidos y Nombres, Lista de Revista o Documento...'
           : (tableName === 'oficiales')
             ? 'Buscar oficial o mando por CIP, Grado, Apellidos y Nombres, Cargo o Lista de Revista...'
-            : (tableName === 'parte')
+            : (tableName === 'parte' || tableName === 'cap')
               ? 'Buscar divisi\u00f3n o unidad (ej. DIVOPUS, COMISARIA, DIVINCRI)...'
               : 'Buscar por nombres, DNI, CIP, unidad, curso, destino...';
       }
@@ -8920,7 +8942,31 @@
     }
 
     function setTableHeaders() {
-      const headRow = document.querySelector('thead tr');
+      const thead = document.querySelector('.table-wrap table thead');
+      if (!thead) return;
+      if (currentTable === 'cap') {
+        const groupHeaders = CAP_COL_GROUPS.map(g =>
+          `<th colspan="${g.cols.length}" style="text-align:center; background:${g.bg}; color:${g.col}; border:1px solid #cbd5e1; font-size:10.5px; padding:4px 6px;">${esc(g.title)}</th>`
+        ).join('');
+        const subHeaders = CAP_COL_GROUPS.flatMap(g =>
+          g.cols.map(c =>
+            `<th class="cap-vhead" style="background:${c.isTotal ? '#fef08a' : '#f8fafc'}; color:${c.isTotal ? '#78350f' : '#1e293b'}; border:1px solid #cbd5e1;">${esc(c.label)}</th>`
+          )
+        ).join('');
+        thead.innerHTML = `
+          <tr>
+            <th rowspan="2" style="width:40px; text-align:center; border:1px solid #cbd5e1; vertical-align:middle;">N&deg;</th>
+            <th rowspan="2" style="min-width:290px; border:1px solid #cbd5e1; vertical-align:middle;">UNIDADES</th>
+            ${groupHeaders}
+            <th rowspan="2" class="cap-vhead" style="background:#06351f; color:#fde047; border:1px solid #cbd5e1; width:46px;">TOTAL GENERAL</th>
+          </tr>
+          <tr>${subHeaders}</tr>`;
+        return;
+      }
+      if (thead.querySelectorAll('tr').length !== 1) {
+        thead.innerHTML = '<tr></tr>';
+      }
+      const headRow = thead.querySelector('tr');
       if (!headRow) return;
       if (currentTable === 'personal') {
         headRow.innerHTML = `<th>CIP</th><th>DNI</th><th>Grado</th><th>Apellidos y nombres</th><th>Unidad de origen</th><th>Lista de revista</th><th>Fecha incorporación</th><th>Tiempo transcurrido</th><th>Situación</th><th>Condición</th><th>Observación</th>`;
@@ -9696,6 +9742,256 @@
       return `<span class="pill" style="font-weight:700; font-size:11px;">${esc(raw)}</span>`;
     }
 
+    const CAP_COL_GROUPS = [
+      {
+        key: 'oa', title: 'OFICIALES DE ARMAS', bg: '#fef3c7', col: '#78350f',
+        cols: [
+          { key: 'oa_gral', label: 'GRAL' },
+          { key: 'oa_crnl', label: 'CRNL.' },
+          { key: 'oa_cmdte', label: 'CMDTE.' },
+          { key: 'oa_may', label: 'MAY.' },
+          { key: 'oa_cap', label: 'CAP.' },
+          { key: 'oa_tnte', label: 'TNTE.' },
+          { key: 'oa_alfz', label: 'ALFZ' },
+          { key: 'oa_total', label: 'TOTAL', isTotal: true }
+        ]
+      },
+      {
+        key: 'os', title: 'OFICIALES DE SERVICIOS', bg: '#fef9c3', col: '#854d0e',
+        cols: [
+          { key: 'os_crnl', label: 'CRNL.S' },
+          { key: 'os_cmdte', label: 'CMDTE.S' },
+          { key: 'os_may', label: 'MAY.S' },
+          { key: 'os_cap', label: 'CAP.S' },
+          { key: 'os_total', label: 'TOTAL', isTotal: true }
+        ]
+      },
+      {
+        key: 'sa', title: 'SUBOFICIALES DE ARMAS', bg: '#fef3c7', col: '#78350f',
+        cols: [
+          { key: 'sa_ss', label: 'SS' },
+          { key: 'sa_sb', label: 'SB' },
+          { key: 'sa_st1', label: 'ST1' },
+          { key: 'sa_st2', label: 'ST2' },
+          { key: 'sa_st3', label: 'ST3' },
+          { key: 'sa_s1', label: 'S1' },
+          { key: 'sa_s2', label: 'S2' },
+          { key: 'sa_s3', label: 'S3' },
+          { key: 'sa_total', label: 'TOTAL', isTotal: true }
+        ]
+      },
+      {
+        key: 'ss', title: 'SUBOFICIALES DE SERVICIOS', bg: '#fef9c3', col: '#854d0e',
+        cols: [
+          { key: 'ss_ss', label: 'SS' },
+          { key: 'ss_sb', label: 'SB' },
+          { key: 'ss_st1', label: 'ST1' },
+          { key: 'ss_st2', label: 'ST2' },
+          { key: 'ss_st3', label: 'ST3' },
+          { key: 'ss_s1', label: 'S1' },
+          { key: 'ss_s2', label: 'S2' },
+          { key: 'ss_s3', label: 'S3' },
+          { key: 'ss_total', label: 'TOTAL', isTotal: true }
+        ]
+      },
+      {
+        key: 'ec', title: 'EE.CC', bg: '#ecfdf5', col: '#065f46',
+        cols: [
+          { key: 'ec_civil', label: 'EE.CC' },
+          { key: 'ec_cas', label: 'EE.CC CAS' },
+          { key: 'ec_total', label: 'TOTAL', isTotal: true }
+        ]
+      }
+    ];
+
+    function clasificarCeldaCap(r) {
+      if (!r) return 'sa_s3';
+      const grado = normalizeText(firstValue(r, ['grado', 'GRADO']) || '');
+      const jerarquia = normalizeText(firstValue(r, ['jerarquia', 'JERARQUIA']) || '');
+      const condicion = normalizeText(firstValue(r, ['condicion', 'CONDICIÓN', 'CONDICION']) || '');
+      const blob = `${grado} ${jerarquia} ${condicion}`;
+
+      if (/\bcas\b/.test(blob) || blob.includes('personal cas') || blob.includes('ec cas') || blob.includes('contrato administrativo')) {
+        return 'ec_cas';
+      }
+      if (grado.includes('ee.cc') || grado.includes('eecc') || jerarquia.includes('personal civil') || jerarquia.includes('empleado civil')) {
+        return 'ec_civil';
+      }
+
+      const esServicio = grado.includes('spnp') || grado.includes('asimilado') || /\bs\b/.test(grado) || jerarquia.includes('servicio');
+
+      if (grado.startsWith('ss') || grado.includes('suboficial superior')) return esServicio ? 'ss_ss' : 'sa_ss';
+      if (grado.startsWith('sb') || grado.includes('brigadier')) return esServicio ? 'ss_sb' : 'sa_sb';
+      if (grado.startsWith('st1') || grado.includes('tecnico de 1')) return esServicio ? 'ss_st1' : 'sa_st1';
+      if (grado.startsWith('st2') || grado.includes('tecnico de 2')) return esServicio ? 'ss_st2' : 'sa_st2';
+      if (grado.startsWith('st3') || grado.includes('tecnico de 3')) return esServicio ? 'ss_st3' : 'sa_st3';
+      if (grado.startsWith('s1') || grado.includes('suboficial de 1')) return esServicio ? 'ss_s1' : 'sa_s1';
+      if (grado.startsWith('s2') || grado.includes('suboficial de 2')) return esServicio ? 'ss_s2' : 'sa_s2';
+      if (grado.startsWith('s3') || grado.includes('suboficial de 3')) return esServicio ? 'ss_s3' : 'sa_s3';
+
+      if (grado.startsWith('gral') || grado.includes('general')) return 'oa_gral';
+      if (grado.startsWith('crnl') || grado.includes('coronel')) return esServicio ? 'os_crnl' : 'oa_crnl';
+      if (grado.startsWith('cmdte') || grado.includes('comandante')) return esServicio ? 'os_cmdte' : 'oa_cmdte';
+      if (grado.startsWith('may') || grado.includes('mayor')) return esServicio ? 'os_may' : 'oa_may';
+      if (grado.startsWith('cap') || grado.includes('capitan')) return esServicio ? 'os_cap' : 'oa_cap';
+      if (grado.startsWith('tnte') || grado.startsWith('tte') || grado.includes('teniente')) return 'oa_tnte';
+      if (grado.startsWith('alfz') || grado.includes('alferez')) return 'oa_alfz';
+
+      return 'sa_s3';
+    }
+
+    function emptyCapCounts() {
+      const c = { totalGeneral: 0 };
+      CAP_COL_GROUPS.forEach(g => g.cols.forEach(col => { c[col.key] = 0; }));
+      return c;
+    }
+
+    function buildCapData(records, searchQuery = '', divFilter = '', soloConPersonal = false) {
+      const parte = buildParteData(records, searchQuery, divFilter, soloConPersonal);
+      const grand = emptyCapCounts();
+
+      const divisions = parte.divisions.map(d => {
+        const subTotal = emptyCapCounts();
+        const units = d.units.map(u => {
+          const cap = emptyCapCounts();
+          (u.records || []).forEach(r => {
+            const cellKey = clasificarCeldaCap(r);
+            if (cap[cellKey] !== undefined) cap[cellKey]++;
+          });
+          CAP_COL_GROUPS.forEach(g => {
+            const totalCol = g.cols.find(c => c.isTotal);
+            const sumGroup = g.cols.filter(c => !c.isTotal).reduce((s, c) => s + (cap[c.key] || 0), 0);
+            if (totalCol) cap[totalCol.key] = sumGroup;
+          });
+          cap.totalGeneral = (cap.oa_total || 0) + (cap.os_total || 0) + (cap.sa_total || 0) + (cap.ss_total || 0) + (cap.ec_total || 0);
+
+          Object.keys(subTotal).forEach(k => { subTotal[k] += (cap[k] || 0); });
+          return { ...u, cap };
+        });
+
+        Object.keys(grand).forEach(k => { grand[k] += (subTotal[k] || 0); });
+        return { ...d, units, capSubTotal: subTotal };
+      });
+
+      return { divisions, grand, totals: parte.totals };
+    }
+
+    function exportCapExcel() {
+      const qVal = (document.getElementById('q')?.value || '').trim();
+      const divVal = document.getElementById('filterModuloEstado')?.value || '';
+      const capData = buildCapData(rows, qVal, divVal, _parteSoloConPersonal);
+      if (!capData.divisions.length) {
+        toast('No hay datos en el C.A.P para exportar', 'warning');
+        return;
+      }
+
+      const allDataCols = CAP_COL_GROUPS.flatMap(g => g.cols);
+      const totalColsCount = 2 + allDataCols.length + 1;
+      const now = new Date();
+      const fechaHora = now.toLocaleDateString('es-PE') + ' ' + now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+      const colLetter = (idxZero) => {
+        let n = idxZero + 1, s = '';
+        while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+        return s;
+      };
+
+      const groupHeaders = CAP_COL_GROUPS.map(g =>
+        `<th colspan="${g.cols.length}" style="background:${g.bg}; color:${g.col}; font-weight:bold; text-align:center;">${esc(g.title)}</th>`
+      ).join('');
+      const subHeaders = allDataCols.map(c =>
+        `<th style="background:${c.isTotal ? '#fef08a' : '#f8fafc'}; color:${c.isTotal ? '#78350f' : '#1e293b'}; font-weight:bold; text-align:center;">${esc(c.label)}</th>`
+      ).join('');
+
+      let rowsHtml = '';
+      let rowIdx = 5; // Filas 1-4 pertenecen a thead
+      const subTotalRows = [];
+
+      capData.divisions.forEach(d => {
+        rowIdx++; // Fila título de División
+        rowsHtml += `<tr><td colspan="${totalColsCount}" style="background:#06351f; color:#fde047; font-weight:bold; font-size:12px; padding:6px;">${esc(d.division)}${d.divisionNombre && d.divisionNombre !== d.division ? ' &mdash; ' + esc(d.divisionNombre) : ''}</td></tr>`;
+
+        const startUnitRow = rowIdx;
+        const endUnitRow = rowIdx + d.units.length - 1;
+
+        d.units.forEach((u, idx) => {
+          const uRow = rowIdx++;
+          const cellsHtml = allDataCols.map((c, cIdx) => {
+            const val = u.cap[c.key] || 0;
+            if (c.isTotal) {
+              const g = CAP_COL_GROUPS.find(gr => gr.cols.some(gc => gc.key === c.key));
+              const firstCol = colLetter(2 + allDataCols.indexOf(g.cols[0]));
+              const lastCol = colLetter(2 + allDataCols.indexOf(g.cols[g.cols.length - 2]));
+              return `<td style="text-align:center; font-weight:bold; background:#fffbeb;" x:num="${val}" x:fmla="=SUM(${firstCol}${uRow}:${lastCol}${uRow})">${val}</td>`;
+            }
+            return `<td style="text-align:center; color:${val > 0 ? '#b91c1c' : '#64748b'}; font-weight:${val > 0 ? 'bold' : 'normal'};" x:num="${val}">${val}</td>`;
+          }).join('');
+
+          const tgFormula = CAP_COL_GROUPS.map(g => colLetter(2 + allDataCols.indexOf(g.cols[g.cols.length - 1])) + uRow).join('+');
+          rowsHtml += `
+            <tr>
+              <td style="text-align:center; color:#1d4ed8;" x:num="${idx + 1}">${idx + 1}</td>
+              <td style="mso-number-format:'\\@'; color:#b91c1c; font-weight:bold;">${esc(u.unidad)}</td>
+              ${cellsHtml}
+              <td style="text-align:center; font-weight:bold; color:#b91c1c; background:#fef2f2;" x:num="${u.cap.totalGeneral}" x:fmla="=${tgFormula}">${u.cap.totalGeneral}</td>
+            </tr>`;
+        });
+
+        const subRow = rowIdx++;
+        subTotalRows.push(subRow);
+        const subCellsHtml = allDataCols.map((c, cIdx) => {
+          const colL = colLetter(2 + cIdx);
+          const val = d.capSubTotal[c.key] || 0;
+          return `<td style="text-align:center; font-weight:bold; background:#fef3c7;" x:num="${val}" x:fmla="=SUM(${colL}${startUnitRow}:${colL}${endUnitRow})">${val}</td>`;
+        }).join('');
+        const subTgCol = colLetter(2 + allDataCols.length);
+        rowsHtml += `
+          <tr>
+            <td colspan="2" style="background:#fef3c7; font-weight:bold; text-align:left; padding:5px;">SUB TOTAL (${esc(d.division)})</td>
+            ${subCellsHtml}
+            <td style="text-align:center; font-weight:bold; color:#b91c1c; background:#fde68a;" x:num="${d.capSubTotal.totalGeneral}" x:fmla="=SUM(${subTgCol}${startUnitRow}:${subTgCol}${endUnitRow})">${d.capSubTotal.totalGeneral}</td>
+          </tr>`;
+      });
+
+      const grandCellsHtml = allDataCols.map((c, cIdx) => {
+        const colL = colLetter(2 + cIdx);
+        const val = capData.grand[c.key] || 0;
+        const fmla = subTotalRows.map(r => colL + r).join('+') || '0';
+        return `<td style="text-align:center; font-weight:bold; background:#0b5a3c; color:#ffffff;" x:num="${val}" x:fmla="=${fmla}">${val}</td>`;
+      }).join('');
+      const tgColL = colLetter(2 + allDataCols.length);
+      const grandTgFmla = subTotalRows.map(r => tgColL + r).join('+') || '0';
+      rowsHtml += `
+        <tr>
+          <td colspan="2" style="background:#06351f; color:#fde047; font-weight:bold; text-align:right; padding:7px;">TOTAL GENERAL REGPOL HU\u00c1NUCO</td>
+          ${grandCellsHtml}
+          <td style="text-align:center; font-weight:bold; background:#d8b23f; color:#06351f; font-size:13px;" x:num="${capData.grand.totalGeneral}" x:fmla="=${grandTgFmla}">${capData.grand.totalGeneral}</td>
+        </tr>`;
+
+      const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"></head><body>
+        <table border="1" style="border-collapse:collapse; font-family:Arial, sans-serif; font-size:10.5px;">
+          <thead>
+            <tr><th colspan="${totalColsCount}" style="background:#0b5a3c; color:#ffffff; font-size:14px; padding:7px;">CUADRO DE ASIGNACI\u00d3N DE PERSONAL (C.A.P) &mdash; REGI\u00d3N POLICIAL HU\u00c1NUCO</th></tr>
+            <tr><th colspan="${totalColsCount}" style="background:#f8fafc; color:#06351f; font-size:11px; padding:5px;">Emitido: ${esc(fechaHora)}</th></tr>
+            <tr>
+              <th rowspan="2" style="background:#f8fafc; font-weight:bold;">N\u00b0</th>
+              <th rowspan="2" style="background:#f8fafc; font-weight:bold; width:360px;">UNIDADES</th>
+              ${groupHeaders}
+              <th rowspan="2" style="background:#06351f; color:#fde047; font-weight:bold;">TOTAL GENERAL</th>
+            </tr>
+            <tr>${subHeaders}</tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </body></html>`;
+
+      const blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `cap_regpol_huanuco_${now.toISOString().slice(0, 10)}.xls`;
+      a.click();
+      toast(`C.A.P exportado a Excel (${capData.totals.divisionsCount} divisiones, ${capData.grand.totalGeneral} efectivos)`, 'success');
+    }
+
     let _parteSoloConPersonal = false;
     let _parteModo = 'TOTAL';
 
@@ -10142,6 +10438,75 @@
     function renderGenericRows(filtered) {
       const tbody = document.getElementById('tbody');
       if (!tbody) return;
+      if (currentTable === 'cap') {
+        const q = (document.getElementById('q')?.value || '').trim();
+        const divFilter = document.getElementById('filterModuloEstado')?.value || '';
+        const capData = buildCapData(rows, q, divFilter, _parteSoloConPersonal);
+        const allDataCols = CAP_COL_GROUPS.flatMap(g => g.cols);
+        const totalColsCount = 2 + allDataCols.length + 1;
+        _parteRenderedUnits = [];
+
+        if (!capData.divisions.length) {
+          tbody.innerHTML = `<tr><td colspan="${totalColsCount}" style="text-align:center; padding:28px; color:var(--muted); font-weight:700;">No se encontraron divisiones o unidades para el C.A.P con el filtro seleccionado.</td></tr>`;
+          return;
+        }
+
+        let htmlOut = '';
+        capData.divisions.forEach(d => {
+          htmlOut += `
+            <tr style="background: linear-gradient(90deg, #06351f 0%, #0b5a3c 100%); color: #ffffff;">
+              <td colspan="${totalColsCount}" style="padding: 8px 12px; font-weight: 900; font-size: 12.5px; letter-spacing: 0.35px; border-top: 2px solid #d8b23f;">
+                &#127963;&#65039; ${esc(d.division)}${d.divisionNombre && d.divisionNombre !== d.division ? ` <span style="font-weight:600; color:#cbd5e1; font-size:11px; margin-left:6px;">(${esc(d.divisionNombre)})</span>` : ''}
+              </td>
+            </tr>`;
+
+          d.units.forEach((u, idx) => {
+            const uIdx = _parteRenderedUnits.push({ division: d.division, unit: u }) - 1;
+            const cellsHtml = allDataCols.map(c => {
+              const val = u.cap[c.key] || 0;
+              if (c.isTotal) {
+                return `<td class="cap-cell" style="font-weight:900; background:#fffbeb; color:#0f172a;">${val}</td>`;
+              }
+              return `<td class="cap-cell" style="color:${val > 0 ? '#b91c1c' : '#94a3b8'}; font-weight:${val > 0 ? '800' : '500'};">${val}</td>`;
+            }).join('');
+
+            htmlOut += `
+              <tr class="data-row" onclick="openParteUnidadModal(${uIdx})" style="cursor:pointer;" title="Clic para ver los efectivos de esta unidad">
+                <td style="text-align:center; font-weight:700; color:#1d4ed8; font-size:11.5px;">${idx + 1}</td>
+                <td style="font-weight:800; color:#b91c1c; font-size:11.5px; white-space:nowrap;">${esc(u.unidad)}${!u.cataloged ? ' <span style="font-size:9.5px; background:#fef3c7; color:#92400e; padding:1px 5px; border-radius:999px; font-weight:700; margin-left:4px;">En registro</span>' : ''}</td>
+                ${cellsHtml}
+                <td class="cap-cell" style="font-weight:900; font-size:12px; color:#b91c1c; background:#fef2f2;">${u.cap.totalGeneral}</td>
+              </tr>`;
+          });
+
+          const subCellsHtml = allDataCols.map(c => {
+            const val = d.capSubTotal[c.key] || 0;
+            return `<td class="cap-cell" style="font-weight:900; background:#fef9c3; color:${c.isTotal ? '#78350f' : '#0f172a'}; border-top:1.5px solid #cbd5e1; border-bottom:2px solid #94a3b8;">${val}</td>`;
+          }).join('');
+
+          htmlOut += `
+            <tr>
+              <td colspan="2" style="padding:6px 12px; font-weight:900; font-size:11.5px; color:#0f172a; background:#fef3c7; border-top:1.5px solid #cbd5e1; border-bottom:2px solid #94a3b8;">SUB TOTAL (${esc(d.division)})</td>
+              ${subCellsHtml}
+              <td class="cap-cell" style="font-weight:900; font-size:12.5px; color:#b91c1c; background:#fde68a; border-top:1.5px solid #cbd5e1; border-bottom:2px solid #94a3b8;">${d.capSubTotal.totalGeneral}</td>
+            </tr>`;
+        });
+
+        const grandCellsHtml = allDataCols.map(c => {
+          const val = capData.grand[c.key] || 0;
+          return `<td class="cap-cell" style="font-weight:900; font-size:12px; background:#0b5a3c; color:${c.isTotal ? '#fde047' : '#ffffff'};">${val}</td>`;
+        }).join('');
+
+        htmlOut += `
+          <tr style="border-top:3px solid #06351f;">
+            <td colspan="2" style="padding:10px 12px; font-weight:900; font-size:12.5px; color:#fde047; background:#06351f; text-align:right;">TOTAL GENERAL REGPOL HU&Aacute;NUCO (${capData.totals.divisionsCount} Div. &middot; ${capData.totals.unitsCount} UU.UU)</td>
+            ${grandCellsHtml}
+            <td class="cap-cell" style="font-weight:900; font-size:13px; background:#d8b23f; color:#06351f;">${capData.grand.totalGeneral}</td>
+          </tr>`;
+
+        tbody.innerHTML = htmlOut;
+        return;
+      }
       if (currentTable === 'parte') {
         const q = (document.getElementById('q')?.value || '').trim();
         const divFilter = document.getElementById('filterModuloEstado')?.value || '';
@@ -10853,7 +11218,7 @@
       const sitUpper = situacion ? String(situacion).toUpperCase() : '';
       const isGenMod = isGenericModule();
 
-      const filtered = (currentTable === 'parte') ? rows : rows.filter(r => {
+      const filtered = (currentTable === 'parte' || currentTable === 'cap') ? rows : rows.filter(r => {
         const searchBlob = (r._searchBlob !== undefined) ? r._searchBlob : _preindexRow(r)._searchBlob;
         const matchesSearch = !q || searchBlob.includes(q);
         if (!matchesSearch) return false;
@@ -10929,7 +11294,7 @@
       });
       if (false) {
 
-      const filtered = (currentTable === 'parte') ? rows : rows.filter(r => {
+      const filtered = (currentTable === 'parte' || currentTable === 'cap') ? rows : rows.filter(r => {
         const searchBlob = normalizeText([
           firstValue(r, ['cip', 'CIP']),
           firstValue(r, ['dni', 'DNI']),
@@ -11097,6 +11462,24 @@
             .map(([d, c]) => `<span onclick="filterUnidadesByDivision('${esc(d)}')" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#065f46;background:#d1fae5;border:1px solid #065f4630;" title="Clic para filtrar por ${esc(d)}">${esc(d)}: ${c}</span>`)
             .join(' ');
           status.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;"><span>${esc(baseStatus)}</span><span style="color:#cbd5e1;">|</span>${divPills}</div>`;
+        } else if (currentTable === 'cap') {
+          const qVal = (document.getElementById('q')?.value || '').trim();
+          const divVal = document.getElementById('filterModuloEstado')?.value || '';
+          const capRes = buildCapData(rows, qVal, divVal, _parteSoloConPersonal);
+          const g = capRes.grand;
+          status.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;width:100%;">
+            <span><b>C.A.P REGPOL HU&Aacute;NUCO</b> &middot; ${capRes.totals.divisionsCount} Div. &middot; ${capRes.totals.unitsCount} UU.UU</span>
+            <span style="color:#cbd5e1;">|</span>
+            <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#1e40af;background:#dbeafe;">Of. Armas: ${g.oa_total}</span>
+            <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#854d0e;background:#fef9c3;">Of. Serv: ${g.os_total}</span>
+            <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#065f46;background:#d1fae5;">SO. Armas: ${g.sa_total}</span>
+            <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#0f766e;background:#ccfbf1;">SO. Serv: ${g.ss_total}</span>
+            <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#92400e;background:#fef3c7;">EE.CC / CAS: ${g.ec_total}</span>
+            <span style="padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:900;color:#ffffff;background:#06351f;">TOTAL: ${g.totalGeneral}</span>
+            <button type="button" onclick="toggleParteSoloConPersonal()" style="margin-left:auto; padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid ${_parteSoloConPersonal ? '#065f46' : '#cbd5e1'}; background:${_parteSoloConPersonal ? '#065f46' : '#ffffff'}; color:${_parteSoloConPersonal ? '#ffffff' : '#334155'};">${_parteSoloConPersonal ? '&#10004; Solo con efectivos' : 'Mostrar todas las unidades'}</button>
+            <button type="button" onclick="exportCapExcel()" style="padding:3px 11px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #047857; background:#ecfdf5; color:#065f46;">&#11015; Exportar Excel</button>
+            <button type="button" onclick="window.print()" style="padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a;">&#128424; Imprimir</button>
+          </div>`;
         } else if (currentTable === 'parte') {
           const qVal = (document.getElementById('q')?.value || '').trim();
           const divVal = document.getElementById('filterModuloEstado')?.value || '';
@@ -11160,6 +11543,41 @@
       if (window.innerWidth > 900) return;
       const box = document.getElementById('mobileCards');
       if (!box) return;
+      if (currentTable === 'cap') {
+        const qVal = (document.getElementById('q')?.value || '').trim();
+        const divVal = document.getElementById('filterModuloEstado')?.value || '';
+        const capData = buildCapData(rows, qVal, divVal, _parteSoloConPersonal);
+        if (window.innerWidth <= 900) _parteRenderedUnits = [];
+        if (!capData.divisions.length) {
+          box.innerHTML = '<div class="person-card"><h3>Sin datos</h3><div class="meta">No se encontraron unidades en el C.A.P con los filtros actuales.</div></div>';
+          return;
+        }
+        box.innerHTML = capData.divisions.map(d => {
+          const st = d.capSubTotal;
+          const header = `<div style="background:linear-gradient(90deg,#06351f,#0b5a3c); color:#fde047; font-weight:900; padding:8px 12px; border-radius:8px; margin:10px 0 6px; font-size:12.5px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <span>&#127963;&#65039; ${esc(d.division)}</span>
+            <span style="color:#fff; font-size:11px;">OA: ${st.oa_total} &middot; OS: ${st.os_total} &middot; SA: ${st.sa_total} &middot; SS: ${st.ss_total} &middot; EECC: ${st.ec_total} &middot; Total: ${st.totalGeneral}</span>
+          </div>`;
+          const cards = d.units.map(u => {
+            const uIdx = _parteRenderedUnits.push({ division: d.division, unit: u }) - 1;
+            const c = u.cap;
+            return `
+            <article class="person-card" onclick="openParteUnidadModal(${uIdx})" style="cursor:pointer;">
+              <h3>${esc(u.unidad)}</h3>
+              <div class="meta">
+                <div><b>Of. Armas</b><span>${c.oa_total}</span></div>
+                <div><b>Of. Serv.</b><span>${c.os_total}</span></div>
+                <div><b>SO. Armas</b><span>${c.sa_total}</span></div>
+                <div><b>SO. Serv.</b><span>${c.ss_total}</span></div>
+                <div><b>EE.CC / CAS</b><span>${c.ec_total}</span></div>
+                <div><b>Total</b><span style="color:#b91c1c; font-weight:900;">${c.totalGeneral}</span></div>
+              </div>
+            </article>`;
+          }).join('');
+          return header + cards;
+        }).join('');
+        return;
+      }
       if (currentTable === 'parte') {
         const qVal = (document.getElementById('q')?.value || '').trim();
         const divVal = document.getElementById('filterModuloEstado')?.value || '';
@@ -13640,7 +14058,7 @@ MOTIVO: ${motivoText}`;
     function updatePrimaryActionButton() {
       const btn = document.getElementById('newRecordBtn');
       if (!btn) return;
-      if (currentTable === 'parte') {
+      if (currentTable === 'parte' || currentTable === 'cap') {
         btn.style.display = 'none';
         return;
       }
@@ -23569,6 +23987,10 @@ REGLAS CRÍTICAS:
     function openExportModal() {
       if (currentTable === 'parte') {
         exportParteExcel();
+        return;
+      }
+      if (currentTable === 'cap') {
+        exportCapExcel();
         return;
       }
       render();
