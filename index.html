@@ -8948,9 +8948,9 @@
         headRow.innerHTML = `<th style="width:48px;">N&deg;</th><th style="width:155px;">CLASIFICACI&Oacute;N</th><th>DPTO / COMISAR&Iacute;A (NIVEL 2)</th><th>SECCI&Oacute;N (NIVEL 3)</th><th>&Aacute;REA (NIVEL 4)</th><th>DENOMINACI&Oacute;N OFICIAL (LISTA DE REVISTA)</th><th style="width:105px;text-align:center;">ACCI&Oacute;N</th>`;
       } else if (currentTable === 'parte') {
         const extraCols = (_parteModo === 'CON_DESCUENTOS')
-          ? `<th style="width:105px;text-align:center;">REFERIDOS</th><th style="width:95px;text-align:center;">CURSO</th><th style="width:105px;text-align:center;">SOMET.LEY</th><th style="width:115px;text-align:center;">DISPONIBLE</th>`
+          ? `<th style="width:95px;text-align:center;">REFERIDOS</th><th style="width:95px;text-align:center;">CURSO</th><th style="width:115px;text-align:center;">SOMET.LEY</th><th style="width:120px;text-align:center;">DISPONIBLE</th>`
           : '';
-        headRow.innerHTML = `<th style="width:52px;text-align:center;">N&deg;</th><th>UNIDAD / SUBUNIDAD (LISTA DE REVISTA)</th><th style="width:115px;text-align:center;">OFICIALES</th><th style="width:125px;text-align:center;">SUBOFICIALES</th><th style="width:120px;text-align:center;">PERSONAL CAS</th><th style="width:105px;text-align:center;">TOTAL</th>${extraCols}`;
+        headRow.innerHTML = `<th style="width:46px;text-align:center;">N&deg;</th><th>UNIDAD / SUBUNIDAD (LISTA DE REVISTA)</th><th style="width:105px;text-align:center;">OFICIALES</th><th style="width:115px;text-align:center;">SUBOFICIALES</th><th style="width:105px;text-align:center;">PERSONAL CAS</th><th style="width:100px;text-align:center;">TOTAL</th>${extraCols}`;
       } else if (currentTable === 'incorporados_destacados') {
         headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD ACTUAL</th><th>LISTA REVISTA ANT.</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>FECHA INCORP</th><th>MOTIVO</th><th>DOC. REFERENCIA</th><th>DESTINO</th><th>N° INCLUSIÓN</th><th>F. INCLUSIÓN</th><th>DOC. PONE DISP.</th><th>F. DOC</th><th>F. RETORNO</th><th>DOC. RETORNO</th><th>N° EXCLUSIÓN</th><th>F. EXCLUSIÓN</th><th>OBSERVACIÓN</th>`;
       } else {
@@ -10155,25 +10155,27 @@
         }
         let htmlOut = '';
         parte.divisions.forEach(d => {
+          const divTdStyle = 'padding: 9px 4px; text-align:center; border-top: 2px solid #d8b23f; vertical-align: middle;';
+          const divPill = (label, bg, col, brd, extra = '') =>
+            `<span style="display:inline-block; white-space:nowrap; background:${bg}; color:${col}; border:1px solid ${brd}; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800; ${extra}">${label}</span>`;
+
           htmlOut += `
             <tr style="background: linear-gradient(90deg, #06351f 0%, #0b5a3c 100%); color: #ffffff;">
-              <td colspan="${colSpanAll}" style="padding: 10px 14px; font-weight: 900; font-size: 13px; letter-spacing: 0.35px; border-top: 2px solid #d8b23f;">
+              <td colspan="2" style="padding: 9px 14px; font-weight: 900; font-size: 13px; letter-spacing: 0.35px; border-top: 2px solid #d8b23f; vertical-align: middle;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                   <span>&#127963;&#65039; DIVISI&Oacute;N: <span style="color:#fde047;">${esc(d.division)}</span>${d.divisionNombre && d.divisionNombre !== d.division ? ` <span style="font-weight:600; color:#cbd5e1; font-size:11.5px; margin-left:6px;">(${esc(d.divisionNombre)})</span>` : ''}</span>
-                  <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
-                    <span style="background:rgba(255,255,255,0.16); color:#f8fafc; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700;">UU.UU: ${d.units.length}</span>
-                    <span style="background:#1e3a8a; color:#dbeafe; border:1px solid #60a5fa; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">OO.OO: ${d.oficiales}</span>
-                    <span style="background:#065f46; color:#d1fae5; border:1px solid #34d399; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">SS.OO: ${d.suboficiales}</span>
-                    <span style="background:#78350f; color:#fef3c7; border:1px solid #fbbf24; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">CAS: ${d.cas}</span>
-                    <span style="background:#d8b23f; color:#06351f; padding:2px 10px; border-radius:999px; font-size:11.5px; font-weight:900;">Total: ${d.total}</span>
-                    ${conDesc ? `
-                    <span style="background:#ff9800; color:#000000; border:1px solid #f57c00; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">REF: ${d.referidos}</span>
-                    <span style="background:#dc2626; color:#ffffff; border:1px solid #fca5a5; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">Curso: ${d.curso}</span>
-                    <span style="background:#991b1b; color:#fee2e2; border:1px solid #f87171; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;">Somet.Ley: ${d.sometidoLey}</span>
-                    <span style="background:#047857; color:#ffffff; border:1px solid #34d399; padding:2px 10px; border-radius:999px; font-size:11.5px; font-weight:900;">Disponible: ${d.disponible}</span>` : ''}
-                  </div>
+                  ${divPill(`UU.UU: ${d.units.length}`, 'rgba(255,255,255,0.16)', '#f8fafc', 'rgba(255,255,255,0.28)', 'font-weight:700;')}
                 </div>
               </td>
+              <td style="${divTdStyle}">${divPill(`OO.OO: ${d.oficiales}`, '#1e3a8a', '#dbeafe', '#60a5fa')}</td>
+              <td style="${divTdStyle}">${divPill(`SS.OO: ${d.suboficiales}`, '#065f46', '#d1fae5', '#34d399')}</td>
+              <td style="${divTdStyle}">${divPill(`CAS: ${d.cas}`, '#78350f', '#fef3c7', '#fbbf24')}</td>
+              <td style="${divTdStyle}">${divPill(`Total: ${d.total}`, '#d8b23f', '#06351f', '#b45309', 'font-weight:900; font-size:11.5px;')}</td>
+              ${conDesc ? `
+              <td style="${divTdStyle}">${divPill(`REF: ${d.referidos}`, '#ff9800', '#000000', '#f57c00')}</td>
+              <td style="${divTdStyle}">${divPill(`Curso: ${d.curso}`, '#dc2626', '#ffffff', '#fca5a5')}</td>
+              <td style="${divTdStyle}">${divPill(`Somet.Ley: ${d.sometidoLey}`, '#991b1b', '#fee2e2', '#f87171')}</td>
+              <td style="${divTdStyle}">${divPill(`Disponible: ${d.disponible}`, '#047857', '#ffffff', '#34d399', 'font-weight:900; font-size:11.5px;')}</td>` : ''}
             </tr>`;
           d.units.forEach((u, idx) => {
             const uIdx = _parteRenderedUnits.push({ division: d.division, unit: u }) - 1;
