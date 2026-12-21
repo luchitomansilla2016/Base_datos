@@ -9759,6 +9759,7 @@
       {
         key: 'os', title: 'OFICIALES DE SERVICIOS', bg: '#fef9c3', col: '#854d0e',
         cols: [
+          { key: 'os_gral', label: 'GRAL.S' },
           { key: 'os_crnl', label: 'CRNL.S' },
           { key: 'os_cmdte', label: 'CMDTE.S' },
           { key: 'os_may', label: 'MAY.S' },
@@ -9829,7 +9830,7 @@
       if (grado.startsWith('s2') || grado.includes('suboficial de 2')) return esServicio ? 'ss_s2' : 'sa_s2';
       if (grado.startsWith('s3') || grado.includes('suboficial de 3')) return esServicio ? 'ss_s3' : 'sa_s3';
 
-      if (grado.startsWith('gral') || grado.includes('general')) return 'oa_gral';
+      if (grado.startsWith('gral') || grado.includes('general')) return esServicio ? 'os_gral' : 'oa_gral';
       if (grado.startsWith('crnl') || grado.includes('coronel')) return esServicio ? 'os_crnl' : 'oa_crnl';
       if (grado.startsWith('cmdte') || grado.includes('comandante')) return esServicio ? 'os_cmdte' : 'oa_cmdte';
       if (grado.startsWith('may') || grado.includes('mayor')) return esServicio ? 'os_may' : 'oa_may';
