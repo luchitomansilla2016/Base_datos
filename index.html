@@ -10480,6 +10480,93 @@
       document.getElementById('parteDetalleModal')?.classList.remove('open');
     }
 
+    let _lastUnidadesCatRows = [];
+
+    function exportUnidadesExcel() {
+      const source = (_lastUnidadesCatRows && _lastUnidadesCatRows.length)
+        ? _lastUnidadesCatRows
+        : (lastFilteredRows && lastFilteredRows.length ? lastFilteredRows : rows || []).filter(r => String(r.NIVEL1 || r.nivel_1 || '').trim().toUpperCase() !== 'TODOS');
+
+      if (!source || !source.length) {
+        toast('No hay unidades visibles para exportar', 'warning');
+        return;
+      }
+
+      const groups = new Map();
+      source.forEach(r => {
+        const divName = String(r.NIVEL1 || r.nivel_1 || 'SIN DIVISI\u00d3N').trim();
+        if (!groups.has(divName)) groups.set(divName, []);
+        groups.get(divName).push(r);
+      });
+
+      const subBlocks = [
+        { key: 'DIVISION', title: 'A. SEDE DE DIVISI\u00d3N, DEPARTAMENTOS Y UNIDADES ORG\u00c1NICAS', bg: '#ecfdf5', col: '#065f46' },
+        { key: 'SECCION_ESP', title: 'B. SECCIONES ESPECIALIZADAS DEL DUE (DUE SEC)', bg: '#eff6ff', col: '#1e40af' },
+        { key: 'COMISARIA', title: 'C. COMISAR\u00cdAS Y SUS SECCIONES (COM)', bg: '#fffbeb', col: '#92400e' }
+      ];
+
+      let rowsHtml = '';
+      for (const [divName, items] of groups.entries()) {
+        const exacto1 = String(items[0]?.EXACTO1 || items[0]?.nivel_1_nombre || divName).trim();
+        rowsHtml += `
+          <tr>
+            <td colspan="6" style="background:#06351f; color:#fde047; font-weight:bold; font-size:12px; padding:7px;">DIVISI\u00d3N: ${esc(divName)} (${esc(exacto1)}) &mdash; [${items.length} registros]</td>
+          </tr>`;
+
+        subBlocks.forEach(sb => {
+          const subRows = items.filter(r => clasificarTipoUnidad(r) === sb.key);
+          if (!subRows.length) return;
+          rowsHtml += `
+            <tr>
+              <td colspan="6" style="background:${sb.bg}; color:${sb.col}; font-weight:bold; font-size:11px; padding:5px 8px;">${esc(sb.title)} (${subRows.length})</td>
+            </tr>`;
+          subRows.forEach((r, idx) => {
+            const tipoLabel = sb.key === 'DIVISION' ? 'DIVISI\u00d3N / DPTO' : (sb.key === 'SECCION_ESP' ? 'DUE SEC' : 'COMISAR\u00cdA');
+            const n2 = String(r.NIVEL2 || r.NIVEL1 || '-').trim();
+            const n3 = String(r.NIVEL3 || '-').trim();
+            const n4 = String(r.NIVEL4 || '-').trim();
+            const denom = String(r.EXACTO4 || r.EXACTO3 || r.EXACTO2 || r.EXACTO1 || '-').trim();
+            rowsHtml += `
+              <tr>
+                <td style="text-align:center; color:#475569;">${idx + 1}</td>
+                <td style="text-align:center; font-weight:bold; color:${sb.col};">${esc(tipoLabel)}</td>
+                <td style="mso-number-format:'\\@'; font-weight:bold;">${esc(n2)}</td>
+                <td style="mso-number-format:'\\@';">${esc(n3)}</td>
+                <td style="mso-number-format:'\\@';">${esc(n4)}</td>
+                <td style="mso-number-format:'\\@'; font-weight:bold; color:#0f172a;">${esc(denom)}</td>
+              </tr>`;
+          });
+        });
+      }
+
+      const now = new Date();
+      const fechaHora = now.toLocaleDateString('es-PE') + ' ' + now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+      const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"></head><body>
+        <table border="1" style="border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;">
+          <thead>
+            <tr><th colspan="6" style="background:#0b5a3c; color:#ffffff; font-size:14px; padding:8px;">POLIC\u00cdA NACIONAL DEL PER\u00da &mdash; REGI\u00d3N POLICIAL HU\u00c1NUCO</th></tr>
+            <tr><th colspan="6" style="background:#f8fafc; color:#06351f; font-size:12px; padding:6px;">UNIDADES POR DIVISI\u00d3N (${source.length} registros) &middot; Emitido: ${esc(fechaHora)}</th></tr>
+            <tr>
+              <th style="background:#0b5a3c; color:#ffffff; width:45px;">N\u00b0</th>
+              <th style="background:#0b5a3c; color:#ffffff; width:140px;">CLASIFICACI\u00d3N</th>
+              <th style="background:#0b5a3c; color:#ffffff; width:220px;">DPTO / COMISAR\u00cdA (NIVEL 2)</th>
+              <th style="background:#0b5a3c; color:#ffffff; width:200px;">SECCI\u00d3N (NIVEL 3)</th>
+              <th style="background:#0b5a3c; color:#ffffff; width:180px;">\u00c1REA (NIVEL 4)</th>
+              <th style="background:#06351f; color:#fde047; width:420px; text-align:left;">DENOMINACI\u00d3N OFICIAL (LISTA DE REVISTA)</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </body></html>`;
+
+      const blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `unidades_regpol_huanuco_${now.toISOString().slice(0, 10)}.xls`;
+      a.click();
+      toast(`Unidades exportadas a Excel (${source.length} registros)`, 'success');
+    }
+
     function renderGenericRows(filtered) {
       const tbody = document.getElementById('tbody');
       if (!tbody) return;
@@ -10661,6 +10748,7 @@
         } else if (_selectedUnidadCategory === 'SOLO_COMISARIAS' || _selectedUnidadCategory === 'COMISARIA') {
           catRows = aplicarFiltrosComisariaRows(validRows, allGlobalValid);
         }
+        _lastUnidadesCatRows = catRows;
 
         if (!catRows.length) {
           tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:28px; color:var(--muted); font-weight:700;">No se encontraron Unidades, Secciones DUE SEC o Comisar&iacute;as con los filtros seleccionados.</td></tr>`;
@@ -11522,7 +11610,7 @@
           const divPills = Object.entries(divCounts)
             .map(([d, c]) => `<span onclick="filterUnidadesByDivision('${esc(d)}')" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#065f46;background:#d1fae5;border:1px solid #065f4630;" title="Clic para filtrar por ${esc(d)}">${esc(d)}: ${c}</span>`)
             .join(' ');
-          status.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;"><span>${esc(baseStatus)}</span><span style="color:#cbd5e1;">|</span>${divPills}</div>`;
+          status.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;"><span>${esc(baseStatus)}</span><span style="color:#cbd5e1;">|</span>${divPills}<button type="button" onclick="exportUnidadesExcel()" style="margin-left:auto; padding:3px 11px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #047857; background:#ecfdf5; color:#065f46;">&#11015; Exportar Excel</button></div>`;
         } else if (currentTable === 'cap') {
           const qVal = (document.getElementById('q')?.value || '').trim();
           const divVal = document.getElementById('filterModuloEstado')?.value || '';
@@ -24065,6 +24153,10 @@ REGLAS CRÍTICAS:
       }
       if (currentTable === 'cap') {
         exportCapExcel();
+        return;
+      }
+      if (currentTable === 'unidades') {
+        exportUnidadesExcel();
         return;
       }
       render();
