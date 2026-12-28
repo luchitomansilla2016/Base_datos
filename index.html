@@ -3608,6 +3608,7 @@
       </div>
       <div class="side-section-title">Opciones</div>
       <div class="side-menu">
+        <button id="menuUsuarios" class="side-btn admin-only" onclick="openUsuariosModal()" style="display:none">&#128101; Usuarios</button>
         <button id="menuQrModal" class="side-btn" onclick="openQrModal()">📱 QR Auto-Registro</button>
         <button id="menuSolicitudesQr" class="side-btn" onclick="openSolicitudesQrModal()" style="display:flex; justify-content:space-between; align-items:center;">
           <span>📥 Solicitudes QR</span>
@@ -6403,6 +6404,105 @@
       <div class="footer">
         <button class="secondary" onclick="closeAuditPanel(event)">Cerrar</button>
         <button class="primary" onclick="loadAuditData(event)">Actualizar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Gestión y Registro de Usuarios del Sistema -->
+  <div id="usuariosModal" class="modal" onclick="if(event.target===this) closeUsuariosModal(event)">
+    <div class="dialog" style="max-width: 960px; border-top: 5px solid #0b5a3c;">
+      <header>
+        <div>
+          <h1>&#128101; Gesti&oacute;n de Usuarios del Sistema</h1>
+          <div class="sub">Registrar, editar o desactivar cuentas de acceso (tabla <code>usuario_oficina</code>)</div>
+        </div>
+        <button class="close-btn" onclick="closeUsuariosModal(event)" title="Cerrar">&times;</button>
+      </header>
+      <div style="padding: 14px 18px; max-height: 75vh; overflow-y: auto;">
+        <form id="usuarioForm" onsubmit="saveUsuarioForm(event)" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:14px; margin-bottom:16px;">
+          <input type="hidden" id="usr_id" value="" />
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <strong id="usrFormTitle" style="color:#06351f; font-size:13.5px;">&#10133; Registrar Nuevo Usuario</strong>
+            <button type="button" class="secondary" style="padding:4px 10px; min-height:28px; font-size:11.5px;" onclick="resetUsuarioForm()">Limpiar formulario</button>
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:10px;">
+            <div>
+              <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:4px;">CIP INSTITUCIONAL *</label>
+              <div style="display:flex; gap:6px;">
+                <input id="usr_cip" type="text" placeholder="Ej. 31390176" maxlength="10" required style="flex:1;" />
+                <button type="button" class="secondary" onclick="buscarPersonalParaUsuario()" title="Buscar datos en el Padrón de Personal" style="padding:0 10px; min-height:38px;">&#128269;</button>
+              </div>
+            </div>
+            <div>
+              <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:4px;">GRADO *</label>
+              <input id="usr_grado" type="text" placeholder="Ej. S1 PNP" required />
+            </div>
+            <div style="grid-column: span 2;">
+              <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:4px;">APELLIDOS Y NOMBRES *</label>
+              <input id="usr_nombres" type="text" placeholder="APELLIDOS Y NOMBRES COMPLETOS" required />
+            </div>
+            <div>
+              <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:4px;">CONTRASE&Ntilde;A *</label>
+              <div style="display:flex; gap:6px;">
+                <input id="usr_pass" type="password" placeholder="Contrase&ntilde;a de acceso" required style="flex:1;" />
+                <button type="button" class="secondary" onclick="const p=document.getElementById('usr_pass'); p.type=(p.type==='password'?'text':'password');" title="Mostrar / ocultar" style="padding:0 10px; min-height:38px;">&#128065;</button>
+              </div>
+            </div>
+            <div>
+              <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:4px;">NIVEL DE ACCESO *</label>
+              <select id="usr_nivel" required>
+                <option value="ADMIN">ADMIN (Control total)</option>
+                <option value="EDITOR">EDITOR (Puede modificar)</option>
+                <option value="CONSULTA">CONSULTA (Solo lectura)</option>
+              </select>
+            </div>
+            <div style="grid-column: span 2;">
+              <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:4px;">CORREO PERSONAL (para recuperar clave)</label>
+              <input id="usr_correo" type="email" placeholder="correo@ejemplo.com" style="text-transform:none;" />
+            </div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; padding-top:10px; border-top:1px dashed #cbd5e1;">
+            <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:center;">
+              <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer;">
+                <input type="checkbox" id="usr_activo" checked /> Usuario Activo
+              </label>
+              <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer;">
+                <input type="checkbox" id="usr_acceso_bd" checked /> Acceso Base de Datos
+              </label>
+              <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer;">
+                <input type="checkbox" id="usr_acceso_num" /> Acceso Numerador
+              </label>
+            </div>
+            <button type="submit" id="usrSubmitBtn" class="primary">&#128190; Guardar Usuario</button>
+          </div>
+        </form>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="color:#0f172a; font-size:13px;">Usuarios Registrados (<span id="usrTotalCount">0</span>)</strong>
+          <button type="button" class="secondary" style="padding:4px 10px; min-height:28px; font-size:11.5px;" onclick="loadUsuariosList()">&#128260; Actualizar lista</button>
+        </div>
+        <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:10px;">
+          <table style="width:100%; border-collapse:collapse; font-size:12px;">
+            <thead>
+              <tr>
+                <th style="width:40px; text-align:center;">N&deg;</th>
+                <th style="width:88px;">CIP</th>
+                <th style="width:90px;">GRADO</th>
+                <th>APELLIDOS Y NOMBRES</th>
+                <th style="width:95px; text-align:center;">NIVEL</th>
+                <th style="width:125px; text-align:center;">ACCESOS</th>
+                <th style="width:85px; text-align:center;">ESTADO</th>
+                <th style="width:100px; text-align:center;">ACCI&Oacute;N</th>
+              </tr>
+            </thead>
+            <tbody id="usuariosTbody">
+              <tr><td colspan="8" style="text-align:center; padding:20px; color:#64748b;">Cargando usuarios...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="footer">
+        <button class="secondary" onclick="closeUsuariosModal(event)">Cerrar</button>
       </div>
     </div>
   </div>
@@ -24558,6 +24658,231 @@ REGLAS CRÍTICAS:
       }
     }
 
+    // Gestión de Usuarios (ADMIN)
+    const API_USUARIO_OFICINA = SUPABASE_URL + '/rest/v1/usuario_oficina';
+    let _usuariosCache = [];
+
+    function openUsuariosModal(e) {
+      if (e) e.preventDefault();
+      if (!isAdmin()) {
+        toast('Solo los usuarios ADMIN pueden gestionar cuentas del sistema', 'warning');
+        return;
+      }
+      toggleSidebar(false);
+      resetUsuarioForm();
+      document.getElementById('usuariosModal').classList.add('open');
+      loadUsuariosList();
+    }
+
+    function closeUsuariosModal(e) {
+      if (e) e.preventDefault();
+      document.getElementById('usuariosModal')?.classList.remove('open');
+    }
+
+    function resetUsuarioForm() {
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal('usr_id', '');
+      setVal('usr_cip', '');
+      setVal('usr_grado', '');
+      setVal('usr_nombres', '');
+      setVal('usr_pass', '');
+      setVal('usr_nivel', 'EDITOR');
+      setVal('usr_correo', '');
+      const passEl = document.getElementById('usr_pass');
+      if (passEl) passEl.type = 'password';
+      document.getElementById('usr_activo').checked = true;
+      document.getElementById('usr_acceso_bd').checked = true;
+      document.getElementById('usr_acceso_num').checked = false;
+      const t = document.getElementById('usrFormTitle');
+      if (t) t.innerHTML = '&#10133; Registrar Nuevo Usuario';
+      const btn = document.getElementById('usrSubmitBtn');
+      if (btn) btn.innerHTML = '&#128190; Guardar Usuario';
+    }
+
+    async function buscarPersonalParaUsuario() {
+      const cip = onlyDigits(document.getElementById('usr_cip')?.value || '');
+      if (!cip || cip.length < 6) {
+        toast('Ingrese un CIP válido (mínimo 6 dígitos) para buscar', 'warning');
+        return;
+      }
+      try {
+        const localMatch = (rows || []).find(r => String(firstValue(r, ['CIP', 'cip']) || '').trim() === cip);
+        let person = localMatch;
+        if (!person) {
+          const res = await req(API_PERSONAL + '?CIP=eq.' + encodeURIComponent(cip) + '&limit=1');
+          person = res?.[0] || null;
+        }
+        if (!person) {
+          toast('No se encontró ese CIP en el Padrón de Personal; puede llenar los datos manualmente', 'info');
+          return;
+        }
+        document.getElementById('usr_grado').value = firstValue(person, ['GRADO', 'grado']) || '';
+        document.getElementById('usr_nombres').value = firstValue(person, ['APELLIDOS Y NOMBRES', 'apellidos_y_nombres', 'apellidos_nombres']) || '';
+        const corr = firstValue(person, ['CORREO PERSONAL', 'correo_personal', 'CORREO INSTITUCIONAL', 'correo_institucional']) || '';
+        if (corr && corr.toUpperCase() !== 'NO REGISTRA') {
+          document.getElementById('usr_correo').value = corr.toLowerCase();
+        }
+        toast('Datos encontrados y completados desde el Padrón', 'success');
+      } catch (err) {
+        toast('Error buscando CIP: ' + (err.message || err), 'error');
+      }
+    }
+
+    async function loadUsuariosList() {
+      const tbody = document.getElementById('usuariosTbody');
+      const countEl = document.getElementById('usrTotalCount');
+      if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px; color:#64748b;">Cargando usuarios...</td></tr>';
+      try {
+        const list = await req(API_USUARIO_OFICINA + '?select=*&order=id.asc');
+        _usuariosCache = Array.isArray(list) ? list : [];
+        if (countEl) countEl.textContent = _usuariosCache.length;
+        if (!tbody) return;
+        if (!_usuariosCache.length) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px; color:#64748b;">No hay usuarios registrados.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = _usuariosCache.map((u, idx) => {
+          const nivel = String(u.NIVEL || 'CONSULTA').toUpperCase();
+          const nivelStyle = nivel === 'ADMIN'
+            ? 'background:#dcfce7; color:#065f46;'
+            : (nivel === 'EDITOR' ? 'background:#dbeafe; color:#1e40af;' : 'background:#f1f5f9; color:#334155;');
+          const activo = u.ACTIVO !== false;
+          const accBd = u.ACCESO_BASE_DATOS !== false;
+          const accNum = u.ACCESO_NUMERADOR === true;
+          const accBadges = [
+            accBd ? '<span style="background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;">BD</span>' : '',
+            accNum ? '<span style="background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;">NUM</span>' : ''
+          ].filter(Boolean).join(' ') || '<span style="color:#94a3b8;font-size:11px;">Ninguno</span>';
+          const isMe = String(u.CIP || '').trim() === _getSessionCip();
+          return `
+            <tr class="data-row">
+              <td style="text-align:center; color:#64748b; font-weight:700;">${idx + 1}</td>
+              <td style="font-weight:800;">${esc(u.CIP || '')}</td>
+              <td>${esc(u.GRADO || '')}</td>
+              <td><b>${esc(u['APELLIDOS Y NOMBRES'] || '')}</b>${u.CORREO_PERSONAL ? `<div style="font-size:10.5px;color:#64748b;">${esc(u.CORREO_PERSONAL)}</div>` : ''}</td>
+              <td style="text-align:center;"><span style="padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800; ${nivelStyle}">${esc(nivel)}</span></td>
+              <td style="text-align:center;">${accBadges}</td>
+              <td style="text-align:center;">${activo ? '<span style="color:#065f46;font-weight:800;font-size:11px;">ACTIVO</span>' : '<span style="color:#dc2626;font-weight:800;font-size:11px;">INACTIVO</span>'}</td>
+              <td style="text-align:center; white-space:nowrap;">
+                <button type="button" class="secondary" style="padding:3px 8px; min-height:26px; font-size:11px;" onclick="editUsuarioRow(${Number(u.id)})" title="Editar">&#9998;</button>
+                ${!isMe ? `<button type="button" class="danger" style="padding:3px 8px; min-height:26px; font-size:11px; margin-left:3px;" onclick="deleteUsuarioRow(${Number(u.id)}, '${esc(u.CIP || '')}')" title="Eliminar">&#128465;</button>` : ''}
+              </td>
+            </tr>`;
+        }).join('');
+      } catch (err) {
+        if (tbody) tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:18px; color:#dc2626;">Error cargando usuarios: ${esc(err.message || err)}</td></tr>`;
+      }
+    }
+
+    function editUsuarioRow(id) {
+      const u = _usuariosCache.find(x => Number(x.id) === Number(id));
+      if (!u) return;
+      document.getElementById('usr_id').value = u.id;
+      document.getElementById('usr_cip').value = u.CIP || '';
+      document.getElementById('usr_grado').value = u.GRADO || '';
+      document.getElementById('usr_nombres').value = u['APELLIDOS Y NOMBRES'] || '';
+      document.getElementById('usr_pass').value = u['CONTRASEÑA'] || '';
+      const niv = String(u.NIVEL || 'EDITOR').toUpperCase();
+      const sel = document.getElementById('usr_nivel');
+      if (sel) {
+        if (!Array.from(sel.options).some(o => o.value === niv)) {
+          sel.add(new Option(niv, niv));
+        }
+        sel.value = niv;
+      }
+      document.getElementById('usr_correo').value = u.CORREO_PERSONAL || '';
+      document.getElementById('usr_activo').checked = (u.ACTIVO !== false);
+      document.getElementById('usr_acceso_bd').checked = (u.ACCESO_BASE_DATOS !== false);
+      document.getElementById('usr_acceso_num').checked = (u.ACCESO_NUMERADOR === true);
+      const t = document.getElementById('usrFormTitle');
+      if (t) t.innerHTML = `&#9998; Editando Usuario (CIP: ${esc(u.CIP || '')})`;
+      const btn = document.getElementById('usrSubmitBtn');
+      if (btn) btn.innerHTML = '&#128190; Actualizar Usuario';
+    }
+
+    async function saveUsuarioForm(e) {
+      if (e) e.preventDefault();
+      if (!isAdmin()) return;
+
+      const id = document.getElementById('usr_id').value.trim();
+      const cip = onlyDigits(document.getElementById('usr_cip').value.trim());
+      const grado = document.getElementById('usr_grado').value.trim().toUpperCase();
+      const nombres = document.getElementById('usr_nombres').value.trim().toUpperCase();
+      const pass = document.getElementById('usr_pass').value.trim();
+      const nivel = document.getElementById('usr_nivel').value.trim().toUpperCase();
+      const correo = document.getElementById('usr_correo').value.trim().toLowerCase();
+      const activo = document.getElementById('usr_activo').checked;
+      const accBd = document.getElementById('usr_acceso_bd').checked;
+      const accNum = document.getElementById('usr_acceso_num').checked;
+
+      if (!cip || cip.length < 6) {
+        toast('Ingrese un CIP válido (mínimo 6 dígitos)', 'warning');
+        return;
+      }
+      if (!pass) {
+        toast('Ingrese una contraseña', 'warning');
+        return;
+      }
+
+      if (!id && _usuariosCache.some(u => String(u.CIP || '').trim() === cip)) {
+        toast(`Ya existe un usuario registrado con el CIP ${cip}. Use Editar si desea modificarlo.`, 'warning');
+        return;
+      }
+
+      const payload = {
+        "CIP": cip,
+        "CONTRASEÑA": pass,
+        "GRADO": grado,
+        "APELLIDOS Y NOMBRES": nombres,
+        "NIVEL": nivel,
+        "CORREO_PERSONAL": correo || null,
+        "ACTIVO": activo,
+        "ACCESO_BASE_DATOS": accBd,
+        "ACCESO_NUMERADOR": accNum
+      };
+
+      const btn = document.getElementById('usrSubmitBtn');
+      if (btn) btn.disabled = true;
+      try {
+        if (id) {
+          await req(API_USUARIO_OFICINA + '?id=eq.' + encodeURIComponent(id), {
+            method: 'PATCH',
+            body: JSON.stringify(payload)
+          });
+          toast('Usuario actualizado correctamente', 'success');
+        } else {
+          await req(API_USUARIO_OFICINA, {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          toast('Usuario registrado correctamente', 'success');
+        }
+        resetUsuarioForm();
+        await loadUsuariosList();
+      } catch (err) {
+        toast('Error guardando usuario: ' + (err.message || err), 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function deleteUsuarioRow(id, cip) {
+      if (!isAdmin()) return;
+      if (String(cip || '').trim() === _getSessionCip()) {
+        toast('No puedes eliminar tu propio usuario activo', 'warning');
+        return;
+      }
+      if (!confirm(`¿Seguro que deseas eliminar el usuario con CIP ${cip}?`)) return;
+      try {
+        await req(API_USUARIO_OFICINA + '?id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
+        toast('Usuario eliminado', 'success');
+        if (document.getElementById('usr_id').value === String(id)) resetUsuarioForm();
+        await loadUsuariosList();
+      } catch (err) {
+        toast('Error eliminando usuario: ' + (err.message || err), 'error');
+      }
+    }
+
     // Autenticación
     async function login() {
       const cip = onlyDigits(document.getElementById('loginUser').value.trim());
@@ -24577,6 +24902,12 @@ REGLAS CRÍTICAS:
 
         if (String(user[passKey] ?? '').trim() !== pass) {
           throw new Error('Contraseña incorrecta');
+        }
+        if (user.ACTIVO === false) {
+          throw new Error('Usuario desactivado. Contacte al administrador.');
+        }
+        if (user.ACCESO_BASE_DATOS === false) {
+          throw new Error('Usuario sin permiso de acceso a la Base de Datos.');
         }
 
         const role = String(user[roleKey] || 'admin').toLowerCase();
@@ -24618,7 +24949,7 @@ REGLAS CRÍTICAS:
     }
 
     function attachNumericInputMasks() {
-      ['cip', 'dni', 'loginUser', 'recoverCip', 'celular'].forEach(id => {
+      ['cip', 'dni', 'loginUser', 'recoverCip', 'celular', 'usr_cip'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('input', function() { this.value = onlyDigits(this.value); });
       });
