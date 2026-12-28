@@ -4269,7 +4269,7 @@
           <!-- Campos de documento que pone a disposición y fecha del doc solicitados encima de observación -->
           <div class="field">
             <label for="ref_doc_pone_disposicion">DOC QUE PONE A DISPOSICIÓN</label>
-            <input id="ref_doc_pone_disposicion" type="text" placeholder="Ej. OFICIO N° 123-2026..." style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" />
+            <input id="ref_doc_pone_disposicion" type="text" placeholder="SOLO INGRESAR N°" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" onblur="formatReferidoOficioNumero()" onkeydown="if(event.key==='Enter'){event.preventDefault(); formatReferidoOficioNumero();}" />
           </div>
           <div class="field">
             <label for="ref_fecha_doc">FECHA DEL DOC</label>
@@ -17980,7 +17980,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       if (!rawVal) return;
 
       const currentYear = new Date().getFullYear();
-      const suffix = `-${currentYear}-COMOPPOL/DIRNOS PNP/REGPOL HUANUCO/SEC-OFAD.AREREHUM`;
+      const suffix = `-${currentYear}-COMOPPOL/DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
 
       let coreNum = rawVal;
       const matchFull = rawVal.match(/N[°º\s]*([0-9A-Za-z\/\.\-_]+?)(?:-\d{4}-COMOPPOL|$)/i);
@@ -18118,6 +18118,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       const servicio = document.getElementById('ref_servicio')?.value?.trim() || (current ? firstValue(current, ['EN EL SERVICIO', 'SERVICIO DE ATENCION', 'SERVICIO', 'servicio']) : '') || null;
       const obs = document.getElementById('ref_observacion')?.value?.trim() || null;
 
+      formatReferidoOficioNumero();
       let nroOficio = document.getElementById('ref_doc_pone_disposicion')?.value?.trim() || null;
       let fechaOficio = document.getElementById('ref_fecha_doc')?.value || null;
 
