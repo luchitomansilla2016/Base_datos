@@ -16919,10 +16919,12 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       if (currentTable !== 'destacados') return;
       const condEl = document.getElementById('condicion');
       const condVal = String(condEl?.value || '').trim().toUpperCase();
+      const sitEl = document.getElementById('situacion_actual');
+      const sitVal = String(sitEl?.value || '').trim().toUpperCase();
       const secRetorno = document.getElementById('sec_destacados_retorno');
       if (!secRetorno) return;
 
-      const isRetorno = condVal.includes('RETORNO') || condVal.includes('TERMINO');
+      const isRetorno = condVal.includes('RETORNO') || condVal.includes('TERMINO') || sitVal === 'PRESENTE' || sitVal.includes('RETORNO');
       secRetorno.style.display = isRetorno ? 'contents' : 'none';
 
       if (isRetorno) {
@@ -17924,6 +17926,9 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
         } else if (currentTable === 'en_curso') {
           sitEl.addEventListener('change', () => checkSituacionRetornoCursoVisibility(true));
           sitEl.addEventListener('input', () => checkSituacionRetornoCursoVisibility(true));
+        } else if (currentTable === 'destacados') {
+          sitEl.addEventListener('change', checkDestacadoRetornoVisibility);
+          sitEl.addEventListener('input', checkDestacadoRetornoVisibility);
         } else if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
           sitEl.addEventListener('change', function() {
             const val = String(this.value || '').trim().toUpperCase();
@@ -23694,16 +23699,50 @@ REGLAS CRÍTICAS:
         }
 
         let fueRetornoDestacado = false;
+        let fueRetornoPersonalPresente = false;
         if (currentTable === 'destacados') {
           const condValDest = String(obj['condicion'] || document.getElementById('condicion')?.value || '').trim().toUpperCase();
+          const sitValDest = String(obj['situacion_actual'] || document.getElementById('situacion_actual')?.value || '').trim().toUpperCase();
+          const cipClean = onlyDigits(cipVal);
+
           if (condValDest.includes('RETORNO') || condValDest.includes('TERMINO')) {
             fueRetornoDestacado = true;
-            const cipClean = onlyDigits(cipVal);
             try {
               await req(API_PERSONAL + '?CIP=eq.' + encodeURIComponent(cipClean), { method: 'DELETE' });
               console.log(`Efectivo ${cipClean} retirado de personal_policial por término de destaque.`);
             } catch (errDelPers) {
               console.warn('Advertencia al retirar efectivo de personal_policial tras retorno de destaque:', errDelPers);
+            }
+          } else if (sitValDest === 'PRESENTE' || sitValDest.includes('RETORNO')) {
+            fueRetornoPersonalPresente = true;
+            try {
+              const docRet = obj['doc_retorno'] || getFieldValue('doc_retorno') || obj['documento_referencia'] || getFieldValue('documento_referencia') || null;
+              const fecRet = obj['fecha_retorno'] || getFieldValue('fecha_retorno') || getTodayPeruYMD();
+              const existingPers = await req(API_PERSONAL + '?CIP=eq.' + encodeURIComponent(cipClean) + '&limit=1');
+              if (Array.isArray(existingPers) && existingPers.length > 0) {
+                const patchPers = { "SITUACIÓN ACTUAL": "PRESENTE" };
+                if (docRet) patchPers["DOCUMENTO QUE SUSTENTA"] = docRet;
+                if (fecRet) patchPers["FECHA INCORPORACIÓN"] = fecRet;
+                await req(API_PERSONAL + '?CIP=eq.' + encodeURIComponent(cipClean), {
+                  method: 'PATCH',
+                  body: JSON.stringify(patchPers)
+                });
+              } else {
+                const nuevoPers = {
+                  "CIP": cipClean,
+                  "GRADO": obj['grado'] || getFieldValue('grado') || '',
+                  "APELLIDOS Y NOMBRES": obj['apellidos_nombres'] || getFieldValue('apellidos_y_nombres') || '',
+                  "UNIDAD DE ORIGEN": obj['unidad_origen'] || obj['lista_revista'] || getFieldValue('lista_de_revista') || 'REGPOL HUANUCO',
+                  "LISTA DE REVISTA": obj['lista_revista'] || getFieldValue('lista_de_revista') || 'REGPOL HUANUCO',
+                  "CONDICIÓN": (condValDest === 'DESTACADO' ? 'NATO' : (condValDest || 'NATO')),
+                  "SITUACIÓN ACTUAL": "PRESENTE",
+                  "FECHA INCORPORACIÓN": fecRet,
+                  "DOCUMENTO QUE SUSTENTA": docRet || ''
+                };
+                await req(API_PERSONAL, { method: 'POST', body: JSON.stringify(nuevoPers) });
+              }
+            } catch (errSyncDest) {
+              console.warn('Advertencia al retornar efectivo a personal_policial:', errSyncDest);
             }
           }
         }
@@ -23720,7 +23759,7 @@ REGLAS CRÍTICAS:
           const docRefMov = getFieldValue('documento_que_sustenta') || getFieldValue('documento_referencia') || obj['DOCUMENTO QUE SUSTENTA'] || (current ? firstValue(current, ['documento_que_sustenta', 'documento_referencia']) : '');
           const sitMov = String(getFieldValue('situacion_actual') || obj['SITUACIÓN ACTUAL'] || (current ? firstValue(current, ['situacion_actual', 'SITUACIÓN ACTUAL']) : 'PRESENTE')).trim().toUpperCase();
 
-          if (fueRetornoDestacado) {
+          if (fueRetornoDestacado || fueRetornoPersonalPresente) {
             registrarMovimientoEfectivo({
               cip: cipClean,
               grado: gradoMov,
@@ -23826,6 +23865,8 @@ REGLAS CRÍTICAS:
 
         if (fueRetornoDestacado) {
           toast('¡Retorno de destaque guardado con éxito y efectivo retirado del padrón de Personal!', 'success');
+        } else if (fueRetornoPersonalPresente) {
+          toast('¡Retorno registrado con éxito y efectivo actualizado como PRESENTE en el padrón de Personal!', 'success');
         } else if (current) {
           toast('Registro guardado exitosamente', 'success');
           closeForm();
