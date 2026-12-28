@@ -4410,7 +4410,7 @@
           <!-- Campos solicitados: DOC PONE A DISPOSICION y FECHA DOC encima de OBSERVACION -->
           <div class="field">
             <label for="cur_numero_de_oficio">DOC PONE A DISPOSICION</label>
-            <input id="cur_numero_de_oficio" type="text" placeholder="Ej. OFICIO N° 123-2026..." style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" />
+            <input id="cur_numero_de_oficio" type="text" placeholder="SOLO INGRESAR N°" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" onblur="formatCursoOficioNumero()" onkeydown="if(event.key==='Enter'){event.preventDefault(); formatCursoOficioNumero();}" />
           </div>
           <div class="field">
             <label for="cur_fecha_de_oficio">FECHA DOC</label>
@@ -17973,8 +17973,8 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
 
     let lastSituacionBeforeReferido = '';
 
-    function formatReferidoOficioNumero() {
-      const el = document.getElementById('ref_doc_pone_disposicion');
+    function formatOficioNumeroById(inputId) {
+      const el = document.getElementById(inputId);
       if (!el) return;
       const rawVal = String(el.value || '').trim();
       if (!rawVal) return;
@@ -18000,6 +18000,14 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       if (!coreNum) coreNum = rawVal;
 
       el.value = `OFICIO N°${coreNum}${suffix}`;
+    }
+
+    function formatReferidoOficioNumero() {
+      formatOficioNumeroById('ref_doc_pone_disposicion');
+    }
+
+    function formatCursoOficioNumero() {
+      formatOficioNumeroById('cur_numero_de_oficio');
     }
 
     function openReferidoModal() {
@@ -18379,7 +18387,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       if (numOficioEl) {
         numOficioEl.value = '';
         numOficioEl.disabled = false;
-        numOficioEl.placeholder = 'Ej. OFICIO N° 123-2026...';
+        numOficioEl.placeholder = 'SOLO INGRESAR N°';
       }
       if (fechaOficioEl) {
         fechaOficioEl.value = new Date().toISOString().slice(0, 10);
@@ -18409,6 +18417,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       const listaRevista = document.getElementById('lista_de_revista')?.value || (current ? firstValue(current, ['LISTA DE REVISTA', 'lista_revista']) : '') || '—';
       const descCurso = document.getElementById('cur_descripcion_del_curso')?.value?.trim() || '—';
       const lugar = document.getElementById('cur_lugar')?.value?.trim() || '—';
+      formatCursoOficioNumero();
       const docRef = document.getElementById('cur_documento_de_referencia')?.value?.trim() || '—';
       const docDisp = document.getElementById('cur_numero_de_oficio')?.value?.trim() || '—';
       const fechaDoc = document.getElementById('cur_fecha_de_oficio')?.value || new Date().toISOString().slice(0, 10);
@@ -18472,6 +18481,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
 
       const descCurso = document.getElementById('cur_descripcion_del_curso')?.value?.trim() || null;
       const lugar = document.getElementById('cur_lugar')?.value?.trim() || null;
+      formatCursoOficioNumero();
       const docRef = document.getElementById('cur_documento_de_referencia')?.value?.trim() || null;
       let nroOficio = document.getElementById('cur_numero_de_oficio')?.value?.trim() || null;
       let fechaOficio = document.getElementById('cur_fecha_de_oficio')?.value || null;
@@ -18641,6 +18651,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
 
       const descCurso = document.getElementById('cur_descripcion_del_curso')?.value?.trim() || null;
       const lugar = document.getElementById('cur_lugar')?.value?.trim() || null;
+      formatCursoOficioNumero();
       const docRef = document.getElementById('cur_documento_de_referencia')?.value?.trim() || null;
       let nroOficio = document.getElementById('cur_numero_de_oficio')?.value?.trim() || null;
       let fechaOficio = document.getElementById('cur_fecha_de_oficio')?.value || null;
