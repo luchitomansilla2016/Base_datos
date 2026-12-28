@@ -16925,7 +16925,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       if (!secRetorno) return;
 
       const isRetorno = condVal.includes('RETORNO') || condVal.includes('TERMINO') || sitVal === 'PRESENTE' || sitVal.includes('RETORNO');
-      secRetorno.style.display = isRetorno ? 'contents' : 'none';
+      secRetorno.style.display = isRetorno ? 'block' : 'none';
 
       if (isRetorno) {
         const todayYMD = typeof getTodayPeruYMD === 'function' ? getTodayPeruYMD() : new Date().toISOString().slice(0, 10);
@@ -17891,6 +17891,12 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
           return `<div class="field ${meta.cls || ''}"><label for="${k}">${meta.label}</label><input id="${k}" type="${meta.type}" /></div>`;
         }).join('');
 
+        if (sec.id === 'sec_destacados_retorno') {
+          return `<div id="${sec.id}" style="grid-column:1/-1; background:linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); border:2px solid #059669; border-radius:12px; padding:12px 14px; box-shadow:0 4px 14px rgba(5,150,105,0.16); margin:4px 0;">
+            <div class="form-section" style="grid-column:1/-1; background:linear-gradient(90deg, #065f46 0%, #047857 100%); color:#ffffff; border-left:5px solid #fbbf24; margin:-2px 0 10px 0;">&#128260; ${esc(sec.title)}</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px;">${fieldsHtml}</div>
+          </div>`;
+        }
         if (sec.id) {
           return `<div id="${sec.id}" style="display:contents"><div class="form-section" style="grid-column:1/-1">${esc(sec.title)}</div>${fieldsHtml}</div>`;
         }
