@@ -124,6 +124,10 @@
       color: white;
     }
 
+    body:not(.is-admin) .admin-only {
+      display: none !important;
+    }
+
     .side-sub-menu {
       display: none;
       flex-direction: column;
@@ -7347,7 +7351,7 @@
 
     function tableConfig(name = currentTable) { return tableConfigs[name] || tableConfigs.personal; }
     function isGenericModule() { return currentTable !== 'personal'; }
-    function isAdmin() { return currentUserRole === 'admin'; }
+    function isAdmin() { return String(currentUserRole || '').trim().toLowerCase() === 'admin'; }
     function canEdit() { return currentUserRole === 'admin' || currentUserRole === 'editor'; }
 
     function toast(message, type = 'info') {
@@ -24922,6 +24926,7 @@ REGLAS CRÍTICAS:
         sessionStorage.setItem('pnp_user_fullname', userFullName);
 
         document.getElementById('roleBadge').textContent = currentUserRole.toUpperCase() + ' \u00b7 ' + cip;
+        document.body.classList.toggle('is-admin', isAdmin());
         document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin() ? '' : 'none');
         document.getElementById('loginOverlay').classList.add('hidden');
         toast('Bienvenido al sistema', 'success');
@@ -24934,6 +24939,10 @@ REGLAS CRÍTICAS:
       sessionStorage.clear();
       localStorage.removeItem('pnp_user_cip');
       localStorage.removeItem('pnp_user_pass');
+      currentUserRole = '';
+      document.body.classList.remove('is-admin');
+      document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+      closeUsuariosModal();
       document.getElementById('loginOverlay').classList.remove('hidden');
     }
 
@@ -24943,8 +24952,11 @@ REGLAS CRÍTICAS:
         const savedCip = sessionStorage.getItem('pnp_user_cip') || localStorage.getItem('pnp_user_cip') || '31390176';
         sessionStorage.setItem('pnp_user_cip', savedCip);
         document.getElementById('roleBadge').textContent = currentUserRole.toUpperCase() + ' \u00b7 ' + savedCip;
+        document.body.classList.toggle('is-admin', isAdmin());
         document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin() ? '' : 'none');
         document.getElementById('loginOverlay').classList.add('hidden');
+      } else {
+        document.body.classList.remove('is-admin');
       }
     }
 
