@@ -12428,14 +12428,15 @@
       if (currentTable === 'referidos' && r) {
         referidoData = r;
       } else {
-        // Consultar a Supabase el registro correspondiente en la tabla referidos
+        // Consultar a Supabase el registro correspondiente en la tabla referidos (referidos no tiene columna id)
         try {
-          let res = await req(API_REFERIDOS + '?CIP=eq.' + encodeURIComponent(cleanCip) + '&order=id.desc&limit=1');
-          if (!Array.isArray(res) || res.length === 0) {
-            res = await req(API_REFERIDOS + '?cip=eq.' + encodeURIComponent(cleanCip) + '&order=id.desc&limit=1');
+          const cipNum = String(Number(cleanCip) || cleanCip);
+          let res = await req(API_REFERIDOS + '?CIP=eq.' + encodeURIComponent(cleanCip) + '&limit=5');
+          if ((!Array.isArray(res) || res.length === 0) && cipNum !== cleanCip) {
+            res = await req(API_REFERIDOS + '?CIP=eq.' + encodeURIComponent(cipNum) + '&limit=5');
           }
           if (Array.isArray(res) && res.length > 0) {
-            referidoData = res[0];
+            referidoData = res[res.length - 1];
           }
         } catch (err) {
           console.warn('Error al consultar datos de referidos desde Supabase:', err);
