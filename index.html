@@ -7115,11 +7115,11 @@
         <div style="display:grid; grid-template-columns:120px 1fr 140px; gap:10px;">
           <div>
             <label style="font-size:11px; font-weight:800; color:#334155;">A&ntilde;o <span style="color:#dc2626;">*</span></label>
-            <input type="number" id="vacProgAnio" min="2024" max="2035" onchange="onVacProgAnioOrCipChange()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:800; box-sizing:border-box;" />
+            <input type="number" id="vacProgAnio" min="2024" max="2035" onchange="onVacProgAnioOrCipChange(); updateVacProgAutoRangePreview();" oninput="updateVacProgAutoRangePreview()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:800; box-sizing:border-box;" />
           </div>
           <div>
             <label style="font-size:11px; font-weight:800; color:#334155;">Mes Programado <span style="color:#dc2626;">*</span></label>
-            <select id="vacProgMes" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:700; background:#fff; box-sizing:border-box;">
+            <select id="vacProgMes" onchange="updateVacProgAutoRangePreview()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:700; background:#fff; box-sizing:border-box;">
               <option value="ENERO">ENERO</option>
               <option value="FEBRERO">FEBRERO</option>
               <option value="MARZO">MARZO</option>
@@ -7136,9 +7136,10 @@
           </div>
           <div>
             <label style="font-size:11px; font-weight:800; color:#334155;">D&iacute;as Anuales</label>
-            <input type="number" id="vacProgDiasCorr" value="30" min="1" max="60" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:800; text-align:center; background:#f0f9ff; color:#0369a1; box-sizing:border-box;" />
+            <input type="number" id="vacProgDiasCorr" value="30" min="1" max="60" oninput="updateVacProgAutoRangePreview()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:800; text-align:center; background:#f0f9ff; color:#0369a1; box-sizing:border-box;" />
           </div>
         </div>
+        <div id="vacProgAutoRangeBox" style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:8px 12px; font-size:12px; color:#1e3a8a; font-weight:700;"></div>
         <div id="vacProgExistingBanner" style="display:none; background:#f0fdf4; border:1.5px solid #86efac; border-radius:8px; padding:10px 12px; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
           <div style="font-size:12px; color:#166534;">
             <div style="font-weight:900;">&#9989; YA PROGRAMADO PARA ESTE A&Ntilde;O (<span id="vacProgBannerMes"></span>)</div>
@@ -7229,7 +7230,7 @@
             <div style="display:grid; grid-template-columns:200px 1fr; gap:10px; align-items:end;">
               <div>
                 <label style="font-size:11px; font-weight:800; color:#854d0e;">Nuevo Mes Programado <span style="color:#dc2626;">*</span></label>
-                <select id="vacReprogNuevoMes" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #eab308; font-size:12px; font-weight:800; background:#fff; color:#713f12; box-sizing:border-box;">
+                <select id="vacReprogNuevoMes" onchange="onVacReprogMesChange()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #eab308; font-size:12px; font-weight:800; background:#fff; color:#713f12; box-sizing:border-box;">
                   <option value="ENERO">ENERO</option>
                   <option value="FEBRERO">FEBRERO</option>
                   <option value="MARZO">MARZO</option>
@@ -10965,6 +10966,96 @@
       return 'PENDIENTE';
     }
 
+    function calcVacMesDefaultRange(anioRaw, mesRaw, diasRaw = 30) {
+      const y = parseInt(anioRaw, 10) || new Date().getFullYear();
+      const dCount = Math.max(1, parseInt(diasRaw, 10) || 30);
+      const mesesMap = {
+        'ENERO': 0, 'FEBRERO': 1, 'MARZO': 2, 'ABRIL': 3,
+        'MAYO': 4, 'JUNIO': 5, 'JULIO': 6, 'AGOSTO': 7,
+        'SETIEMBRE': 8, 'SEPTIEMBRE': 8, 'OCTUBRE': 9, 'NOVIEMBRE': 10, 'DICIEMBRE': 11
+      };
+      const mKey = String(mesRaw || 'ENERO').trim().toUpperCase();
+      const mIdx = (mesesMap[mKey] !== undefined) ? mesesMap[mKey] : 0;
+      const dStart = new Date(Date.UTC(y, mIdx, 1));
+      const dEnd = new Date(Date.UTC(y, mIdx, 1 + dCount));
+      return {
+        inicio: dStart.toISOString().slice(0, 10),
+        fin: dEnd.toISOString().slice(0, 10),
+        dias: dCount
+      };
+    }
+
+    function updateVacProgAutoRangePreview() {
+      const box = document.getElementById('vacProgAutoRangeBox');
+      if (!box) return;
+      const anio = document.getElementById('vacProgAnio')?.value || new Date().getFullYear();
+      const mes = document.getElementById('vacProgMes')?.value || 'ENERO';
+      const dias = parseInt(document.getElementById('vacProgDiasCorr')?.value, 10) || 30;
+      const rng = calcVacMesDefaultRange(anio, mes, dias);
+      box.innerHTML = `&#128197; Rango autom&aacute;tico: <b>${esc(formatDateDisplay(rng.inicio))} 08:00 hrs</b> al <b>${esc(formatDateDisplay(rng.fin))} 08:00 hrs</b> (${rng.dias} d&iacute;as)`;
+    }
+
+    async function ensureDefaultVacProgramadoMov(progId, cip, anio, mes, diasCorr = 30, doc = null, obs = null) {
+      if (!progId) return;
+      const movs = await req(`${API_VACACIONES_MOV}?programacion_id=eq.${encodeURIComponent(progId)}&order=fecha_inicio.asc,id.asc`);
+      const list = Array.isArray(movs) ? movs : [];
+      const esRolProgFuturo = (m) => getVacMovTemporalState(m) === 'PENDIENTE' && (m.tipo === 'VACACIONES PROGRAMADAS' || m.tipo === 'REPROGRAMACION');
+      const otrosMovs = list.filter(m => !esRolProgFuturo(m));
+      const progFuturos = list.filter(esRolProgFuturo);
+      const diasOtros = otrosMovs.reduce((s, m) => s + Number(m.dias_usados || 0), 0);
+      const diasParaRol = Math.max(0, (Number(diasCorr) || 30) - diasOtros);
+      const regPor = _getSessionCip() || null;
+
+      if (diasParaRol > 0) {
+        const rng = calcVacMesDefaultRange(anio, mes, diasParaRol);
+        if (progFuturos.length > 0) {
+          const first = progFuturos[0];
+          await req(`${API_VACACIONES_MOV}?id=eq.${encodeURIComponent(first.id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              anio: Number(anio),
+              fecha_inicio: rng.inicio,
+              fecha_fin: rng.fin,
+              dias_usados: rng.dias,
+              documento_autorizacion: doc || first.documento_autorizacion || null,
+              observacion: obs || first.observacion || null
+            })
+          });
+          for (let i = 1; i < progFuturos.length; i++) {
+            await req(`${API_VACACIONES_MOV}?id=eq.${encodeURIComponent(progFuturos[i].id)}`, { method: 'DELETE' });
+          }
+        } else {
+          await req(API_VACACIONES_MOV, {
+            method: 'POST',
+            body: JSON.stringify({
+              programacion_id: Number(progId),
+              cip: String(cip || '').trim(),
+              anio: Number(anio),
+              tipo: 'VACACIONES PROGRAMADAS',
+              fecha_inicio: rng.inicio,
+              fecha_fin: rng.fin,
+              dias_usados: rng.dias,
+              documento_autorizacion: doc || null,
+              observacion: obs || null,
+              registrado_por: regPor
+            })
+          });
+        }
+      } else if (progFuturos.length > 0) {
+        for (const pf of progFuturos) {
+          await req(`${API_VACACIONES_MOV}?id=eq.${encodeURIComponent(pf.id)}`, { method: 'DELETE' });
+        }
+      }
+
+      const finalMovs = await req(`${API_VACACIONES_MOV}?programacion_id=eq.${encodeURIComponent(progId)}&select=id,programacion_id,tipo,fecha_inicio,fecha_fin,dias_usados&order=fecha_inicio.asc,id.asc`);
+      _vacMovsByProgId.set(String(progId), finalMovs || []);
+      const st = computeVacMovsStats(diasCorr, finalMovs || []);
+      await req(`${API_VACACIONES_PROG}?id=eq.${encodeURIComponent(progId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ dias_usados: st.usados, estado: st.estado, actualizado_en: new Date().toISOString() })
+      });
+    }
+
     function computeVacMovsStats(corrRaw, movs, nowMs = Date.now()) {
       const corr = Number(corrRaw ?? 30) || 30;
       const list = Array.isArray(movs) ? movs : [];
@@ -11319,6 +11410,7 @@
       const delBtn = document.getElementById('vacProgDeleteBtn');
       if (delBtn) delBtn.style.display = (rec && canEdit()) ? 'inline-block' : 'none';
       updateVacProgExistingBanner(rec);
+      updateVacProgAutoRangePreview();
       modal.style.display = 'flex';
     }
 
@@ -11362,6 +11454,7 @@
           document.getElementById('vacProgObs').value = String(rec.observacion || '');
           if (delBtn) delBtn.style.display = canEdit() ? 'inline-block' : 'none';
           updateVacProgExistingBanner(rec);
+          updateVacProgAutoRangePreview();
         } else {
           document.getElementById('vacProgId').value = '';
           document.getElementById('vacProgDiasCorr').value = '30';
@@ -11369,6 +11462,7 @@
           document.getElementById('vacProgObs').value = '';
           if (delBtn) delBtn.style.display = 'none';
           updateVacProgExistingBanner(null);
+          updateVacProgAutoRangePreview();
         }
       } catch (err) {
         console.warn('Error consultando programación existente:', err);
@@ -11478,21 +11572,31 @@
       };
 
       try {
+        let targetProgId = id;
         if (id) {
           await req(`${API_VACACIONES_PROG}?id=eq.${encodeURIComponent(id)}`, {
             method: 'PATCH',
             body: JSON.stringify(payload)
           });
-          toast('Programación de vacaciones actualizada', 'success');
         } else {
           payload.dias_usados = 0;
-          payload.estado = 'PROGRAMADO';
-          await req(API_VACACIONES_PROG, {
+          payload.estado = 'PENDIENTE A USAR';
+          const created = await req(API_VACACIONES_PROG, {
             method: 'POST',
+            headers: { Prefer: 'return=representation' },
             body: JSON.stringify(payload)
           });
-          toast('Vacaciones anuales programadas correctamente', 'success');
+          if (Array.isArray(created) && created[0]?.id) {
+            targetProgId = String(created[0].id);
+          } else {
+            const found = await req(`${API_VACACIONES_PROG}?cip=eq.${encodeURIComponent(cip)}&anio=eq.${anio}&select=id&limit=1`);
+            if (found && found[0]?.id) targetProgId = String(found[0].id);
+          }
         }
+        if (targetProgId) {
+          await ensureDefaultVacProgramadoMov(targetProgId, cip, anio, mes, diasCorr, doc, obs);
+        }
+        toast(id ? 'Programación y fechas de vacaciones actualizadas' : 'Vacaciones anuales programadas (30 días desde el día 01 a las 08:00)', 'success');
         _vacacionesAnioFiltro = String(anio);
         const modoSel = document.getElementById('parteModoSelect');
         if (modoSel && currentTable === 'vacaciones') modoSel.value = _vacacionesAnioFiltro;
@@ -11566,6 +11670,28 @@
       const tipo = document.getElementById('vacMovTipo')?.value || '';
       const wrap = document.getElementById('vacReprogWrap');
       if (wrap) wrap.style.display = (tipo === 'REPROGRAMACION') ? 'block' : 'none';
+      if (tipo === 'REPROGRAMACION') onVacReprogMesChange();
+    }
+
+    function onVacReprogMesChange() {
+      const tipo = document.getElementById('vacMovTipo')?.value || '';
+      if (tipo !== 'REPROGRAMACION') return;
+      const progId = document.getElementById('vacDetProgId')?.value?.trim();
+      const rec = (rows || []).find(r => String(r.id) === String(progId));
+      const anio = rec?.anio || _vacacionesAnioFiltro || new Date().getFullYear();
+      const nuevoMes = document.getElementById('vacReprogNuevoMes')?.value || 'ENERO';
+      const corr = Number(rec?.dias_correspondientes ?? 30) || 30;
+      const movs = _vacMovsByProgId.get(String(progId)) || [];
+      const diasOtros = movs
+        .filter(m => !(getVacMovTemporalState(m) === 'PENDIENTE' && (m.tipo === 'VACACIONES PROGRAMADAS' || m.tipo === 'REPROGRAMACION')))
+        .reduce((s, m) => s + Number(m.dias_usados || 0), 0);
+      const diasRol = Math.max(1, corr - diasOtros);
+      const rng = calcVacMesDefaultRange(anio, nuevoMes, diasRol);
+      const iniEl = document.getElementById('vacMovInicio');
+      const finEl = document.getElementById('vacMovFin');
+      if (iniEl) iniEl.value = rng.inicio;
+      if (finEl) finEl.value = rng.fin;
+      recalcVacMovDias();
     }
 
     function closeVacDetalleModal() {
@@ -12090,22 +12216,50 @@
 
       try {
         const nowIso = new Date().toISOString();
+        const regPor = _getSessionCip() || null;
         for (let i = 0; i < toInsert.length; i += 100) {
-          const chunk = toInsert.slice(i, i + 100).map(it => ({
-            cip: it.cip,
-            grado: it.grado !== '—' ? it.grado : null,
-            apellidos_nombres: it.nombres,
-            lista_de_revista: it.unidad !== '—' ? it.unidad : null,
-            anio,
-            mes_programado: it.mes,
-            dias_correspondientes: 30,
-            dias_usados: 0,
-            estado: 'PROGRAMADO',
-            documento_programacion: it.doc || null,
-            observacion: it.obs || null,
-            actualizado_en: nowIso
-          }));
-          await req(API_VACACIONES_PROG, { method: 'POST', body: JSON.stringify(chunk) });
+          const slice = toInsert.slice(i, i + 100);
+          const chunk = slice.map(it => {
+            const rng = calcVacMesDefaultRange(anio, it.mes, 30);
+            const st = computeVacMovsStats(30, [{ tipo: 'VACACIONES PROGRAMADAS', fecha_inicio: rng.inicio, fecha_fin: rng.fin, dias_usados: 30 }]);
+            return {
+              cip: it.cip,
+              grado: it.grado !== '—' ? it.grado : null,
+              apellidos_nombres: it.nombres,
+              lista_de_revista: it.unidad !== '—' ? it.unidad : null,
+              anio,
+              mes_programado: it.mes,
+              dias_correspondientes: 30,
+              dias_usados: st.usados,
+              estado: st.estado,
+              documento_programacion: it.doc || null,
+              observacion: it.obs || null,
+              actualizado_en: nowIso
+            };
+          });
+          const inserted = await req(API_VACACIONES_PROG, {
+            method: 'POST',
+            headers: { Prefer: 'return=representation' },
+            body: JSON.stringify(chunk)
+          });
+          if (Array.isArray(inserted) && inserted.length > 0) {
+            const movChunk = inserted.map(row => {
+              const rng = calcVacMesDefaultRange(anio, row.mes_programado, 30);
+              return {
+                programacion_id: Number(row.id),
+                cip: String(row.cip || '').trim(),
+                anio,
+                tipo: 'VACACIONES PROGRAMADAS',
+                fecha_inicio: rng.inicio,
+                fecha_fin: rng.fin,
+                dias_usados: 30,
+                documento_autorizacion: row.documento_programacion || null,
+                observacion: row.observacion || null,
+                registrado_por: regPor
+              };
+            });
+            await req(API_VACACIONES_MOV, { method: 'POST', body: JSON.stringify(movChunk) });
+          }
         }
 
         for (const it of toUpdate) {
@@ -12118,6 +12272,7 @@
               actualizado_en: nowIso
             })
           });
+          await ensureDefaultVacProgramadoMov(it.existingId, it.cip, anio, it.mes, 30, it.doc || null, it.obs || null);
         }
 
         toast(`Carga masiva completada: ${toInsert.length} nuevos, ${toUpdate.length} actualizados`, 'success');
@@ -12151,6 +12306,18 @@
         btn.style.borderColor = active ? '#0369a1' : '#bae6fd';
         btn.style.boxShadow = active ? '0 2px 6px rgba(2,132,199,0.35)' : 'none';
       });
+      const rangeBox = document.getElementById('formVacAutoRangeInfo');
+      if (rangeBox) {
+        if (!upper) {
+          rangeBox.style.display = 'none';
+        } else {
+          const anio = document.getElementById('formVacAnio')?.value || new Date().getFullYear();
+          const dias = parseInt(document.getElementById('formVacDiasCorr')?.value, 10) || 30;
+          const rng = calcVacMesDefaultRange(anio, upper, dias);
+          rangeBox.innerHTML = `&#128197; Rango autom&aacute;tico: <b>${esc(formatDateDisplay(rng.inicio))} 08:00 hrs</b> al <b>${esc(formatDateDisplay(rng.fin))} 08:00 hrs</b> (${rng.dias} d&iacute;as)`;
+          rangeBox.style.display = 'block';
+        }
+      }
     }
 
     function onFormVacAnioChange() {
@@ -12245,11 +12412,21 @@
           });
         } else {
           vacPayload.dias_usados = 0;
-          vacPayload.estado = 'PROGRAMADO';
-          await req(API_VACACIONES_PROG, {
+          vacPayload.estado = 'PENDIENTE A USAR';
+          const created = await req(API_VACACIONES_PROG, {
             method: 'POST',
+            headers: { Prefer: 'return=representation' },
             body: JSON.stringify(vacPayload)
           });
+          if (Array.isArray(created) && created[0]?.id) {
+            vacId = String(created[0].id);
+          } else {
+            const found = await req(`${API_VACACIONES_PROG}?cip=eq.${encodeURIComponent(cip)}&anio=eq.${anio}&select=id&limit=1`);
+            if (found && found[0]?.id) vacId = String(found[0].id);
+          }
+        }
+        if (vacId) {
+          await ensureDefaultVacProgramadoMov(vacId, cip, anio, mes, diasCorr, doc || null, obs || null);
         }
       } catch (errVac) {
         console.warn('No se pudo guardar vacaciones desde el formulario:', errVac);
@@ -19846,6 +20023,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
             <div id="formVacMesGrid" style="display:grid; grid-template-columns:repeat(6, 1fr); gap:6px;">
               ${mesesVac.map(m => `<button type="button" class="vac-mes-btn" data-mes="${m}" onclick="selectFormVacMes('${m}')" style="padding:6px 4px; border-radius:7px; border:1px solid #bae6fd; background:#ffffff; color:#0369a1; font-size:11px; font-weight:800; cursor:pointer; transition:all 0.15s;">${m}</button>`).join('')}
             </div>
+            <div id="formVacAutoRangeInfo" style="display:none; background:#eff6ff; border:1px solid #bfdbfe; border-radius:7px; padding:6px 10px; font-size:11.5px; color:#1e3a8a; font-weight:700;"></div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
               <div>
                 <label for="formVacDoc" style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:4px;">DOCUMENTO DE PROGRAMACI&Oacute;N (OPCIONAL)</label>
