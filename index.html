@@ -7180,18 +7180,22 @@
       </div>
       <div style="padding:18px 20px; display:flex; flex-direction:column; gap:14px; overflow:auto;">
         <input type="hidden" id="vacDetProgId" value="" />
-        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
-          <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:10px 14px; text-align:center;">
-            <div style="font-size:11px; font-weight:800; color:#0369a1;">CORRESPONDIENTES</div>
-            <div id="vacDetCorr" style="font-size:22px; font-weight:900; color:#0c4a6e;">30</div>
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px;">
+          <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:10px 12px; text-align:center;">
+            <div style="font-size:10.5px; font-weight:800; color:#0369a1;">CORRESPONDIENTES</div>
+            <div id="vacDetCorr" style="font-size:21px; font-weight:900; color:#0c4a6e;">30</div>
           </div>
-          <div style="background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:10px 14px; text-align:center;">
-            <div style="font-size:11px; font-weight:800; color:#c2410c;">D&Iacute;AS USADOS</div>
-            <div id="vacDetUsados" style="font-size:22px; font-weight:900; color:#9a3412;">0</div>
+          <div style="background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:10px 12px; text-align:center;">
+            <div style="font-size:10.5px; font-weight:800; color:#c2410c;">D&Iacute;AS USADOS</div>
+            <div id="vacDetUsados" style="font-size:21px; font-weight:900; color:#9a3412;">0</div>
           </div>
-          <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:10px 14px; text-align:center;">
-            <div style="font-size:11px; font-weight:800; color:#047857;">SALDO RESTANTE</div>
-            <div id="vacDetRestantes" style="font-size:22px; font-weight:900; color:#065f46;">30</div>
+          <div style="background:#e0f2fe; border:1px solid #7dd3fc; border-radius:10px; padding:10px 12px; text-align:center;">
+            <div style="font-size:10.5px; font-weight:800; color:#0284c7;">EN USO AHORA</div>
+            <div id="vacDetEnUso" style="font-size:21px; font-weight:900; color:#0369a1;">0</div>
+          </div>
+          <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:10px 12px; text-align:center;">
+            <div style="font-size:10.5px; font-weight:800; color:#047857;">PENDIENTES A USAR</div>
+            <div id="vacDetRestantes" style="font-size:21px; font-weight:900; color:#065f46;">30</div>
           </div>
         </div>
 
@@ -7264,15 +7268,16 @@
         </div>
 
         <div>
-          <div style="font-size:12px; font-weight:900; color:#06351f; margin-bottom:6px;">&#128203; HISTORIAL DE D&Iacute;AS UTILIZADOS</div>
+          <div style="font-size:12px; font-weight:900; color:#06351f; margin-bottom:6px;">&#128203; HISTORIAL DE PROGRAMACI&Oacute;N Y D&Iacute;AS DE VACACIONES</div>
           <div style="border:1px solid #e2e8f0; border-radius:8px; overflow:auto;">
             <table style="width:100%; border-collapse:collapse; font-size:12px;">
               <thead>
                 <tr style="background:#f1f5f9; color:#334155;">
                   <th style="padding:7px 8px; text-align:left;">Tipo</th>
-                  <th style="padding:7px 8px; text-align:center;">Desde</th>
-                  <th style="padding:7px 8px; text-align:center;">Hasta</th>
+                  <th style="padding:7px 8px; text-align:center;">Desde (08:00)</th>
+                  <th style="padding:7px 8px; text-align:center;">Hasta (08:00)</th>
                   <th style="padding:7px 8px; text-align:center;">D&iacute;as</th>
+                  <th style="padding:7px 8px; text-align:center;">Estado</th>
                   <th style="padding:7px 8px; text-align:left;">Documento</th>
                   <th style="padding:7px 8px; text-align:left;">Observaci&oacute;n</th>
                   <th style="padding:7px 8px; text-align:center;">Acci&oacute;n</th>
@@ -9296,9 +9301,9 @@
         select.innerHTML = `<option value="__SELECCIONAR__">SELECCIONAR</option>` +
           `<option value="">TODOS LOS MESES</option>` +
           meses.map(m => `<option value="${m}">MES: ${m}</option>`).join('') +
-          `<option value="__EN_CURSO_HOY__">&#127958;&#65039; DE VACACIONES HOY</option>` +
-          `<option value="__CON_SALDO__">&#9989; CON SALDO DISPONIBLE</option>` +
-          `<option value="__AGOTADO__">&#9940; SALDO AGOTADO (0 D\u00cdAS)</option>`;
+          `<option value="__EN_CURSO_HOY__">&#127958;&#65039; EN USO AHORA</option>` +
+          `<option value="__CON_SALDO__">&#9989; CON D\u00cdAS PENDIENTES A USAR</option>` +
+          `<option value="__AGOTADO__">&#9940; YA USARON SUS 30 D\u00cdAS</option>`;
         select.value = validPrev ? prevVal : '__SELECCIONAR__';
         return;
       }
@@ -9524,7 +9529,7 @@
         headRow.innerHTML = `<th style="width:46px;text-align:center;">N&deg;</th><th>UNIDAD / SUBUNIDAD (LISTA DE REVISTA)</th><th style="width:105px;text-align:center;">OFICIALES</th><th style="width:115px;text-align:center;">SUBOFICIALES</th><th style="width:105px;text-align:center;">PERSONAL CAS</th><th style="width:100px;text-align:center;">TOTAL</th>${extraCols}`;
       } else if (currentTable === 'vacaciones') {
         const chkTh = canEdit() ? `<th style="width:36px;text-align:center;"><input type="checkbox" id="vacSelectAllChk" onchange="toggleVacSelectAll(this.checked)" title="Seleccionar todos en pantalla" style="width:15px;height:15px;cursor:pointer;" /></th>` : '';
-        headRow.innerHTML = `${chkTh}<th style="width:44px;text-align:center;">N&deg;</th><th style="width:86px;">CIP</th><th style="width:95px;">GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD (LISTA DE REVISTA)</th><th style="width:66px;text-align:center;">A&Ntilde;O</th><th style="width:115px;text-align:center;">MES PROG.</th><th style="width:95px;text-align:center;">INICIO</th><th style="width:95px;text-align:center;">T&Eacute;RMINO</th><th style="width:74px;text-align:center;">CORRESP.</th><th style="width:72px;text-align:center;">USADOS</th><th style="width:84px;text-align:center;">RESTANTES</th><th style="width:120px;text-align:center;">ESTADO</th><th style="width:185px;text-align:center;">ACCI&Oacute;N</th>`;
+        headRow.innerHTML = `${chkTh}<th style="width:42px;text-align:center;">N&deg;</th><th style="width:84px;">CIP</th><th style="width:92px;">GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD (LISTA DE REVISTA)</th><th style="width:62px;text-align:center;">A&Ntilde;O</th><th style="width:108px;text-align:center;">MES PROG.</th><th style="width:95px;text-align:center;">INICIO</th><th style="width:95px;text-align:center;">T&Eacute;RMINO</th><th style="width:72px;text-align:center;">CORRESP.</th><th style="width:68px;text-align:center;">USADOS</th><th style="width:68px;text-align:center;">EN USO</th><th style="width:88px;text-align:center;">PENDIENTES</th><th style="width:130px;text-align:center;">ESTADO</th><th style="width:180px;text-align:center;">ACCI&Oacute;N</th>`;
       } else if (currentTable === 'incorporados_destacados') {
         headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD ACTUAL</th><th>LISTA REVISTA ANT.</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>FECHA INCORP</th><th>MOTIVO</th><th>DOC. REFERENCIA</th><th>DESTINO</th><th>N° INCLUSIÓN</th><th>F. INCLUSIÓN</th><th>DOC. PONE DISP.</th><th>F. DOC</th><th>F. RETORNO</th><th>DOC. RETORNO</th><th>N° EXCLUSIÓN</th><th>F. EXCLUSIÓN</th><th>OBSERVACIÓN</th>`;
       } else {
@@ -10948,18 +10953,108 @@
     let _vacPersonalCache = null;
     let _vacSelectedIds = new Set();
     let _vacMovResumenByProgId = new Map();
+    let _vacMovsByProgId = new Map();
     let _vacBulkFechasTargetIds = [];
+
+    function getVacMovTemporalState(m, nowMs = Date.now()) {
+      if (!m || !m.fecha_inicio || !m.fecha_fin) return 'PENDIENTE';
+      const iniMs = Date.parse(m.fecha_inicio + 'T08:00:00-05:00');
+      const finMs = Date.parse(m.fecha_fin + 'T08:00:00-05:00');
+      if (!isNaN(finMs) && nowMs >= finMs) return 'USADO';
+      if (!isNaN(iniMs) && !isNaN(finMs) && nowMs >= iniMs && nowMs < finMs) return 'EN_USO';
+      return 'PENDIENTE';
+    }
+
+    function computeVacMovsStats(corrRaw, movs, nowMs = Date.now()) {
+      const corr = Number(corrRaw ?? 30) || 30;
+      const list = Array.isArray(movs) ? movs : [];
+      let usados = 0;
+      let enUso = 0;
+      let programadosFuturos = 0;
+      let activeMov = null;
+      let mainProgMov = null;
+      let nextPendMov = null;
+      let lastMov = null;
+
+      list.forEach(m => {
+        const d = Number(m.dias_usados || 0);
+        const st = getVacMovTemporalState(m, nowMs);
+        if (st === 'USADO') {
+          usados += d;
+        } else if (st === 'EN_USO') {
+          enUso += d;
+          if (!activeMov) activeMov = m;
+        } else {
+          programadosFuturos += d;
+          if (m.tipo === 'VACACIONES PROGRAMADAS' || m.tipo === 'REPROGRAMACION') {
+            if (!mainProgMov) mainProgMov = m;
+          }
+          if (!nextPendMov || String(m.fecha_inicio) < String(nextPendMov.fecha_inicio)) {
+            nextPendMov = m;
+          }
+        }
+        if (!lastMov || String(m.fecha_inicio) > String(lastMov.fecha_inicio)) {
+          lastMov = m;
+        }
+      });
+
+      const pendientes = Math.max(0, corr - usados - enUso);
+      const totalAsignadoMovs = usados + enUso + programadosFuturos;
+      const sinFechaAsignada = Math.max(0, corr - totalAsignadoMovs);
+      const refMov = activeMov || mainProgMov || nextPendMov || lastMov;
+
+      let estado = 'PROGRAMADO';
+      if (enUso > 0) estado = 'EN USO';
+      else if (pendientes <= 0) estado = 'USO TOTAL';
+      else if (usados > 0) estado = 'PENDIENTE A USAR';
+      else if (list.length > 0) estado = 'PENDIENTE A USAR';
+
+      return {
+        corr,
+        usados,
+        enUso,
+        pendientes,
+        programadosFuturos,
+        sinFechaAsignada,
+        estado,
+        inicio: refMov?.fecha_inicio || null,
+        fin: refMov?.fecha_fin || null
+      };
+    }
+
+    function getVacProgStats(rec) {
+      const corr = Number(rec?.dias_correspondientes ?? 30) || 30;
+      const pid = String(rec?.id ?? '');
+      if (pid && _vacMovsByProgId.has(pid)) {
+        return computeVacMovsStats(corr, _vacMovsByProgId.get(pid));
+      }
+      const cipDigits = onlyDigits(rec?.cip || '');
+      const enCursoHoy = Boolean(cipDigits && _vacacionesActivasHoySet.has(cipDigits));
+      const rawUsados = Number(rec?.dias_usados ?? 0);
+      const usados = enCursoHoy ? 0 : rawUsados;
+      const enUso = enCursoHoy ? Math.min(corr, rawUsados || corr) : 0;
+      const pendientes = Math.max(0, corr - usados - enUso);
+      const estado = enUso > 0 ? 'EN USO' : (pendientes <= 0 ? 'USO TOTAL' : (usados > 0 ? 'PENDIENTE A USAR' : 'PROGRAMADO'));
+      return { corr, usados, enUso, pendientes, programadosFuturos: 0, sinFechaAsignada: pendientes, estado, inicio: null, fin: null };
+    }
 
     async function loadVacMovimientosResumenAnio(anioRaw) {
       _vacMovResumenByProgId = new Map();
+      _vacMovsByProgId = new Map();
       const anio = parseInt(anioRaw, 10);
       if (!anio) return;
       try {
-        const movs = await req(`${API_VACACIONES_MOV}?anio=eq.${anio}&select=programacion_id,fecha_inicio,fecha_fin&order=fecha_inicio.desc,id.desc`);
+        const movs = await req(`${API_VACACIONES_MOV}?anio=eq.${anio}&select=id,programacion_id,tipo,fecha_inicio,fecha_fin,dias_usados&order=fecha_inicio.asc,id.asc`);
         (movs || []).forEach(m => {
           const pid = String(m.programacion_id || '');
-          if (pid && !_vacMovResumenByProgId.has(pid)) {
-            _vacMovResumenByProgId.set(pid, { inicio: m.fecha_inicio, fin: m.fecha_fin });
+          if (!pid) return;
+          if (!_vacMovsByProgId.has(pid)) _vacMovsByProgId.set(pid, []);
+          _vacMovsByProgId.get(pid).push(m);
+        });
+        _vacMovsByProgId.forEach((list, pid) => {
+          const st = computeVacMovsStats(30, list);
+          if (st.inicio && st.fin) {
+            _vacMovResumenByProgId.set(pid, { inicio: st.inicio, fin: st.fin });
           }
         });
       } catch (err) {
@@ -11098,18 +11193,19 @@
         const movInserts = [];
         const progUpdates = [];
 
+        const newMovState = getVacMovTemporalState({ fecha_inicio: inicio, fecha_fin: fin });
+
         for (const pid of _vacBulkFechasTargetIds) {
           const rec = (rows || []).find(r => String(r.id) === String(pid));
           if (!rec) continue;
           const corr = Number(rec.dias_correspondientes ?? 30);
-          const usadosPrev = (applyMode === 'REPLACE') ? 0 : Number(rec.dias_usados ?? 0);
-          if (usadosPrev + dias > corr) {
+          const prevMovs = (applyMode === 'REPLACE') ? [] : (_vacMovsByProgId.get(String(pid)) || []);
+          const prevAsignados = prevMovs.reduce((s, m) => s + Number(m.dias_usados || 0), 0);
+          if (prevAsignados + dias > corr) {
             skipCount++;
             continue;
           }
-          const newUsados = usadosPrev + dias;
-          const newRest = Math.max(0, corr - newUsados);
-          const newEstado = newRest <= 0 ? 'USO TOTAL' : (newUsados > 0 ? 'EN USO PARCIAL' : 'PROGRAMADO');
+          const simulatedStats = computeVacMovsStats(corr, [...prevMovs, { tipo, fecha_inicio: inicio, fecha_fin: fin, dias_usados: dias }]);
 
           movInserts.push({
             programacion_id: Number(pid),
@@ -11123,7 +11219,7 @@
             observacion: obs || null,
             registrado_por: regPor
           });
-          progUpdates.push({ id: pid, dias_usados: newUsados, estado: newEstado });
+          progUpdates.push({ id: pid, dias_usados: simulatedStats.usados, estado: simulatedStats.estado });
           okCount++;
         }
 
@@ -11233,12 +11329,10 @@
         banner.style.display = 'none';
         return;
       }
-      const corr = Number(rec.dias_correspondientes ?? 30);
-      const usados = Number(rec.dias_usados ?? 0);
-      const pend = (rec.dias_restantes !== undefined && rec.dias_restantes !== null) ? Number(rec.dias_restantes) : Math.max(0, corr - usados);
+      const st = getVacProgStats(rec);
       document.getElementById('vacProgBannerMes').textContent = String(rec.mes_programado || '').toUpperCase();
-      document.getElementById('vacProgUsadosVal').textContent = String(usados);
-      document.getElementById('vacProgPendientesVal').textContent = String(pend);
+      document.getElementById('vacProgUsadosVal').textContent = st.enUso > 0 ? `${st.usados} (+${st.enUso} en uso)` : String(st.usados);
+      document.getElementById('vacProgPendientesVal').textContent = String(st.pendientes);
       banner.style.display = 'flex';
     }
 
@@ -11440,12 +11534,12 @@
       document.getElementById('vacDetTitle').textContent = `${rec.grado || ''} ${rec.apellidos_nombres || ''}`.trim();
       document.getElementById('vacDetSub').textContent = `CIP ${rec.cip || ''} · ${rec.lista_de_revista || 'SIN UNIDAD'} · Año ${rec.anio || ''} · Mes Programado: ${rec.mes_programado || ''}`;
 
-      const corr = Number(rec.dias_correspondientes ?? 30);
-      const usados = Number(rec.dias_usados ?? 0);
-      const rest = (rec.dias_restantes !== undefined && rec.dias_restantes !== null) ? Number(rec.dias_restantes) : Math.max(0, corr - usados);
-      document.getElementById('vacDetCorr').textContent = String(corr);
-      document.getElementById('vacDetUsados').textContent = String(usados);
-      document.getElementById('vacDetRestantes').textContent = String(rest);
+      const st = getVacProgStats(rec);
+      document.getElementById('vacDetCorr').textContent = String(st.corr);
+      document.getElementById('vacDetUsados').textContent = String(st.usados);
+      const enUsoEl = document.getElementById('vacDetEnUso');
+      if (enUsoEl) enUsoEl.textContent = String(st.enUso);
+      document.getElementById('vacDetRestantes').textContent = String(st.pendientes);
 
       const formCard = document.getElementById('vacMovFormCard');
       if (formCard) formCard.style.display = canEdit() ? 'block' : 'none';
@@ -11497,43 +11591,63 @@
     async function loadVacMovimientosTable(progId) {
       const tbody = document.getElementById('vacDetMovBody');
       if (!tbody) return;
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:14px; color:#64748b;">Cargando historial...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:14px; color:#64748b;">Cargando historial...</td></tr>';
       try {
-        const movs = await req(`${API_VACACIONES_MOV}?programacion_id=eq.${encodeURIComponent(progId)}&order=fecha_inicio.desc,id.desc`);
+        const movs = await req(`${API_VACACIONES_MOV}?programacion_id=eq.${encodeURIComponent(progId)}&order=fecha_inicio.asc,id.asc`);
+        _vacMovsByProgId.set(String(progId), movs || []);
+        const rec = (rows || []).find(r => String(r.id) === String(progId));
+        const st = computeVacMovsStats(rec?.dias_correspondientes ?? 30, movs || []);
+        document.getElementById('vacDetCorr').textContent = String(st.corr);
+        document.getElementById('vacDetUsados').textContent = String(st.usados);
+        const enUsoEl = document.getElementById('vacDetEnUso');
+        if (enUsoEl) enUsoEl.textContent = String(st.enUso);
+        document.getElementById('vacDetRestantes').textContent = String(st.pendientes);
+
         if (!movs || !movs.length) {
-          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:16px; color:#64748b; font-weight:700;">Aún no se han registrado días utilizados en este año.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:16px; color:#64748b; font-weight:700;">Aún no se han registrado fechas de vacaciones en este año.</td></tr>';
           return;
         }
-        tbody.innerHTML = movs.map(m => `
-          <tr style="border-top:1px solid #e2e8f0;">
+        const nowMs = Date.now();
+        tbody.innerHTML = movs.map(m => {
+          const mState = getVacMovTemporalState(m, nowMs);
+          const badge = mState === 'EN_USO'
+            ? '<span style="background:#0284c7; color:#fff; padding:2px 8px; border-radius:999px; font-weight:800; font-size:10.5px; white-space:nowrap;">&#127958;&#65039; EN USO</span>'
+            : (mState === 'USADO'
+              ? '<span style="background:#475569; color:#fff; padding:2px 8px; border-radius:999px; font-weight:800; font-size:10.5px; white-space:nowrap;">&#9989; USADO</span>'
+              : '<span style="background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px; font-weight:800; font-size:10.5px; white-space:nowrap;">&#9203; PENDIENTE A USAR</span>');
+          return `
+          <tr style="border-top:1px solid #e2e8f0; ${mState === 'EN_USO' ? 'background:#f0f9ff;' : ''}">
             <td style="padding:7px 8px; font-weight:700; color:#0f172a;">${esc(m.tipo || '')}</td>
             <td style="padding:7px 8px; text-align:center;">${esc(formatDateDisplay(m.fecha_inicio))}</td>
             <td style="padding:7px 8px; text-align:center;">${esc(formatDateDisplay(m.fecha_fin))}</td>
             <td style="padding:7px 8px; text-align:center; font-weight:900; color:#0369a1;">${Number(m.dias_usados || 0)}</td>
+            <td style="padding:7px 8px; text-align:center;">${badge}</td>
             <td style="padding:7px 8px;">${esc(m.documento_autorizacion || '\u2014')}</td>
             <td style="padding:7px 8px; color:#475569;">${esc(m.observacion || '\u2014')}</td>
             <td style="padding:7px 8px; text-align:center;">
               ${canEdit() ? `<button type="button" class="secondary" onclick="deleteVacMovimiento(${Number(m.id)}, ${Number(progId)})" style="padding:2px 8px; min-height:24px; font-size:11px; color:#dc2626; border-color:#fecaca;">&#128465;</button>` : '\u2014'}
             </td>
-          </tr>`).join('');
+          </tr>`;
+        }).join('');
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:14px; color:#dc2626;">Error al cargar movimientos: ${esc(err?.message || err)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:14px; color:#dc2626;">Error al cargar movimientos: ${esc(err?.message || err)}</td></tr>`;
       }
     }
 
     async function syncVacProgramacionBalance(progId) {
       const rec = (rows || []).find(r => String(r.id) === String(progId));
       const corr = Number(rec?.dias_correspondientes ?? 30);
-      const movs = await req(`${API_VACACIONES_MOV}?programacion_id=eq.${encodeURIComponent(progId)}&select=dias_usados`);
-      const totalUsados = (movs || []).reduce((s, m) => s + Number(m.dias_usados || 0), 0);
-      const restantes = Math.max(0, corr - totalUsados);
-      const estado = restantes <= 0 ? 'USO TOTAL' : (totalUsados > 0 ? 'EN USO PARCIAL' : 'PROGRAMADO');
+      const movs = await req(`${API_VACACIONES_MOV}?programacion_id=eq.${encodeURIComponent(progId)}&select=id,programacion_id,tipo,fecha_inicio,fecha_fin,dias_usados&order=fecha_inicio.asc,id.asc`);
+      _vacMovsByProgId.set(String(progId), movs || []);
+      const st = computeVacMovsStats(corr, movs || []);
       await req(`${API_VACACIONES_PROG}?id=eq.${encodeURIComponent(progId)}`, {
         method: 'PATCH',
-        body: JSON.stringify({ dias_usados: totalUsados, estado, actualizado_en: new Date().toISOString() })
+        body: JSON.stringify({ dias_usados: st.usados, estado: st.estado, actualizado_en: new Date().toISOString() })
       });
-      document.getElementById('vacDetUsados').textContent = String(totalUsados);
-      document.getElementById('vacDetRestantes').textContent = String(restantes);
+      document.getElementById('vacDetUsados').textContent = String(st.usados);
+      const enUsoEl = document.getElementById('vacDetEnUso');
+      if (enUsoEl) enUsoEl.textContent = String(st.enUso);
+      document.getElementById('vacDetRestantes').textContent = String(st.pendientes);
     }
 
     async function saveVacMovimiento() {
@@ -11605,29 +11719,39 @@
         return;
       }
       const corr = Number(rec.dias_correspondientes ?? 30);
-      const usados = Number(rec.dias_usados ?? 0);
-      const rest = (rec.dias_restantes !== undefined && rec.dias_restantes !== null) ? Number(rec.dias_restantes) : Math.max(0, corr - usados);
       const isAdelantoOCuenta = (tipo === 'ADELANTO DE VACACIONES' || tipo === 'A CUENTA DE VACACIONES');
+      const movsActuales = await req(`${API_VACACIONES_MOV}?programacion_id=eq.${encodeURIComponent(progId)}&order=fecha_inicio.desc,id.desc`);
+      const stActual = computeVacMovsStats(corr, movsActuales || []);
+
+      if (stActual.pendientes <= 0) {
+        toast(`Ya no tiene días pendientes de uso (ya utilizó o tiene en uso sus ${corr} días anuales)`, 'error');
+        return;
+      }
+      if (dias > stActual.pendientes) {
+        toast(`Excede de días al año: solicita ${dias} días, pero solo tiene ${stActual.pendientes} día(s) pendiente(s) de uso`, 'error');
+        return;
+      }
 
       let movProgramadoParaDescontar = null;
       let diasADescontarDeProg = 0;
 
-      if (dias > rest) {
-        if (isAdelantoOCuenta && dias <= corr) {
-          const faltante = dias - rest;
-          const movsActuales = await req(`${API_VACACIONES_MOV}?programacion_id=eq.${encodeURIComponent(progId)}&order=fecha_inicio.desc,id.desc`);
+      if (dias > stActual.sinFechaAsignada) {
+        const faltante = dias - stActual.sinFechaAsignada;
+        if (isAdelantoOCuenta) {
           const candidato = (movsActuales || []).find(m =>
+            getVacMovTemporalState(m) === 'PENDIENTE' &&
             (m.tipo === 'VACACIONES PROGRAMADAS' || m.tipo === 'REPROGRAMACION') &&
-            m.fecha_inicio > inicio &&
             Number(m.dias_usados || 0) >= faltante
           );
           if (candidato) {
             movProgramadoParaDescontar = candidato;
             diasADescontarDeProg = faltante;
+          } else {
+            toast(`Excede los días disponibles para adelantar: solicita ${dias} días, pero ya tiene otros adelantos programados que cubren su saldo`, 'error');
+            return;
           }
-        }
-        if (!movProgramadoParaDescontar) {
-          toast(`No puede registrar ${dias} días porque el saldo disponible es de ${rest} días`, 'warning');
+        } else {
+          toast(`Ya tiene fechas programadas que ocupan esos días (${corr - stActual.sinFechaAsignada} de ${corr} días). Use ADELANTO / A CUENTA (para descontar de lo programado) o REPROGRAMACIÓN.`, 'warning');
           return;
         }
       }
@@ -11707,9 +11831,7 @@
       const now = new Date();
       const fechaHora = now.toLocaleDateString('es-PE') + ' ' + now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
       const bodyHtml = filteredRows.map((r, idx) => {
-        const corr = Number(r.dias_correspondientes ?? 30);
-        const usados = Number(r.dias_usados ?? 0);
-        const rest = Math.max(0, corr - usados);
+        const st = getVacProgStats(r);
         const rowNum = idx + 4;
         return `
           <tr>
@@ -11720,18 +11842,21 @@
             <td>${esc(r.lista_de_revista || '')}</td>
             <td style="text-align:center;" x:num="${r.anio || anio}">${esc(r.anio || anio)}</td>
             <td style="text-align:center;">${esc(r.mes_programado || '')}</td>
-            <td style="text-align:center;" x:num="${corr}">${corr}</td>
-            <td style="text-align:center;" x:num="${usados}">${usados}</td>
-            <td style="text-align:center; font-weight:bold;" x:num="${rest}" x:fmla="=H${rowNum}-I${rowNum}">${rest}</td>
-            <td>${esc(r.estado || '')}</td>
+            <td style="text-align:center;">${esc(st.inicio ? formatDateDisplay(st.inicio) + ' 08:00' : '')}</td>
+            <td style="text-align:center;">${esc(st.fin ? formatDateDisplay(st.fin) + ' 08:00' : '')}</td>
+            <td style="text-align:center;" x:num="${st.corr}">${st.corr}</td>
+            <td style="text-align:center;" x:num="${st.usados}">${st.usados}</td>
+            <td style="text-align:center;" x:num="${st.enUso}">${st.enUso}</td>
+            <td style="text-align:center; font-weight:bold;" x:num="${st.pendientes}" x:fmla="=J${rowNum}-K${rowNum}-L${rowNum}">${st.pendientes}</td>
+            <td>${esc(st.estado)}</td>
             <td>${esc(r.documento_programacion || '')}</td>
           </tr>`;
       }).join('');
       const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"></head><body>
         <table border="1" style="border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;">
           <thead>
-            <tr><th colspan="12" style="background:#0284c7; color:#ffffff; font-size:14px; padding:8px;">CONTROL DE VACACIONES ANUALES (${anio}) &mdash; REGI\u00d3N POLICIAL HU\u00c1NUCO</th></tr>
-            <tr><th colspan="12" style="background:#f8fafc; color:#06351f; font-size:11px; padding:5px;">Emitido: ${esc(fechaHora)}</th></tr>
+            <tr><th colspan="15" style="background:#0284c7; color:#ffffff; font-size:14px; padding:8px;">CONTROL DE VACACIONES ANUALES (${anio}) &mdash; REGI\u00d3N POLICIAL HU\u00c1NUCO</th></tr>
+            <tr><th colspan="15" style="background:#f8fafc; color:#06351f; font-size:11px; padding:5px;">Emitido: ${esc(fechaHora)}</th></tr>
             <tr>
               <th style="background:#06351f; color:#fff;">N&deg;</th>
               <th style="background:#06351f; color:#fff;">CIP</th>
@@ -11740,9 +11865,12 @@
               <th style="background:#06351f; color:#fff;">UNIDAD (LISTA DE REVISTA)</th>
               <th style="background:#06351f; color:#fff;">A&Ntilde;O</th>
               <th style="background:#06351f; color:#fff;">MES PROG.</th>
+              <th style="background:#06351f; color:#fff;">INICIO</th>
+              <th style="background:#06351f; color:#fff;">T&Eacute;RMINO</th>
               <th style="background:#0369a1; color:#fff;">CORRESP.</th>
               <th style="background:#c2410c; color:#fff;">USADOS</th>
-              <th style="background:#047857; color:#fff;">RESTANTES</th>
+              <th style="background:#0284c7; color:#fff;">EN USO</th>
+              <th style="background:#047857; color:#fff;">PENDIENTES</th>
               <th style="background:#06351f; color:#fff;">ESTADO</th>
               <th style="background:#06351f; color:#fff;">DOCUMENTO</th>
             </tr>
@@ -12062,9 +12190,13 @@
         if (docEl) docEl.value = String(rec.documento_programacion || '');
         if (obsEl) obsEl.value = String(rec.observacion || '');
         const corr = Number(rec.dias_correspondientes ?? 30);
-        const usados = Number(rec.dias_usados ?? 0);
-        const rest = (rec.dias_restantes !== undefined && rec.dias_restantes !== null) ? Number(rec.dias_restantes) : Math.max(0, corr - usados);
-        if (infoEl) infoEl.textContent = `${rest} disp. (${usados} usados)`;
+        const movs = await req(`${API_VACACIONES_MOV}?programacion_id=eq.${encodeURIComponent(rec.id)}&select=id,programacion_id,tipo,fecha_inicio,fecha_fin,dias_usados`);
+        const st = computeVacMovsStats(corr, movs || []);
+        if (infoEl) {
+          infoEl.textContent = st.enUso > 0
+            ? `EN USO (${st.enUso}d) · ${st.pendientes} pend.`
+            : `${st.pendientes} pend. (${st.usados} usados)`;
+        }
         syncFormVacMesButtons(mesEl.value);
       } catch (err) {
         console.warn('No se pudo cargar vacaciones del efectivo:', err);
@@ -12399,7 +12531,7 @@
         _vacSelectedIds.clear();
         const selectAllEl = document.getElementById('vacSelectAllChk');
         if (selectAllEl) selectAllEl.checked = false;
-        const vacColCount = canEdit() ? 15 : 14;
+        const vacColCount = canEdit() ? 16 : 15;
         if (!filtered || !filtered.length) {
           const modSelVal = document.getElementById('filterModuloEstado')?.value || '';
           const qVal = (document.getElementById('q')?.value || '').trim();
@@ -12411,19 +12543,15 @@
         }
         tbody.innerHTML = filtered.map((r, idx) => {
           const cip = String(r.cip || '').trim();
-          const cipDigits = onlyDigits(cip);
-          const enCursoHoy = cipDigits && _vacacionesActivasHoySet.has(cipDigits);
-          const corr = Number(r.dias_correspondientes ?? 30);
-          const usados = Number(r.dias_usados ?? 0);
-          const restantes = (r.dias_restantes !== undefined && r.dias_restantes !== null) ? Number(r.dias_restantes) : Math.max(0, corr - usados);
-          const restColor = restantes <= 0 ? '#dc2626' : (restantes <= 15 ? '#d97706' : '#065f46');
-          const restBg = restantes <= 0 ? '#fee2e2' : (restantes <= 15 ? '#fef3c7' : '#d1fae5');
-          const estadoTxt = enCursoHoy ? 'EN USO HOY' : String(r.estado || (restantes <= 0 ? 'USO TOTAL' : (usados > 0 ? 'EN USO PARCIAL' : 'PROGRAMADO')));
-          const estadoBg = enCursoHoy ? '#0284c7' : (restantes <= 0 ? '#475569' : (usados > 0 ? '#fef3c7' : '#e0f2fe'));
-          const estadoCol = enCursoHoy ? '#ffffff' : (restantes <= 0 ? '#ffffff' : (usados > 0 ? '#92400e' : '#0369a1'));
-          const rng = _vacMovResumenByProgId.get(String(r.id));
-          const inicioTxt = rng?.inicio ? `${formatDateDisplay(rng.inicio)} 08:00` : '\u2014';
-          const finTxt = rng?.fin ? `${formatDateDisplay(rng.fin)} 08:00` : '\u2014';
+          const st = getVacProgStats(r);
+          const enCursoHoy = st.enUso > 0;
+          const restColor = st.pendientes <= 0 ? '#dc2626' : (st.pendientes <= 15 ? '#d97706' : '#065f46');
+          const restBg = st.pendientes <= 0 ? '#fee2e2' : (st.pendientes <= 15 ? '#fef3c7' : '#d1fae5');
+          const estadoTxt = st.estado;
+          const estadoBg = enCursoHoy ? '#0284c7' : (st.pendientes <= 0 ? '#475569' : (estadoTxt === 'PENDIENTE A USAR' ? '#fef3c7' : '#e0f2fe'));
+          const estadoCol = enCursoHoy ? '#ffffff' : (st.pendientes <= 0 ? '#ffffff' : (estadoTxt === 'PENDIENTE A USAR' ? '#92400e' : '#0369a1'));
+          const inicioTxt = st.inicio ? `${formatDateDisplay(st.inicio)} 08:00` : '\u2014';
+          const finTxt = st.fin ? `${formatDateDisplay(st.fin)} 08:00` : '\u2014';
           const chkTd = canEdit() ? `<td style="text-align:center;" onclick="event.stopPropagation()"><input type="checkbox" class="vac-row-chk" value="${Number(r.id)}" onchange="toggleVacRowCheck(${Number(r.id)}, this.checked)" style="width:15px;height:15px;cursor:pointer;" /></td>` : '';
           return `
             <tr class="data-row" onclick="openVacDetalleModal(${Number(r.id)})" style="cursor:pointer; ${enCursoHoy ? 'background:#f0f9ff;' : ''}">
@@ -12437,9 +12565,10 @@
               <td style="text-align:center;"><span style="background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:999px; font-weight:800; font-size:11px;">${esc(r.mes_programado || '')}</span></td>
               <td style="text-align:center; font-size:11.5px; font-weight:700; color:#0f172a;">${esc(inicioTxt)}</td>
               <td style="text-align:center; font-size:11.5px; font-weight:700; color:#0f172a;">${esc(finTxt)}</td>
-              <td style="text-align:center; font-weight:800; color:#0369a1;">${corr}</td>
-              <td style="text-align:center; font-weight:800; color:#c2410c;">${usados}</td>
-              <td style="text-align:center;"><span style="background:${restBg}; color:${restColor}; padding:3px 10px; border-radius:999px; font-weight:900; font-size:12px;">${restantes}</span></td>
+              <td style="text-align:center; font-weight:800; color:#0369a1;">${st.corr}</td>
+              <td style="text-align:center; font-weight:800; color:#c2410c;">${st.usados}</td>
+              <td style="text-align:center; font-weight:900; color:${st.enUso > 0 ? '#0284c7' : '#94a3b8'};">${st.enUso}</td>
+              <td style="text-align:center;"><span style="background:${restBg}; color:${restColor}; padding:3px 10px; border-radius:999px; font-weight:900; font-size:12px;">${st.pendientes}</span></td>
               <td style="text-align:center;"><span style="background:${estadoBg}; color:${estadoCol}; padding:3px 8px; border-radius:999px; font-weight:800; font-size:10.5px; white-space:nowrap;">${enCursoHoy ? '&#127958;&#65039; ' : ''}${esc(estadoTxt)}</span></td>
               <td style="text-align:center; white-space:nowrap;" onclick="event.stopPropagation()">
                 <button type="button" class="secondary" onclick="openVacDetalleModal(${Number(r.id)})" style="padding:3px 9px; min-height:26px; font-size:11px; font-weight:800; border-color:#0284c7; color:#0369a1; background:#f0f9ff;">&#128197; Usar d&iacute;as</button>
@@ -13007,20 +13136,6 @@
             </tr>`;
         }
 
-        if (currentTable === 'vacaciones') {
-        const meses = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
-        const prevVal = select.value;
-        const validPrev = prevVal && (prevVal === '__SELECCIONAR__' || prevVal === '__EN_CURSO_HOY__' || prevVal === '__CON_SALDO__' || prevVal === '__AGOTADO__' || meses.includes(prevVal));
-        select.innerHTML = `<option value="__SELECCIONAR__">SELECCIONAR</option>` +
-          `<option value="">TODOS LOS MESES</option>` +
-          meses.map(m => `<option value="${m}">MES: ${m}</option>`).join('') +
-          `<option value="__EN_CURSO_HOY__">&#127958;&#65039; DE VACACIONES HOY</option>` +
-          `<option value="__CON_SALDO__">&#9989; CON SALDO DISPONIBLE</option>` +
-          `<option value="__AGOTADO__">&#9940; SALDO AGOTADO (0 D\u00cdAS)</option>`;
-        select.value = validPrev ? prevVal : '__SELECCIONAR__';
-        return;
-      }
-
       if (currentTable === 'incorporados_reasignados') {
           return `
             <tr class="data-row" onclick="openForm('${id}')">
@@ -13189,12 +13304,11 @@
             if (moduloFiltro === '__SELECCIONAR__') return Boolean(q);
             if (!moduloFiltro) return true;
             if (moduloFiltro === '__EN_CURSO_HOY__') {
-              return _vacacionesActivasHoySet.has(onlyDigits(r.cip || ''));
+              return getVacProgStats(r).enUso > 0;
             }
-            const corr = Number(r.dias_correspondientes ?? 30);
-            const usad = Number(r.dias_usados ?? 0);
-            if (moduloFiltro === '__CON_SALDO__') return (corr - usad) > 0;
-            if (moduloFiltro === '__AGOTADO__') return (corr - usad) <= 0;
+            const stF = getVacProgStats(r);
+            if (moduloFiltro === '__CON_SALDO__') return stF.pendientes > 0;
+            if (moduloFiltro === '__AGOTADO__') return stF.pendientes <= 0;
             return String(r.mes_programado || '').trim().toUpperCase() === moduloFiltro;
           }
           if (!moduloFiltro) return true;
@@ -13492,22 +13606,22 @@
             </div>`;
           } else {
             let enUsoHoyCount = 0;
+            let totalEnUsoDias = 0;
             let totalUsados = 0;
-            let totalRestantes = 0;
+            let totalPendientes = 0;
             filtered.forEach(r => {
-              if (_vacacionesActivasHoySet.has(onlyDigits(r.cip || ''))) enUsoHoyCount++;
-              const corr = Number(r.dias_correspondientes ?? 30);
-              const usad = Number(r.dias_usados ?? 0);
-              const rest = (r.dias_restantes !== undefined && r.dias_restantes !== null) ? Number(r.dias_restantes) : Math.max(0, corr - usad);
-              totalUsados += usad;
-              totalRestantes += rest;
+              const st = getVacProgStats(r);
+              if (st.enUso > 0) enUsoHoyCount++;
+              totalEnUsoDias += st.enUso;
+              totalUsados += st.usados;
+              totalPendientes += st.pendientes;
             });
             status.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;">
               <span><b>VACACIONES ${_vacacionesAnioFiltro}</b> &middot; ${filtered.length} efectivos programados</span>
               <span style="color:#cbd5e1;">|</span>
-              <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#ffffff;background:#0284c7;">&#127958;&#65039; EN USO HOY: ${enUsoHoyCount}</span>
+              <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#ffffff;background:#0284c7;">&#127958;&#65039; EN USO: ${enUsoHoyCount} efec. (${totalEnUsoDias}d)</span>
               <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#9a3412;background:#ffedd5;">D&Iacute;AS USADOS: ${totalUsados}</span>
-              <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#065f46;background:#d1fae5;">SALDO DISPONIBLE: ${totalRestantes}</span>
+              <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#065f46;background:#d1fae5;">PENDIENTES A USAR: ${totalPendientes}</span>
               <div style="margin-left:auto; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
                 ${(canEdit() && filtered.length > 0) ? `
                 <button type="button" id="vacBulkFechasSelBtn" onclick="openVacBulkFechasModal('selected')" style="display:none; padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #0284c7; background:#e0f2fe; color:#0369a1;">&#128197; Fechas seleccionados (0)</button>
@@ -13607,20 +13721,18 @@
           return;
         }
         box.innerHTML = filtered.slice(0, 150).map(r => {
-          const enCursoHoy = _vacacionesActivasHoySet.has(onlyDigits(r.cip || ''));
-          const corr = Number(r.dias_correspondientes ?? 30);
-          const usados = Number(r.dias_usados ?? 0);
-          const restantes = (r.dias_restantes !== undefined && r.dias_restantes !== null) ? Number(r.dias_restantes) : Math.max(0, corr - usados);
+          const st = getVacProgStats(r);
           return `
             <article class="person-card" onclick="openVacDetalleModal(${Number(r.id)})" style="cursor:pointer;">
               <h3>${esc(r.grado || '')} ${esc(r.apellidos_nombres || '')}</h3>
               <div class="meta">
                 <div><b>CIP</b><span>${esc(r.cip || '')}</span></div>
                 <div><b>Mes Prog.</b><span style="color:#0369a1; font-weight:800;">${esc(r.mes_programado || '')} (${esc(r.anio || '')})</span></div>
-                <div><b>Corresp.</b><span>${corr} d&iacute;as</span></div>
-                <div><b>Usados</b><span style="color:#c2410c; font-weight:800;">${usados} d&iacute;as</span></div>
-                <div><b>Restantes</b><span style="color:${restantes <= 0 ? '#dc2626' : '#065f46'}; font-weight:900;">${restantes} d&iacute;as</span></div>
-                ${enCursoHoy ? '<div><b>Estado</b><span style="color:#0284c7; font-weight:900;">DE VACACIONES HOY</span></div>' : ''}
+                <div><b>Corresp.</b><span>${st.corr} d&iacute;as</span></div>
+                <div><b>Usados</b><span style="color:#c2410c; font-weight:800;">${st.usados} d&iacute;as</span></div>
+                <div><b>En Uso</b><span style="color:#0284c7; font-weight:800;">${st.enUso} d&iacute;as</span></div>
+                <div><b>Pendientes</b><span style="color:${st.pendientes <= 0 ? '#dc2626' : '#065f46'}; font-weight:900;">${st.pendientes} d&iacute;as</span></div>
+                <div><b>Estado</b><span style="color:${st.enUso > 0 ? '#0284c7' : '#065f46'}; font-weight:900;">${esc(st.estado)}</span></div>
               </div>
             </article>`;
         }).join('');
