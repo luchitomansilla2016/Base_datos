@@ -7079,15 +7079,15 @@
 
   <!-- MODAL: PROGRAMAR VACACIONES ANUALES -->
   <div id="vacProgramarModal" class="modal" style="display:none; z-index:1060;" onclick="if(event.target===this) closeVacProgramarModal()">
-    <div class="modal-card" style="max-width:680px;">
-      <div class="modal-head" style="background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff;">
+    <div class="dialog" style="width:min(680px, 100%);">
+      <div class="dialog-head">
         <div>
-          <h3 id="vacProgModalTitle" style="margin:0; font-size:16px;">&#127958;&#65039; Programar Vacaciones Anuales (30 d&iacute;as)</h3>
-          <small style="opacity:0.9;">Registro del rol anual de vacaciones por efectivo (CIP + A&ntilde;o)</small>
+          <h1 id="vacProgModalTitle">&#127958;&#65039; Programar Vacaciones Anuales (30 d&iacute;as)</h1>
+          <small style="color:#64748b; font-weight:700;">Registro del rol anual de vacaciones por efectivo (CIP + A&ntilde;o)</small>
         </div>
-        <button type="button" class="close-btn" onclick="closeVacProgramarModal()" style="color:#fff;">&times;</button>
+        <button type="button" class="close-btn" onclick="closeVacProgramarModal()" style="background:none; border:none; font-size:22px; color:#06351f; cursor:pointer; font-weight:900;">&times;</button>
       </div>
-      <div class="modal-body" style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+      <div style="padding:18px 20px; display:flex; flex-direction:column; gap:12px; overflow:auto;">
         <input type="hidden" id="vacProgId" value="" />
         <div id="vacProgSearchWrap" style="position:relative;">
           <label style="font-size:11.5px; font-weight:800; color:#0369a1; display:block; margin-bottom:4px;">&#128269; Buscar efectivo en el Padr&oacute;n Policial (CIP o Apellidos):</label>
@@ -7158,11 +7158,11 @@
           <textarea id="vacProgObs" rows="2" placeholder="Observaciones adicionales..." style="width:100%; padding:6px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; box-sizing:border-box; resize:vertical;"></textarea>
         </div>
       </div>
-      <div class="modal-foot" style="padding:12px 18px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+      <div class="footer" style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" id="vacProgDeleteBtn" class="secondary" onclick="deleteVacProgramacion()" style="display:none; color:#dc2626; border-color:#fecaca; background:#fef2f2;">&#128465; Eliminar</button>
         <div style="display:flex; gap:8px; margin-left:auto;">
           <button type="button" class="secondary" onclick="closeVacProgramarModal()">Cancelar</button>
-          <button type="button" class="primary" onclick="saveVacProgramacion()" style="background:linear-gradient(135deg,#0284c7,#0369a1);">&#128190; Guardar Programaci&oacute;n</button>
+          <button type="button" class="primary" onclick="saveVacProgramacion()">&#128190; Guardar Programaci&oacute;n</button>
         </div>
       </div>
     </div>
@@ -7170,15 +7170,15 @@
 
   <!-- MODAL: DETALLE Y USO DE DÍAS DE VACACIONES -->
   <div id="vacDetalleModal" class="modal" style="display:none; z-index:1060;" onclick="if(event.target===this) closeVacDetalleModal()">
-    <div class="modal-card" style="max-width:860px;">
-      <div class="modal-head" style="background:linear-gradient(135deg,#06351f,#0b5a3c); color:#fff;">
+    <div class="dialog" style="width:min(880px, 100%);">
+      <div class="dialog-head">
         <div>
-          <h3 id="vacDetTitle" style="margin:0; font-size:16px;">&#127958;&#65039; Control de Vacaciones del Efectivo</h3>
-          <small id="vacDetSub" style="color:#fde047; font-weight:700;"></small>
+          <h1 id="vacDetTitle">&#127958;&#65039; Control de Vacaciones del Efectivo</h1>
+          <small id="vacDetSub" style="color:#0b5a3c; font-weight:700;"></small>
         </div>
-        <button type="button" class="close-btn" onclick="closeVacDetalleModal()" style="color:#fff;">&times;</button>
+        <button type="button" class="close-btn" onclick="closeVacDetalleModal()" style="background:none; border:none; font-size:22px; color:#06351f; cursor:pointer; font-weight:900;">&times;</button>
       </div>
-      <div class="modal-body" style="padding:18px; display:flex; flex-direction:column; gap:14px; max-height:80vh; overflow:auto;">
+      <div style="padding:18px 20px; display:flex; flex-direction:column; gap:14px; overflow:auto;">
         <input type="hidden" id="vacDetProgId" value="" />
         <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
           <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:10px 14px; text-align:center;">
@@ -7283,7 +7283,7 @@
           </div>
         </div>
       </div>
-      <div class="modal-foot" style="padding:10px 18px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end;">
+      <div class="footer" style="display:flex; justify-content:flex-end;">
         <button type="button" class="secondary" onclick="closeVacDetalleModal()">Cerrar</button>
       </div>
     </div>
@@ -7291,15 +7291,15 @@
 
   <!-- MODAL: CARGA MASIVA DE VACACIONES -->
   <div id="vacCargaMasivaModal" class="modal" style="display:none; z-index:1065;" onclick="if(event.target===this) closeVacCargaMasivaModal()">
-    <div class="modal-card" style="max-width:960px;">
-      <div class="modal-head" style="background:linear-gradient(135deg,#0369a1,#0284c7); color:#fff;">
+    <div class="dialog" style="width:min(960px, 100%);">
+      <div class="dialog-head">
         <div>
-          <h3 style="margin:0; font-size:16px;">&#128229; Carga Masiva de Vacaciones Anuales</h3>
-          <small style="opacity:0.92;">Suba un archivo CSV o pegue directamente desde Excel (CIP + MES)</small>
+          <h1>&#128229; Carga Masiva de Vacaciones Anuales</h1>
+          <small style="color:#64748b; font-weight:700;">Suba un archivo CSV o pegue directamente desde Excel (CIP + MES)</small>
         </div>
-        <button type="button" class="close-btn" onclick="closeVacCargaMasivaModal()" style="color:#fff;">&times;</button>
+        <button type="button" class="close-btn" onclick="closeVacCargaMasivaModal()" style="background:none; border:none; font-size:22px; color:#06351f; cursor:pointer; font-weight:900;">&times;</button>
       </div>
-      <div class="modal-body" style="padding:18px; display:flex; flex-direction:column; gap:12px; max-height:80vh; overflow:auto;">
+      <div style="padding:18px 20px; display:flex; flex-direction:column; gap:12px; overflow:auto;">
         <div style="display:grid; grid-template-columns:100px 1fr 220px auto; gap:10px; align-items:end; background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:12px;">
           <div>
             <label style="font-size:11px; font-weight:800; color:#0369a1;">A&ntilde;o</label>
@@ -7351,24 +7351,24 @@
           </table>
         </div>
       </div>
-      <div class="modal-foot" style="padding:12px 18px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:8px;">
+      <div class="footer" style="display:flex; justify-content:flex-end; gap:8px;">
         <button type="button" class="secondary" onclick="closeVacCargaMasivaModal()">Cancelar</button>
-        <button type="button" id="vacMassSaveBtn" class="primary" onclick="saveVacCargaMasiva()" disabled style="background:linear-gradient(135deg,#047857,#065f46); opacity:0.6;">&#128190; Guardar Carga Masiva</button>
+        <button type="button" id="vacMassSaveBtn" class="primary" onclick="saveVacCargaMasiva()" disabled style="opacity:0.6;">&#128190; Guardar Carga Masiva</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL: CAMBIAR INICIO Y TÉRMINO MASIVO / INDIVIDUAL DE VACACIONES -->
   <div id="vacBulkFechasModal" class="modal" style="display:none; z-index:1066;" onclick="if(event.target===this) closeVacBulkFechasModal()">
-    <div class="modal-card" style="max-width:640px;">
-      <div class="modal-head" style="background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff;">
+    <div class="dialog" style="width:min(660px, 100%);">
+      <div class="dialog-head">
         <div>
-          <h3 style="margin:0; font-size:16px;">&#128197; Asignar / Cambiar Inicio y T&eacute;rmino de Vacaciones</h3>
-          <small id="vacBulkFechasSub" style="color:#fde047; font-weight:700;"></small>
+          <h1>&#128197; Asignar / Cambiar Inicio y T&eacute;rmino de Vacaciones</h1>
+          <small id="vacBulkFechasSub" style="color:#0b5a3c; font-weight:700;"></small>
         </div>
-        <button type="button" class="close-btn" onclick="closeVacBulkFechasModal()" style="color:#fff;">&times;</button>
+        <button type="button" class="close-btn" onclick="closeVacBulkFechasModal()" style="background:none; border:none; font-size:22px; color:#06351f; cursor:pointer; font-weight:900;">&times;</button>
       </div>
-      <div class="modal-body" style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+      <div style="padding:18px 20px; display:flex; flex-direction:column; gap:12px; overflow:auto;">
         <div style="display:grid; grid-template-columns:1.3fr 1fr 1fr 85px; gap:10px;">
           <div>
             <label style="font-size:11px; font-weight:800; color:#334155;">Tipo</label>
@@ -7410,9 +7410,9 @@
           </div>
         </div>
       </div>
-      <div class="modal-foot" style="padding:12px 18px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:8px;">
+      <div class="footer" style="display:flex; justify-content:flex-end; gap:8px;">
         <button type="button" class="secondary" onclick="closeVacBulkFechasModal()">Cancelar</button>
-        <button type="button" id="vacBulkFechasSaveBtn" class="primary" onclick="saveVacBulkFechas()" style="background:linear-gradient(135deg,#0284c7,#0369a1);">&#128190; Guardar Fechas</button>
+        <button type="button" id="vacBulkFechasSaveBtn" class="primary" onclick="saveVacBulkFechas()">&#128190; Guardar Fechas</button>
       </div>
     </div>
   </div>
