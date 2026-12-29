@@ -7544,7 +7544,7 @@
       unidades: { title: 'UNIDADES POR DIVISI\u00d3N', api: API_UNIDADES, menu: 'menuUnidades', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
       parte: { title: 'PARTE DE PERSONAL POR DIVISI\u00d3N Y UNIDAD', api: API_PERSONAL, menu: 'menuParte', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
       cap: { title: 'CUADRO DE ASIGNACI\u00d3N DE PERSONAL (C.A.P)', api: API_PERSONAL, menu: 'menuCap', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
-      vacaciones: { title: 'CONTROL DE VACACIONES ANUALES (30 D\u00cdAS)', api: API_VACACIONES_PROG, menu: 'menuVacaciones', optValue: '', optLabel: 'TODOS LOS MESES' },
+      vacaciones: { title: 'CONTROL DE VACACIONES ANUALES (30 D\u00cdAS)', api: API_VACACIONES_PROG, menu: 'menuVacaciones', optValue: '__SELECCIONAR__', optLabel: '-- SELECCIONAR --' },
       cambio_subunidad: { title: 'CAMBIO DE SUBUNIDAD', api: API_PERSONAL, menu: 'menuCambioSubunidad', optValue: '', optLabel: 'TODAS LAS SUBUNIDADES' }
     };
 
@@ -8819,6 +8819,17 @@
       let apiSnapshot = cfg.api;
       if (status) status.textContent = 'Cargando datos...';
 
+      if (tableSnapshot === 'vacaciones') {
+        const modSelVal = document.getElementById('filterModuloEstado')?.value ?? '__SELECCIONAR__';
+        const qVal = (document.getElementById('q')?.value || '').trim();
+        if (modSelVal === '__SELECCIONAR__' && !qVal) {
+          rows = [];
+          setTableHeaders();
+          render();
+          return;
+        }
+      }
+
       try {
         const catalogsPromise = _staticCatalogsReady
           ? Promise.resolve()
@@ -8834,6 +8845,7 @@
 
         const pageSize = 1000;
         const orderParam = (tableSnapshot === 'referidos') ? '' : (tableSnapshot === 'vacaciones' ? '&order=id.desc' : '&order=id.asc');
+        const vacYearFilter = (tableSnapshot === 'vacaciones' && _vacacionesAnioFiltro) ? `&anio=eq.${encodeURIComponent(_vacacionesAnioFiltro)}` : '';
 
         const fetchRowsPromise = (async () => {
           if (tableSnapshot === 'personal' || tableSnapshot === 'cambio_subunidad' || tableSnapshot === 'oficiales' || tableSnapshot === 'parte' || tableSnapshot === 'cap') {
@@ -8857,7 +8869,7 @@
             let acc = [];
             let from = 0;
             while (true) {
-              const page = await req(apiSnapshot + '?select=*' + orderParam + '&offset=' + from + '&limit=' + pageSize);
+              const page = await req(apiSnapshot + '?select=*' + orderParam + vacYearFilter + '&offset=' + from + '&limit=' + pageSize);
               acc.push(...(page || []));
               if (!page || page.length < pageSize) break;
               from += pageSize;
@@ -8934,7 +8946,7 @@
             }
           } else {
             while (true) {
-              const page = await req(apiSnapshot + '?select=*' + orderParam + '&offset=' + from + '&limit=' + pageSize);
+              const page = await req(apiSnapshot + '?select=*' + orderParam + vacYearFilter + '&offset=' + from + '&limit=' + pageSize);
               if (tableSnapshot !== currentTable) return;
               loadedRows.push(...(page || []));
               if (!page || page.length < pageSize) break;
@@ -9107,12 +9119,14 @@
       if (currentTable === 'vacaciones') {
         const meses = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
         const prevVal = select.value;
-        select.innerHTML = `<option value="">TODOS LOS MESES</option>` +
+        const validPrev = prevVal && (prevVal === '__SELECCIONAR__' || prevVal === '__EN_CURSO_HOY__' || prevVal === '__CON_SALDO__' || prevVal === '__AGOTADO__' || meses.includes(prevVal));
+        select.innerHTML = `<option value="__SELECCIONAR__">SELECCIONAR</option>` +
+          `<option value="">TODOS LOS MESES</option>` +
           meses.map(m => `<option value="${m}">MES: ${m}</option>`).join('') +
           `<option value="__EN_CURSO_HOY__">&#127958;&#65039; DE VACACIONES HOY</option>` +
           `<option value="__CON_SALDO__">&#9989; CON SALDO DISPONIBLE</option>` +
           `<option value="__AGOTADO__">&#9940; SALDO AGOTADO (0 D\u00cdAS)</option>`;
-        select.value = prevVal || '';
+        select.value = validPrev ? prevVal : '__SELECCIONAR__';
         return;
       }
 
@@ -10382,7 +10396,12 @@
     function onParteModoChange(val) {
       if (currentTable === 'vacaciones') {
         _vacacionesAnioFiltro = String(val || new Date().getFullYear());
-        render();
+        const modVal = document.getElementById('filterModuloEstado')?.value;
+        if (modVal !== '__SELECCIONAR__' || (document.getElementById('q')?.value || '').trim()) {
+          loadData();
+        } else {
+          render();
+        }
         return;
       }
       _parteModo = (val === 'CON_DESCUENTOS') ? 'CON_DESCUENTOS' : 'TOTAL';
@@ -11611,7 +11630,12 @@
       }
       if (currentTable === 'vacaciones') {
         if (!filtered || !filtered.length) {
-          tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:28px; color:var(--muted); font-weight:700;">No hay programaciones de vacaciones para el a&ntilde;o y filtro seleccionado.</td></tr>`;
+          const modSelVal = document.getElementById('filterModuloEstado')?.value || '';
+          const qVal = (document.getElementById('q')?.value || '').trim();
+          const emptyMsg = (modSelVal === '__SELECCIONAR__' && !qVal)
+            ? 'Seleccione un mes o <b>TODOS LOS MESES</b>, o escriba en el buscador para mostrar registros.'
+            : 'No hay programaciones de vacaciones para el a&ntilde;o y filtro seleccionado.';
+          tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:32px; color:var(--muted); font-weight:700;">${emptyMsg}</td></tr>`;
           return;
         }
         tbody.innerHTML = filtered.map((r, idx) => {
@@ -12208,12 +12232,14 @@
         if (currentTable === 'vacaciones') {
         const meses = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
         const prevVal = select.value;
-        select.innerHTML = `<option value="">TODOS LOS MESES</option>` +
+        const validPrev = prevVal && (prevVal === '__SELECCIONAR__' || prevVal === '__EN_CURSO_HOY__' || prevVal === '__CON_SALDO__' || prevVal === '__AGOTADO__' || meses.includes(prevVal));
+        select.innerHTML = `<option value="__SELECCIONAR__">SELECCIONAR</option>` +
+          `<option value="">TODOS LOS MESES</option>` +
           meses.map(m => `<option value="${m}">MES: ${m}</option>`).join('') +
           `<option value="__EN_CURSO_HOY__">&#127958;&#65039; DE VACACIONES HOY</option>` +
           `<option value="__CON_SALDO__">&#9989; CON SALDO DISPONIBLE</option>` +
           `<option value="__AGOTADO__">&#9940; SALDO AGOTADO (0 D\u00cdAS)</option>`;
-        select.value = prevVal || '';
+        select.value = validPrev ? prevVal : '__SELECCIONAR__';
         return;
       }
 
@@ -12382,6 +12408,7 @@
         if (isGenMod) {
           if (currentTable === 'vacaciones') {
             if (_vacacionesAnioFiltro && String(r.anio || '') !== String(_vacacionesAnioFiltro)) return false;
+            if (moduloFiltro === '__SELECCIONAR__') return Boolean(q);
             if (!moduloFiltro) return true;
             if (moduloFiltro === '__EN_CURSO_HOY__') {
               return _vacacionesActivasHoySet.has(onlyDigits(r.cip || ''));
@@ -12680,25 +12707,32 @@
             <button type="button" onclick="window.print()" style="padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a;">&#128424; Imprimir</button>
           </div>`;
         } else if (currentTable === 'vacaciones') {
-          let enUsoHoyCount = 0;
-          let totalUsados = 0;
-          let totalRestantes = 0;
-          filtered.forEach(r => {
-            if (_vacacionesActivasHoySet.has(onlyDigits(r.cip || ''))) enUsoHoyCount++;
-            const corr = Number(r.dias_correspondientes ?? 30);
-            const usad = Number(r.dias_usados ?? 0);
-            const rest = (r.dias_restantes !== undefined && r.dias_restantes !== null) ? Number(r.dias_restantes) : Math.max(0, corr - usad);
-            totalUsados += usad;
-            totalRestantes += rest;
-          });
-          status.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;">
-            <span><b>VACACIONES ${_vacacionesAnioFiltro}</b> &middot; ${filtered.length} efectivos programados</span>
-            <span style="color:#cbd5e1;">|</span>
-            <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#ffffff;background:#0284c7;">&#127958;&#65039; EN USO HOY: ${enUsoHoyCount}</span>
-            <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#9a3412;background:#ffedd5;">D&Iacute;AS USADOS: ${totalUsados}</span>
-            <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#065f46;background:#d1fae5;">SALDO DISPONIBLE: ${totalRestantes}</span>
-            <button type="button" onclick="exportVacacionesExcel()" style="margin-left:auto; padding:3px 11px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #047857; background:#ecfdf5; color:#065f46;">&#11015; Exportar Excel</button>
-          </div>`;
+          const modSelVal = document.getElementById('filterModuloEstado')?.value || '';
+          if (modSelVal === '__SELECCIONAR__' && !q) {
+            status.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;">
+              <span><b>VACACIONES ${_vacacionesAnioFiltro}</b> &middot; Seleccione una opci&oacute;n o escriba en el buscador para consultar</span>
+            </div>`;
+          } else {
+            let enUsoHoyCount = 0;
+            let totalUsados = 0;
+            let totalRestantes = 0;
+            filtered.forEach(r => {
+              if (_vacacionesActivasHoySet.has(onlyDigits(r.cip || ''))) enUsoHoyCount++;
+              const corr = Number(r.dias_correspondientes ?? 30);
+              const usad = Number(r.dias_usados ?? 0);
+              const rest = (r.dias_restantes !== undefined && r.dias_restantes !== null) ? Number(r.dias_restantes) : Math.max(0, corr - usad);
+              totalUsados += usad;
+              totalRestantes += rest;
+            });
+            status.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;">
+              <span><b>VACACIONES ${_vacacionesAnioFiltro}</b> &middot; ${filtered.length} efectivos programados</span>
+              <span style="color:#cbd5e1;">|</span>
+              <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#ffffff;background:#0284c7;">&#127958;&#65039; EN USO HOY: ${enUsoHoyCount}</span>
+              <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#9a3412;background:#ffedd5;">D&Iacute;AS USADOS: ${totalUsados}</span>
+              <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#065f46;background:#d1fae5;">SALDO DISPONIBLE: ${totalRestantes}</span>
+              <button type="button" onclick="exportVacacionesExcel()" style="margin-left:auto; padding:3px 11px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #047857; background:#ecfdf5; color:#065f46;">&#11015; Exportar Excel</button>
+            </div>`;
+          }
         } else if (currentTable === 'oficiales') {
           let oficialesCount = 0;
           let mandosCount = 0;
@@ -15254,6 +15288,7 @@ MOTIVO: ${motivoText}`;
           mod.value = tableConfig().optValue;
         }
       }
+      if (currentTable === 'vacaciones') rows = [];
       render();
       document.getElementById('q').focus();
     }
@@ -26468,8 +26503,29 @@ REGLAS CRÍTICAS:
     }
 
     // Inicialización y Listeners
-    document.getElementById('q')?.addEventListener('input', render);
-    document.getElementById('filterModuloEstado')?.addEventListener('change', render);
+    let _vacLazySearchTimer = null;
+    document.getElementById('q')?.addEventListener('input', function() {
+      if (currentTable === 'vacaciones' && (!rows || rows.length === 0) && this.value.trim().length >= 2) {
+        clearTimeout(_vacLazySearchTimer);
+        _vacLazySearchTimer = setTimeout(() => { loadData(); }, 250);
+        return;
+      }
+      render();
+    });
+    document.getElementById('filterModuloEstado')?.addEventListener('change', function() {
+      if (currentTable === 'vacaciones') {
+        if (this.value === '__SELECCIONAR__' && !(document.getElementById('q')?.value || '').trim()) {
+          rows = [];
+          render();
+        } else if (!rows || rows.length === 0) {
+          loadData();
+        } else {
+          render();
+        }
+        return;
+      }
+      render();
+    });
 
     ['filterSituacion', 'filterCondicion', 'filterSexo', 'filterAptitud', 'filterListaRevista'].forEach(id => {
       document.getElementById(id)?.addEventListener('change', render);
@@ -26526,7 +26582,7 @@ REGLAS CRÍTICAS:
             }
           } else {
             while (true) {
-              const page = await req(apiSnapshot + '?select=*' + orderParam + '&offset=' + from + '&limit=' + pageSize);
+              const page = await req(apiSnapshot + '?select=*' + orderParam + vacYearFilter + '&offset=' + from + '&limit=' + pageSize);
               if (tableSnapshot !== currentTable) return;
               loadedRows.push(...(page || []));
               if (!page || page.length < pageSize) break;
