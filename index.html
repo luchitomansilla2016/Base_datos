@@ -10742,6 +10742,29 @@
     // ==========================================
     let _vacSearchTimer = null;
     let _vacSearchMatches = [];
+    let _vacPersonalCache = null;
+
+    async function ensureVacPersonalCache() {
+      if (Array.isArray(_vacPersonalCache) && _vacPersonalCache.length > 0) return _vacPersonalCache;
+      const pageSize = 1000;
+      const [p0, p1, p2] = await Promise.all([
+        req(`${API_PERSONAL}?select=*&offset=0&limit=${pageSize}`),
+        req(`${API_PERSONAL}?select=*&offset=1000&limit=${pageSize}`),
+        req(`${API_PERSONAL}?select=*&offset=2000&limit=${pageSize}`)
+      ]);
+      const combined = [...(p0 || []), ...(p1 || []), ...(p2 || [])];
+      if (p2 && p2.length === pageSize) {
+        let extraFrom = 3000;
+        while (true) {
+          const px = await req(`${API_PERSONAL}?select=*&offset=${extraFrom}&limit=${pageSize}`);
+          combined.push(...(px || []));
+          if (!px || px.length < pageSize) break;
+          extraFrom += pageSize;
+        }
+      }
+      _vacPersonalCache = combined;
+      return _vacPersonalCache;
+    }
 
     function openVacProgramarModal(progId = null) {
       const modal = document.getElementById('vacProgramarModal');
@@ -10776,7 +10799,7 @@
     function searchPersonalForVacaciones(qText) {
       const resBox = document.getElementById('vacProgSearchResults');
       if (!resBox) return;
-      const q = String(qText || '').trim();
+      const q = normalizeText(qText || '').trim();
       if (q.length < 2) {
         resBox.style.display = 'none';
         resBox.innerHTML = '';
@@ -10785,37 +10808,48 @@
       clearTimeout(_vacSearchTimer);
       _vacSearchTimer = setTimeout(async () => {
         try {
-          const safeQ = q.replace(/[%*,()]/g, ' ').trim();
-          const digits = onlyDigits(safeQ);
-          const filter = digits && digits.length >= 4
-            ? `or=(cip.ilike.*${encodeURIComponent(digits)}*,apellidos_nombres.ilike.*${encodeURIComponent(safeQ)}*)`
-            : `or=(apellidos_nombres.ilike.*${encodeURIComponent(safeQ)}*,cip.ilike.*${encodeURIComponent(safeQ)}*)`;
-          const data = await req(`${API_PERSONAL}?select=cip,grado,apellidos_nombres,lista_de_revista&${filter}&limit=15`);
-          _vacSearchMatches = data || [];
+          resBox.innerHTML = '<div style="padding:10px; font-size:12px; color:#64748b;">Buscando en padr&oacute;n policial...</div>';
+          resBox.style.display = 'block';
+          const lista = await ensureVacPersonalCache();
+          const digits = onlyDigits(q);
+          _vacSearchMatches = (lista || []).filter(p => {
+            const cip = String(firstValue(p, ['cip', 'CIP']) || '');
+            const nom = normalizeText(firstValue(p, ['apellidos_y_nombres', 'APELLIDOS Y NOMBRES', 'apellidos_nombres', 'apellidos_nombre']) || '');
+            const uni = normalizeText(firstValue(p, ['lista_de_revista', 'LISTA DE REVISTA', 'lista_revista']) || '');
+            return (digits && onlyDigits(cip).includes(digits)) || cip.toLowerCase().includes(q) || nom.includes(q) || uni.includes(q);
+          }).slice(0, 15);
           if (!_vacSearchMatches.length) {
             resBox.innerHTML = '<div style="padding:10px; font-size:12px; color:#64748b;">No se encontraron efectivos con ese criterio.</div>';
             resBox.style.display = 'block';
             return;
           }
-          resBox.innerHTML = _vacSearchMatches.map((p, i) => `
+          resBox.innerHTML = _vacSearchMatches.map((p, i) => {
+            const cip = String(firstValue(p, ['cip', 'CIP']) || '').trim();
+            const grado = String(firstValue(p, ['grado', 'GRADO']) || '').trim();
+            const nom = String(firstValue(p, ['apellidos_y_nombres', 'APELLIDOS Y NOMBRES', 'apellidos_nombres', 'apellidos_nombre']) || '').trim();
+            const uni = String(firstValue(p, ['lista_de_revista', 'LISTA DE REVISTA', 'lista_revista']) || '').trim();
+            return `
             <div onclick="selectPersonalForVacaciones(${i})" style="padding:8px 10px; cursor:pointer; border-bottom:1px solid #f1f5f9; font-size:12px;" onmouseover="this.style.background='#f0f9ff'" onmouseout="this.style.background='#fff'">
-              <b>${esc(p.grado || '')} ${esc(p.apellidos_nombres || '')}</b> &middot; <span style="color:#0369a1; font-weight:800;">CIP ${esc(p.cip || '')}</span>
-              <div style="font-size:11px; color:#64748b;">${esc(p.lista_de_revista || '')}</div>
-            </div>`).join('');
+              <b>${esc(grado)} ${esc(nom)}</b> &middot; <span style="color:#0369a1; font-weight:800;">CIP ${esc(cip)}</span>
+              <div style="font-size:11px; color:#64748b;">${esc(uni)}</div>
+            </div>`;
+          }).join('');
           resBox.style.display = 'block';
         } catch (err) {
           console.error(err);
+          resBox.innerHTML = '<div style="padding:10px; font-size:12px; color:#dc2626;">Error al buscar en el padr&oacute;n policial.</div>';
+          resBox.style.display = 'block';
         }
-      }, 220);
+      }, 180);
     }
 
     function selectPersonalForVacaciones(idx) {
       const p = _vacSearchMatches[idx];
       if (!p) return;
-      document.getElementById('vacProgCip').value = String(p.cip || '').trim();
-      document.getElementById('vacProgGrado').value = String(p.grado || '').trim();
-      document.getElementById('vacProgNombres').value = String(p.apellidos_nombres || '').trim();
-      document.getElementById('vacProgUnidad').value = String(p.lista_de_revista || '').trim();
+      document.getElementById('vacProgCip').value = String(firstValue(p, ['cip', 'CIP']) || '').trim();
+      document.getElementById('vacProgGrado').value = String(firstValue(p, ['grado', 'GRADO']) || '').trim();
+      document.getElementById('vacProgNombres').value = String(firstValue(p, ['apellidos_y_nombres', 'APELLIDOS Y NOMBRES', 'apellidos_nombres', 'apellidos_nombre']) || '').trim();
+      document.getElementById('vacProgUnidad').value = String(firstValue(p, ['lista_de_revista', 'LISTA DE REVISTA', 'lista_revista']) || '').trim();
       const resBox = document.getElementById('vacProgSearchResults');
       if (resBox) resBox.style.display = 'none';
     }
