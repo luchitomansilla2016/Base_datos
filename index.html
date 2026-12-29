@@ -7446,7 +7446,10 @@
     const API_VACACIONES_MOV = SUPABASE_URL + '/rest/v1/vacaciones_movimientos';
 
     let _vacacionesActivasHoySet = new Set();
-    let _vacacionesAnioFiltro = String(new Date().getFullYear());
+    function getDefaultVacacionesYear() {
+      return Math.max(2027, new Date().getFullYear());
+    }
+    let _vacacionesAnioFiltro = String(getDefaultVacacionesYear());
     async function loadVacacionesActivasHoy() {
       try {
         const today = getTodayPeruYMD();
@@ -9410,9 +9413,9 @@
           parteModoEl.value = 'TOTAL';
           parteModoEl.style.display = 'inline-block';
         } else if (tableName === 'vacaciones') {
-          const curY = new Date().getFullYear();
-          const years = [curY - 1, curY, curY + 1];
-          if (!_vacacionesAnioFiltro) _vacacionesAnioFiltro = String(curY);
+          const baseY = getDefaultVacacionesYear();
+          const years = [baseY - 1, baseY, baseY + 1];
+          if (!_vacacionesAnioFiltro) _vacacionesAnioFiltro = String(baseY);
           parteModoEl.innerHTML = years.map(y => `<option value="${y}">A\u00d1O ${y}</option>`).join('');
           parteModoEl.value = _vacacionesAnioFiltro;
           parteModoEl.style.display = 'inline-block';
@@ -10575,7 +10578,7 @@
 
     function onParteModoChange(val) {
       if (currentTable === 'vacaciones') {
-        _vacacionesAnioFiltro = String(val || new Date().getFullYear());
+        _vacacionesAnioFiltro = String(val || getDefaultVacacionesYear());
         const modVal = document.getElementById('filterModuloEstado')?.value;
         if (modVal !== '__SELECCIONAR__' || (document.getElementById('q')?.value || '').trim()) {
           loadData();
@@ -11402,7 +11405,7 @@
       document.getElementById('vacProgGrado').value = rec ? (rec.grado || '') : '';
       document.getElementById('vacProgNombres').value = rec ? (rec.apellidos_nombres || '') : '';
       document.getElementById('vacProgUnidad').value = rec ? (rec.lista_de_revista || '') : '';
-      document.getElementById('vacProgAnio').value = rec ? String(rec.anio || _vacacionesAnioFiltro) : String(_vacacionesAnioFiltro || new Date().getFullYear());
+      document.getElementById('vacProgAnio').value = rec ? String(rec.anio || _vacacionesAnioFiltro) : String(_vacacionesAnioFiltro || getDefaultVacacionesYear());
       document.getElementById('vacProgMes').value = rec ? String(rec.mes_programado || 'ENERO').toUpperCase() : 'ENERO';
       document.getElementById('vacProgDiasCorr').value = rec ? String(rec.dias_correspondientes ?? 30) : '30';
       document.getElementById('vacProgDoc').value = rec ? (rec.documento_programacion || '') : '';
@@ -12017,7 +12020,7 @@
     function openVacCargaMasivaModal() {
       const modal = document.getElementById('vacCargaMasivaModal');
       if (!modal) return;
-      document.getElementById('vacMassAnio').value = String(_vacacionesAnioFiltro || new Date().getFullYear());
+      document.getElementById('vacMassAnio').value = String(_vacacionesAnioFiltro || getDefaultVacacionesYear());
       document.getElementById('vacMassDocGlobal').value = '';
       document.getElementById('vacMassPasteInput').value = '';
       document.getElementById('vacMassCsvFile').value = '';
@@ -19993,7 +19996,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
         const existingIds = new Set(sections.flatMap(s => s.fields));
         form.innerHTML += retornoCursoModalFields.filter(k => !existingIds.has(k)).map(k => `<input type="hidden" id="${k}" />`).join('');
       } else if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
-        const curVacYear = new Date().getFullYear();
+        const curVacYear = getDefaultVacacionesYear();
         const mesesVac = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
         form.innerHTML += `
           <div class="form-section" style="grid-column:1/-1">&#127958;&#65039; VACACIONES ANUALES (ROL DE VACACIONES)</div>
@@ -25428,7 +25431,7 @@ REGLAS CRÍTICAS:
           };
         }
         const cipParaVac = current ? firstValue(current, ['cip', 'CIP']) : '';
-        const anioParaVac = document.getElementById('formVacAnio')?.value || new Date().getFullYear();
+        const anioParaVac = document.getElementById('formVacAnio')?.value || getDefaultVacacionesYear();
         loadFormVacacionesForCip(cipParaVac, anioParaVac);
       }
 
