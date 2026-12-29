@@ -3659,6 +3659,7 @@
           <button class="secondary" onclick="loadData()">Actualizar</button>
           <input id="csvImportFile" class="file-input-hidden" type="file" accept=".csv" onchange="importCsvUpdated(event)" />
           <button id="newRecordBtn" class="primary role-editor" onclick="handlePrimaryAction()">+ Nuevo registro</button>
+          <button id="vacCargaMasivaBtn" type="button" class="secondary role-editor" onclick="openVacCargaMasivaModal()" style="display:none; border-color:#0284c7; color:#0369a1; background:#f0f9ff; font-weight:800;">&#128229; Carga Masiva</button>
         </div>
 
         <!-- Botón de Búsqueda Avanzada (SOLO VISIBLE EN PERSONAL) -->
@@ -7254,6 +7255,75 @@
       </div>
       <div class="modal-foot" style="padding:10px 18px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end;">
         <button type="button" class="secondary" onclick="closeVacDetalleModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CARGA MASIVA DE VACACIONES -->
+  <div id="vacCargaMasivaModal" class="modal" style="display:none; z-index:1065;" onclick="if(event.target===this) closeVacCargaMasivaModal()">
+    <div class="modal-card" style="max-width:960px;">
+      <div class="modal-head" style="background:linear-gradient(135deg,#0369a1,#0284c7); color:#fff;">
+        <div>
+          <h3 style="margin:0; font-size:16px;">&#128229; Carga Masiva de Vacaciones Anuales</h3>
+          <small style="opacity:0.92;">Suba un archivo CSV o pegue directamente desde Excel (CIP + MES)</small>
+        </div>
+        <button type="button" class="close-btn" onclick="closeVacCargaMasivaModal()" style="color:#fff;">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:18px; display:flex; flex-direction:column; gap:12px; max-height:80vh; overflow:auto;">
+        <div style="display:grid; grid-template-columns:100px 1fr 220px auto; gap:10px; align-items:end; background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:12px;">
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#0369a1;">A&ntilde;o</label>
+            <input type="number" id="vacMassAnio" min="2024" max="2035" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #7dd3fc; font-weight:800; background:#fff; box-sizing:border-box;" />
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#0369a1;">Documento General (opcional si no viene en la lista)</label>
+            <input type="text" id="vacMassDocGlobal" placeholder="Ej. ROL ANUAL DE VACACIONES 2026" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #7dd3fc; font-size:12px; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#0369a1;">Si el CIP ya est&aacute; programado</label>
+            <select id="vacMassDuplicateMode" onchange="if(document.getElementById('vacMassPasteInput').value.trim()) parseVacMassInput()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #7dd3fc; font-size:12px; font-weight:700; background:#fff; box-sizing:border-box;">
+              <option value="UPDATE">Actualizar mes y documento</option>
+              <option value="SKIP">Omitir ya programados</option>
+            </select>
+          </div>
+          <button type="button" class="secondary" onclick="downloadVacMassTemplate()" style="height:34px; border-color:#047857; color:#065f46; background:#ecfdf5; font-weight:800; white-space:nowrap;">&#128196; Descargar Plantilla</button>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <label style="font-size:11.5px; font-weight:800; color:#0f172a;">Pegue aqu&iacute; desde Excel (columnas: <code>CIP</code>, <code>MES</code>, opcional: <code>DOCUMENTO</code>, <code>OBSERVACION</code>) o suba un CSV:</label>
+            <div style="display:flex; gap:8px;">
+              <input type="file" id="vacMassCsvFile" accept=".csv,.txt" style="display:none;" onchange="handleVacMassCsvFile(event)" />
+              <button type="button" class="secondary" onclick="document.getElementById('vacMassCsvFile').click()" style="padding:4px 10px; min-height:28px; font-size:11.5px; font-weight:800;">&#128194; Subir CSV</button>
+              <button type="button" class="primary" onclick="parseVacMassInput()" style="padding:4px 12px; min-height:28px; font-size:11.5px; font-weight:800; background:#0284c7;">&#128269; Validar Lista</button>
+            </div>
+          </div>
+          <textarea id="vacMassPasteInput" rows="5" placeholder="Ejemplo (copiado de Excel o CSV):&#10;31390176&#9;ENERO&#9;ROL 2026&#10;31667480&#9;FEBRERO&#9;ROL 2026&#10;31884422&#9;MARZO" style="width:100%; padding:8px 10px; border-radius:8px; border:1.5px solid #cbd5e1; font-family:monospace; font-size:12px; box-sizing:border-box; resize:vertical;"></textarea>
+        </div>
+
+        <div id="vacMassSummaryBar" style="display:none; flex-wrap:wrap; gap:8px; align-items:center;"></div>
+
+        <div id="vacMassPreviewWrap" style="display:none; border:1px solid #e2e8f0; border-radius:8px; overflow:auto; max-height:280px;">
+          <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+            <thead style="position:sticky; top:0; background:#f1f5f9; z-index:2;">
+              <tr>
+                <th style="padding:6px 8px; text-align:center;">N&deg;</th>
+                <th style="padding:6px 8px; text-align:left;">CIP</th>
+                <th style="padding:6px 8px; text-align:left;">GRADO</th>
+                <th style="padding:6px 8px; text-align:left;">APELLIDOS Y NOMBRES</th>
+                <th style="padding:6px 8px; text-align:left;">UNIDAD</th>
+                <th style="padding:6px 8px; text-align:center;">MES</th>
+                <th style="padding:6px 8px; text-align:left;">DOCUMENTO</th>
+                <th style="padding:6px 8px; text-align:center;">VALIDACI&Oacute;N</th>
+              </tr>
+            </thead>
+            <tbody id="vacMassPreviewBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot" style="padding:12px 18px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="secondary" onclick="closeVacCargaMasivaModal()">Cancelar</button>
+        <button type="button" id="vacMassSaveBtn" class="primary" onclick="saveVacCargaMasiva()" disabled style="background:linear-gradient(135deg,#047857,#065f46); opacity:0.6;">&#128190; Guardar Carga Masiva</button>
       </div>
     </div>
   </div>
@@ -11238,6 +11308,255 @@
       a.download = `vacaciones_${anio}_regpol_huanuco.xls`;
       a.click();
       toast(`Vacaciones ${anio} exportadas a Excel (${filteredRows.length} registros)`, 'success');
+    }
+
+    let _vacMassParsedItems = [];
+
+    function openVacCargaMasivaModal() {
+      const modal = document.getElementById('vacCargaMasivaModal');
+      if (!modal) return;
+      document.getElementById('vacMassAnio').value = String(_vacacionesAnioFiltro || new Date().getFullYear());
+      document.getElementById('vacMassDocGlobal').value = '';
+      document.getElementById('vacMassPasteInput').value = '';
+      document.getElementById('vacMassCsvFile').value = '';
+      document.getElementById('vacMassSummaryBar').style.display = 'none';
+      document.getElementById('vacMassPreviewWrap').style.display = 'none';
+      document.getElementById('vacMassPreviewBody').innerHTML = '';
+      const saveBtn = document.getElementById('vacMassSaveBtn');
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.style.opacity = '0.6'; }
+      _vacMassParsedItems = [];
+      modal.style.display = 'flex';
+    }
+
+    function closeVacCargaMasivaModal() {
+      const modal = document.getElementById('vacCargaMasivaModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function downloadVacMassTemplate() {
+      const csv = '\ufeffCIP,MES,DOCUMENTO,OBSERVACION\r\n31390176,ENERO,ROL ANUAL DE VACACIONES 2026,\r\n31667480,FEBRERO,ROL ANUAL DE VACACIONES 2026,\r\n';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `plantilla_vacaciones_${document.getElementById('vacMassAnio')?.value || new Date().getFullYear()}.csv`;
+      a.click();
+      toast('Plantilla CSV descargada', 'success');
+    }
+
+    function handleVacMassCsvFile(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('vacMassPasteInput').value = String(reader.result || '');
+        parseVacMassInput();
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function normalizeVacMassMes(raw) {
+      const t = normalizeText(raw || '').toUpperCase().trim();
+      if (!t) return '';
+      const map = {
+        '1': 'ENERO', '01': 'ENERO', 'ENE': 'ENERO', 'ENERO': 'ENERO',
+        '2': 'FEBRERO', '02': 'FEBRERO', 'FEB': 'FEBRERO', 'FEBRERO': 'FEBRERO',
+        '3': 'MARZO', '03': 'MARZO', 'MAR': 'MARZO', 'MARZO': 'MARZO',
+        '4': 'ABRIL', '04': 'ABRIL', 'ABR': 'ABRIL', 'ABRIL': 'ABRIL',
+        '5': 'MAYO', '05': 'MAYO', 'MAY': 'MAYO', 'MAYO': 'MAYO',
+        '6': 'JUNIO', '06': 'JUNIO', 'JUN': 'JUNIO', 'JUNIO': 'JUNIO',
+        '7': 'JULIO', '07': 'JULIO', 'JUL': 'JULIO', 'JULIO': 'JULIO',
+        '8': 'AGOSTO', '08': 'AGOSTO', 'AGO': 'AGOSTO', 'AGOSTO': 'AGOSTO',
+        '9': 'SETIEMBRE', '09': 'SETIEMBRE', 'SET': 'SETIEMBRE', 'SEP': 'SETIEMBRE', 'SETIEMBRE': 'SETIEMBRE', 'SEPTIEMBRE': 'SETIEMBRE',
+        '10': 'OCTUBRE', 'OCT': 'OCTUBRE', 'OCTUBRE': 'OCTUBRE',
+        '11': 'NOVIEMBRE', 'NOV': 'NOVIEMBRE', 'NOVIEMBRE': 'NOVIEMBRE',
+        '12': 'DICIEMBRE', 'DIC': 'DICIEMBRE', 'DICIEMBRE': 'DICIEMBRE'
+      };
+      return map[t] || '';
+    }
+
+    async function parseVacMassInput() {
+      const rawText = String(document.getElementById('vacMassPasteInput')?.value || '').trim();
+      if (!rawText) {
+        toast('Pegue datos desde Excel o suba un archivo CSV primero', 'warning');
+        return;
+      }
+      const anio = parseInt(document.getElementById('vacMassAnio')?.value, 10) || new Date().getFullYear();
+      const globalDoc = (document.getElementById('vacMassDocGlobal')?.value || '').trim().toUpperCase();
+      const dupMode = document.getElementById('vacMassDuplicateMode')?.value || 'UPDATE';
+
+      const tbody = document.getElementById('vacMassPreviewBody');
+      const wrap = document.getElementById('vacMassPreviewWrap');
+      const sumBar = document.getElementById('vacMassSummaryBar');
+      wrap.style.display = 'block';
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:16px; color:#64748b;">Validando CIPs contra el padr&oacute;n policial...</td></tr>';
+
+      try {
+        const [listaPersonal, existingYearRows] = await Promise.all([
+          ensureVacPersonalCache(),
+          req(`${API_VACACIONES_PROG}?anio=eq.${anio}&select=id,cip,mes_programado`)
+        ]);
+
+        const personalByCip = new Map();
+        (listaPersonal || []).forEach(p => {
+          const c = onlyDigits(firstValue(p, ['cip', 'CIP']) || '');
+          if (c && !personalByCip.has(c)) personalByCip.set(c, p);
+        });
+
+        const existingByCip = new Map();
+        (existingYearRows || []).forEach(r => {
+          const c = onlyDigits(r.cip || '');
+          if (c) existingByCip.set(c, r);
+        });
+
+        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const seenCips = new Set();
+        _vacMassParsedItems = [];
+
+        lines.forEach((line, idx) => {
+          const sep = line.includes('\t') ? '\t' : (line.includes(';') ? ';' : ',');
+          const parts = line.split(sep).map(s => s.replace(/^"|"$/g, '').trim());
+          if (idx === 0 && normalizeText(parts[0] || '').toUpperCase() === 'CIP') return;
+
+          const rawCip = parts[0] || '';
+          const cipDigits = onlyDigits(rawCip);
+          const mes = normalizeVacMassMes(parts[1] || '');
+          const doc = (parts[2] || globalDoc || '').trim().toUpperCase();
+          const obs = (parts[3] || '').trim();
+
+          const person = cipDigits ? personalByCip.get(cipDigits) : null;
+          const existing = cipDigits ? existingByCip.get(cipDigits) : null;
+
+          let status = 'OK_NEW';
+          let statusLabel = 'NUEVO';
+          if (!cipDigits || !person) {
+            status = 'ERROR';
+            statusLabel = !cipDigits ? 'CIP INVÁLIDO' : 'CIP NO ENCONTRADO';
+          } else if (!mes) {
+            status = 'ERROR';
+            statusLabel = 'MES INVÁLIDO';
+          } else if (seenCips.has(cipDigits)) {
+            status = 'ERROR';
+            statusLabel = 'DUPLICADO EN LISTA';
+          } else if (existing) {
+            if (dupMode === 'SKIP') {
+              status = 'SKIP';
+              statusLabel = `OMITIR (YA EN ${existing.mes_programado || ''})`;
+            } else {
+              status = 'OK_UPDATE';
+              statusLabel = `ACTUALIZAR (ERA ${existing.mes_programado || ''})`;
+            }
+          }
+          if (cipDigits) seenCips.add(cipDigits);
+
+          _vacMassParsedItems.push({
+            cip: cipDigits || rawCip,
+            grado: person ? String(firstValue(person, ['grado', 'GRADO']) || '').trim().toUpperCase() : '—',
+            nombres: person ? String(firstValue(person, ['apellidos_y_nombres', 'APELLIDOS Y NOMBRES', 'apellidos_nombres', 'apellidos_nombre']) || '').trim().toUpperCase() : 'NO ENCONTRADO',
+            unidad: person ? String(firstValue(person, ['lista_de_revista', 'LISTA DE REVISTA', 'lista_revista']) || '').trim().toUpperCase() : '—',
+            mes: mes || (parts[1] || '—'),
+            doc,
+            obs,
+            existingId: existing ? existing.id : null,
+            status,
+            statusLabel
+          });
+        });
+
+        const nuevos = _vacMassParsedItems.filter(x => x.status === 'OK_NEW').length;
+        const updates = _vacMassParsedItems.filter(x => x.status === 'OK_UPDATE').length;
+        const skips = _vacMassParsedItems.filter(x => x.status === 'SKIP').length;
+        const errors = _vacMassParsedItems.filter(x => x.status === 'ERROR').length;
+
+        sumBar.innerHTML = `
+          <span style="padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:800; background:#f1f5f9; color:#334155;">Total: ${_vacMassParsedItems.length}</span>
+          <span style="padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:800; background:#d1fae5; color:#065f46;">Nuevos: ${nuevos}</span>
+          <span style="padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:800; background:#e0f2fe; color:#0369a1;">Actualizar: ${updates}</span>
+          ${skips > 0 ? `<span style="padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:800; background:#fef3c7; color:#92400e;">Omitidos: ${skips}</span>` : ''}
+          ${errors > 0 ? `<span style="padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:800; background:#fee2e2; color:#991b1b;">Errores: ${errors}</span>` : ''}`;
+        sumBar.style.display = 'flex';
+
+        tbody.innerHTML = _vacMassParsedItems.map((it, idx) => {
+          const badgeBg = it.status === 'OK_NEW' ? '#d1fae5' : (it.status === 'OK_UPDATE' ? '#e0f2fe' : (it.status === 'SKIP' ? '#fef3c7' : '#fee2e2'));
+          const badgeCol = it.status === 'OK_NEW' ? '#065f46' : (it.status === 'OK_UPDATE' ? '#0369a1' : (it.status === 'SKIP' ? '#92400e' : '#991b1b'));
+          return `
+            <tr style="border-top:1px solid #e2e8f0; ${it.status === 'ERROR' ? 'background:#fef2f2;' : ''}">
+              <td style="padding:6px 8px; text-align:center;">${idx + 1}</td>
+              <td style="padding:6px 8px; font-weight:800;">${esc(it.cip)}</td>
+              <td style="padding:6px 8px;">${esc(it.grado)}</td>
+              <td style="padding:6px 8px; font-weight:700;">${esc(it.nombres)}</td>
+              <td style="padding:6px 8px; font-size:11px; color:#475569;">${esc(it.unidad)}</td>
+              <td style="padding:6px 8px; text-align:center; font-weight:800; color:#0369a1;">${esc(it.mes)}</td>
+              <td style="padding:6px 8px; font-size:11px;">${esc(it.doc || '—')}</td>
+              <td style="padding:6px 8px; text-align:center;"><span style="background:${badgeBg}; color:${badgeCol}; padding:2px 8px; border-radius:999px; font-weight:800; font-size:10.5px; white-space:nowrap;">${esc(it.statusLabel)}</span></td>
+            </tr>`;
+        }).join('');
+
+        const canSave = (nuevos + updates) > 0;
+        const saveBtn = document.getElementById('vacMassSaveBtn');
+        if (saveBtn) {
+          saveBtn.disabled = !canSave;
+          saveBtn.style.opacity = canSave ? '1' : '0.6';
+        }
+      } catch (err) {
+        console.error(err);
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:16px; color:#dc2626;">Error al validar: ${esc(err?.message || err)}</td></tr>`;
+      }
+    }
+
+    async function saveVacCargaMasiva() {
+      const toInsert = _vacMassParsedItems.filter(x => x.status === 'OK_NEW');
+      const toUpdate = _vacMassParsedItems.filter(x => x.status === 'OK_UPDATE');
+      if (!toInsert.length && !toUpdate.length) return;
+
+      const anio = parseInt(document.getElementById('vacMassAnio')?.value, 10) || new Date().getFullYear();
+      const saveBtn = document.getElementById('vacMassSaveBtn');
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Guardando...'; }
+
+      try {
+        const nowIso = new Date().toISOString();
+        for (let i = 0; i < toInsert.length; i += 100) {
+          const chunk = toInsert.slice(i, i + 100).map(it => ({
+            cip: it.cip,
+            grado: it.grado !== '—' ? it.grado : null,
+            apellidos_nombres: it.nombres,
+            lista_de_revista: it.unidad !== '—' ? it.unidad : null,
+            anio,
+            mes_programado: it.mes,
+            dias_correspondientes: 30,
+            dias_usados: 0,
+            estado: 'PROGRAMADO',
+            documento_programacion: it.doc || null,
+            observacion: it.obs || null,
+            actualizado_en: nowIso
+          }));
+          await req(API_VACACIONES_PROG, { method: 'POST', body: JSON.stringify(chunk) });
+        }
+
+        for (const it of toUpdate) {
+          await req(`${API_VACACIONES_PROG}?id=eq.${encodeURIComponent(it.existingId)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              mes_programado: it.mes,
+              documento_programacion: it.doc || null,
+              observacion: it.obs || null,
+              actualizado_en: nowIso
+            })
+          });
+        }
+
+        toast(`Carga masiva completada: ${toInsert.length} nuevos, ${toUpdate.length} actualizados`, 'success');
+        closeVacCargaMasivaModal();
+        _vacacionesAnioFiltro = String(anio);
+        const modoSel = document.getElementById('parteModoSelect');
+        if (modoSel && currentTable === 'vacaciones') modoSel.value = _vacacionesAnioFiltro;
+        const modFilter = document.getElementById('filterModuloEstado');
+        if (modFilter && modFilter.value === '__SELECCIONAR__') modFilter.value = '';
+        await loadData();
+      } catch (err) {
+        toast('Error en carga masiva: ' + (err?.message || err), 'error');
+      } finally {
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.innerHTML = '&#128190; Guardar Carga Masiva'; }
+      }
     }
 
     function selectFormVacMes(mes) {
@@ -15327,6 +15646,10 @@ MOTIVO: ${motivoText}`;
 
     function updatePrimaryActionButton() {
       const btn = document.getElementById('newRecordBtn');
+      const massBtn = document.getElementById('vacCargaMasivaBtn');
+      if (massBtn) {
+        massBtn.style.display = (currentTable === 'vacaciones' && canEdit()) ? 'inline-flex' : 'none';
+      }
       if (!btn) return;
       if (currentTable === 'parte' || currentTable === 'cap') {
         btn.style.display = 'none';
