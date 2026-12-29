@@ -9420,7 +9420,8 @@
           : '';
         headRow.innerHTML = `<th style="width:46px;text-align:center;">N&deg;</th><th>UNIDAD / SUBUNIDAD (LISTA DE REVISTA)</th><th style="width:105px;text-align:center;">OFICIALES</th><th style="width:115px;text-align:center;">SUBOFICIALES</th><th style="width:105px;text-align:center;">PERSONAL CAS</th><th style="width:100px;text-align:center;">TOTAL</th>${extraCols}`;
       } else if (currentTable === 'vacaciones') {
-        headRow.innerHTML = `<th style="width:44px;text-align:center;">N&deg;</th><th style="width:86px;">CIP</th><th style="width:95px;">GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD (LISTA DE REVISTA)</th><th style="width:66px;text-align:center;">A&Ntilde;O</th><th style="width:120px;text-align:center;">MES PROG.</th><th style="width:76px;text-align:center;">CORRESP.</th><th style="width:76px;text-align:center;">USADOS</th><th style="width:86px;text-align:center;">RESTANTES</th><th style="width:125px;text-align:center;">ESTADO</th><th style="width:190px;text-align:center;">ACCI&Oacute;N</th>`;
+        const chkTh = canEdit() ? `<th style="width:36px;text-align:center;"><input type="checkbox" id="vacSelectAllChk" onchange="toggleVacSelectAll(this.checked)" title="Seleccionar todos en pantalla" style="width:15px;height:15px;cursor:pointer;" /></th>` : '';
+        headRow.innerHTML = `${chkTh}<th style="width:44px;text-align:center;">N&deg;</th><th style="width:86px;">CIP</th><th style="width:95px;">GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD (LISTA DE REVISTA)</th><th style="width:66px;text-align:center;">A&Ntilde;O</th><th style="width:120px;text-align:center;">MES PROG.</th><th style="width:76px;text-align:center;">CORRESP.</th><th style="width:76px;text-align:center;">USADOS</th><th style="width:86px;text-align:center;">RESTANTES</th><th style="width:125px;text-align:center;">ESTADO</th><th style="width:190px;text-align:center;">ACCI&Oacute;N</th>`;
       } else if (currentTable === 'incorporados_destacados') {
         headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD ACTUAL</th><th>LISTA REVISTA ANT.</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>FECHA INCORP</th><th>MOTIVO</th><th>DOC. REFERENCIA</th><th>DESTINO</th><th>N° INCLUSIÓN</th><th>F. INCLUSIÓN</th><th>DOC. PONE DISP.</th><th>F. DOC</th><th>F. RETORNO</th><th>DOC. RETORNO</th><th>N° EXCLUSIÓN</th><th>F. EXCLUSIÓN</th><th>OBSERVACIÓN</th>`;
       } else {
@@ -10842,6 +10843,67 @@
     let _vacSearchTimer = null;
     let _vacSearchMatches = [];
     let _vacPersonalCache = null;
+    let _vacSelectedIds = new Set();
+
+    function toggleVacSelectAll(checked) {
+      _vacSelectedIds.clear();
+      document.querySelectorAll('.vac-row-chk').forEach(chk => {
+        chk.checked = Boolean(checked);
+        if (checked && chk.value) _vacSelectedIds.add(String(chk.value));
+      });
+      updateVacBulkDeleteBar();
+    }
+
+    function toggleVacRowCheck(id, checked) {
+      const key = String(id);
+      if (checked) _vacSelectedIds.add(key);
+      else _vacSelectedIds.delete(key);
+      const allChks = document.querySelectorAll('.vac-row-chk');
+      const selAll = document.getElementById('vacSelectAllChk');
+      if (selAll && allChks.length > 0) {
+        selAll.checked = (_vacSelectedIds.size === allChks.length);
+      }
+      updateVacBulkDeleteBar();
+    }
+
+    function updateVacBulkDeleteBar() {
+      const btnSel = document.getElementById('vacBulkDeleteSelBtn');
+      if (!btnSel) return;
+      const count = _vacSelectedIds.size;
+      if (count > 0) {
+        btnSel.style.display = 'inline-block';
+        btnSel.innerHTML = `&#128465; Eliminar seleccionados (${count})`;
+      } else {
+        btnSel.style.display = 'none';
+      }
+    }
+
+    async function deleteVacBulk(mode) {
+      if (!canEdit()) return;
+      const ids = (mode === 'all')
+        ? (lastFilteredRows || []).map(r => String(r.id)).filter(Boolean)
+        : Array.from(_vacSelectedIds);
+      if (!ids.length) {
+        toast('No hay registros seleccionados para eliminar', 'warning');
+        return;
+      }
+      const msg = (mode === 'all')
+        ? `¿Eliminar TODAS las ${ids.length} programaciones mostradas en pantalla (y su historial de días)? Esta acción no se puede deshacer.`
+        : `¿Eliminar las ${ids.length} programaciones seleccionadas (y su historial de días)? Esta acción no se puede deshacer.`;
+      if (!confirm(msg)) return;
+
+      try {
+        for (let i = 0; i < ids.length; i += 80) {
+          const chunk = ids.slice(i, i + 80);
+          await req(`${API_VACACIONES_PROG}?id=in.(${chunk.join(',')})`, { method: 'DELETE' });
+        }
+        _vacSelectedIds.clear();
+        toast(`Se eliminaron ${ids.length} programaciones de vacaciones`, 'success');
+        await loadData();
+      } catch (err) {
+        toast('Error al eliminar programación masiva: ' + (err?.message || err), 'error');
+      }
+    }
 
     async function ensureVacPersonalCache() {
       if (Array.isArray(_vacPersonalCache) && _vacPersonalCache.length > 0) return _vacPersonalCache;
@@ -11948,13 +12010,17 @@
         return;
       }
       if (currentTable === 'vacaciones') {
+        _vacSelectedIds.clear();
+        const selectAllEl = document.getElementById('vacSelectAllChk');
+        if (selectAllEl) selectAllEl.checked = false;
+        const vacColCount = canEdit() ? 13 : 12;
         if (!filtered || !filtered.length) {
           const modSelVal = document.getElementById('filterModuloEstado')?.value || '';
           const qVal = (document.getElementById('q')?.value || '').trim();
           const emptyMsg = (modSelVal === '__SELECCIONAR__' && !qVal)
             ? 'Seleccione un mes o <b>TODOS LOS MESES</b>, o escriba en el buscador para mostrar registros.'
             : 'No hay programaciones de vacaciones para el a&ntilde;o y filtro seleccionado.';
-          tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:32px; color:var(--muted); font-weight:700;">${emptyMsg}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="${vacColCount}" style="text-align:center; padding:32px; color:var(--muted); font-weight:700;">${emptyMsg}</td></tr>`;
           return;
         }
         tbody.innerHTML = filtered.map((r, idx) => {
@@ -11969,8 +12035,10 @@
           const estadoTxt = enCursoHoy ? 'EN USO HOY' : String(r.estado || (restantes <= 0 ? 'USO TOTAL' : (usados > 0 ? 'EN USO PARCIAL' : 'PROGRAMADO')));
           const estadoBg = enCursoHoy ? '#0284c7' : (restantes <= 0 ? '#475569' : (usados > 0 ? '#fef3c7' : '#e0f2fe'));
           const estadoCol = enCursoHoy ? '#ffffff' : (restantes <= 0 ? '#ffffff' : (usados > 0 ? '#92400e' : '#0369a1'));
+          const chkTd = canEdit() ? `<td style="text-align:center;" onclick="event.stopPropagation()"><input type="checkbox" class="vac-row-chk" value="${Number(r.id)}" onchange="toggleVacRowCheck(${Number(r.id)}, this.checked)" style="width:15px;height:15px;cursor:pointer;" /></td>` : '';
           return `
             <tr class="data-row" onclick="openVacDetalleModal(${Number(r.id)})" style="cursor:pointer; ${enCursoHoy ? 'background:#f0f9ff;' : ''}">
+              ${chkTd}
               <td style="text-align:center; font-weight:700; color:#64748b;">${idx + 1}</td>
               <td style="font-weight:800; color:#0f172a;">${esc(cip)}</td>
               <td><span class="badge" style="background:#f1f5f9; color:#334155;">${esc(r.grado || '')}</span></td>
@@ -13049,7 +13117,12 @@
               <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#ffffff;background:#0284c7;">&#127958;&#65039; EN USO HOY: ${enUsoHoyCount}</span>
               <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#9a3412;background:#ffedd5;">D&Iacute;AS USADOS: ${totalUsados}</span>
               <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#065f46;background:#d1fae5;">SALDO DISPONIBLE: ${totalRestantes}</span>
-              <button type="button" onclick="exportVacacionesExcel()" style="margin-left:auto; padding:3px 11px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #047857; background:#ecfdf5; color:#065f46;">&#11015; Exportar Excel</button>
+              <div style="margin-left:auto; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                ${(canEdit() && filtered.length > 0) ? `
+                <button type="button" id="vacBulkDeleteSelBtn" onclick="deleteVacBulk('selected')" style="display:none; padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #dc2626; background:#fef2f2; color:#dc2626;">&#128465; Eliminar seleccionados (0)</button>
+                <button type="button" id="vacBulkDeleteAllBtn" onclick="deleteVacBulk('all')" style="padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #991b1b; background:#fee2e2; color:#991b1b;">&#128465; Eliminar todo (${filtered.length})</button>` : ''}
+                <button type="button" onclick="exportVacacionesExcel()" style="padding:3px 11px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #047857; background:#ecfdf5; color:#065f46;">&#11015; Exportar Excel</button>
+              </div>
             </div>`;
           }
         } else if (currentTable === 'oficiales') {
