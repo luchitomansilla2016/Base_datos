@@ -11607,12 +11607,55 @@
       const corr = Number(rec.dias_correspondientes ?? 30);
       const usados = Number(rec.dias_usados ?? 0);
       const rest = (rec.dias_restantes !== undefined && rec.dias_restantes !== null) ? Number(rec.dias_restantes) : Math.max(0, corr - usados);
+      const isAdelantoOCuenta = (tipo === 'ADELANTO DE VACACIONES' || tipo === 'A CUENTA DE VACACIONES');
+
+      let movProgramadoParaDescontar = null;
+      let diasADescontarDeProg = 0;
+
       if (dias > rest) {
-        toast(`No puede registrar ${dias} días porque el saldo disponible es de ${rest} días`, 'warning');
-        return;
+        if (isAdelantoOCuenta && dias <= corr) {
+          const faltante = dias - rest;
+          const movsActuales = await req(`${API_VACACIONES_MOV}?programacion_id=eq.${encodeURIComponent(progId)}&order=fecha_inicio.desc,id.desc`);
+          const candidato = (movsActuales || []).find(m =>
+            (m.tipo === 'VACACIONES PROGRAMADAS' || m.tipo === 'REPROGRAMACION') &&
+            m.fecha_inicio > inicio &&
+            Number(m.dias_usados || 0) >= faltante
+          );
+          if (candidato) {
+            movProgramadoParaDescontar = candidato;
+            diasADescontarDeProg = faltante;
+          }
+        }
+        if (!movProgramadoParaDescontar) {
+          toast(`No puede registrar ${dias} días porque el saldo disponible es de ${rest} días`, 'warning');
+          return;
+        }
       }
 
       try {
+        if (movProgramadoParaDescontar && diasADescontarDeProg > 0) {
+          const nuevoDiasProg = Number(movProgramadoParaDescontar.dias_usados) - diasADescontarDeProg;
+          if (nuevoDiasProg <= 0) {
+            await req(`${API_VACACIONES_MOV}?id=eq.${encodeURIComponent(movProgramadoParaDescontar.id)}`, { method: 'DELETE' });
+          } else {
+            const dIniProg = new Date(movProgramadoParaDescontar.fecha_inicio + 'T08:00:00');
+            dIniProg.setDate(dIniProg.getDate() + nuevoDiasProg);
+            const nuevaFechaFinProg = dIniProg.toISOString().slice(0, 10);
+            const notaDesc = `DESCONTADO ${diasADescontarDeProg} DÍA(S) POR ${tipo} (${formatDateDisplay(inicio)} AL ${formatDateDisplay(fin)})`;
+            const nuevaObsProg = movProgramadoParaDescontar.observacion
+              ? `${movProgramadoParaDescontar.observacion} | ${notaDesc}`
+              : notaDesc;
+            await req(`${API_VACACIONES_MOV}?id=eq.${encodeURIComponent(movProgramadoParaDescontar.id)}`, {
+              method: 'PATCH',
+              body: JSON.stringify({
+                fecha_fin: nuevaFechaFinProg,
+                dias_usados: nuevoDiasProg,
+                observacion: nuevaObsProg
+              })
+            });
+          }
+        }
+
         await req(API_VACACIONES_MOV, {
           method: 'POST',
           body: JSON.stringify({
@@ -11631,7 +11674,11 @@
         await syncVacProgramacionBalance(progId);
         await loadVacMovimientosTable(progId);
         await loadData();
-        toast(`Se registraron ${dias} días de vacaciones`, 'success');
+        if (movProgramadoParaDescontar) {
+          toast(`Se registraron ${dias} días (${tipo}) y se descontaron automáticamente de sus vacaciones programadas`, 'success');
+        } else {
+          toast(`Se registraron ${dias} días de vacaciones`, 'success');
+        }
       } catch (err) {
         toast('Error al registrar días: ' + (err?.message || err), 'error');
       }
