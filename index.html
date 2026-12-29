@@ -7114,7 +7114,7 @@
         <div style="display:grid; grid-template-columns:120px 1fr 140px; gap:10px;">
           <div>
             <label style="font-size:11px; font-weight:800; color:#334155;">A&ntilde;o <span style="color:#dc2626;">*</span></label>
-            <input type="number" id="vacProgAnio" min="2024" max="2035" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:800; box-sizing:border-box;" />
+            <input type="number" id="vacProgAnio" min="2024" max="2035" onchange="onVacProgAnioOrCipChange()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:800; box-sizing:border-box;" />
           </div>
           <div>
             <label style="font-size:11px; font-weight:800; color:#334155;">Mes Programado <span style="color:#dc2626;">*</span></label>
@@ -7137,6 +7137,16 @@
             <label style="font-size:11px; font-weight:800; color:#334155;">D&iacute;as Anuales</label>
             <input type="number" id="vacProgDiasCorr" value="30" min="1" max="60" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:800; text-align:center; background:#f0f9ff; color:#0369a1; box-sizing:border-box;" />
           </div>
+        </div>
+        <div id="vacProgExistingBanner" style="display:none; background:#f0fdf4; border:1.5px solid #86efac; border-radius:8px; padding:10px 12px; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <div style="font-size:12px; color:#166534;">
+            <div style="font-weight:900;">&#9989; YA PROGRAMADO PARA ESTE A&Ntilde;O (<span id="vacProgBannerMes"></span>)</div>
+            <div style="font-size:11.5px; margin-top:2px;">
+              D&iacute;as usados: <strong id="vacProgUsadosVal" style="color:#c2410c;">0</strong> &middot;
+              D&iacute;as pendientes: <strong id="vacProgPendientesVal" style="color:#065f46;">30</strong>
+            </div>
+          </div>
+          <button type="button" class="secondary" onclick="openVacDetalleFromProgramar()" style="padding:4px 10px; min-height:28px; font-size:11.5px; font-weight:800; border-color:#0284c7; color:#0369a1; background:#e0f2fe;">&#128197; Ver / Usar d&iacute;as</button>
         </div>
         <div>
           <label style="font-size:11px; font-weight:800; color:#334155;">Documento de Programaci&oacute;n (Rol Anual / Resoluci&oacute;n)</label>
@@ -10788,7 +10798,69 @@
       document.getElementById('vacProgObs').value = rec ? (rec.observacion || '') : '';
       const delBtn = document.getElementById('vacProgDeleteBtn');
       if (delBtn) delBtn.style.display = (rec && canEdit()) ? 'inline-block' : 'none';
+      updateVacProgExistingBanner(rec);
       modal.style.display = 'flex';
+    }
+
+    function updateVacProgExistingBanner(rec) {
+      const banner = document.getElementById('vacProgExistingBanner');
+      if (!banner) return;
+      if (!rec) {
+        banner.style.display = 'none';
+        return;
+      }
+      const corr = Number(rec.dias_correspondientes ?? 30);
+      const usados = Number(rec.dias_usados ?? 0);
+      const pend = (rec.dias_restantes !== undefined && rec.dias_restantes !== null) ? Number(rec.dias_restantes) : Math.max(0, corr - usados);
+      document.getElementById('vacProgBannerMes').textContent = String(rec.mes_programado || '').toUpperCase();
+      document.getElementById('vacProgUsadosVal').textContent = String(usados);
+      document.getElementById('vacProgPendientesVal').textContent = String(pend);
+      banner.style.display = 'flex';
+    }
+
+    function openVacDetalleFromProgramar() {
+      const id = document.getElementById('vacProgId')?.value?.trim();
+      if (!id) return;
+      closeVacProgramarModal();
+      openVacDetalleModal(id);
+    }
+
+    async function loadExistingVacProgramacion(cipRaw, anioRaw) {
+      const cip = String(cipRaw || '').trim();
+      const anio = parseInt(anioRaw, 10);
+      if (!cip || !anio) return;
+      try {
+        let rec = (rows || []).find(r => onlyDigits(r.cip) === onlyDigits(cip) && Number(r.anio) === anio);
+        if (!rec) {
+          const data = await req(`${API_VACACIONES_PROG}?cip=eq.${encodeURIComponent(cip)}&anio=eq.${anio}&limit=1`);
+          rec = (data && data[0]) ? data[0] : null;
+        }
+        const delBtn = document.getElementById('vacProgDeleteBtn');
+        if (rec) {
+          document.getElementById('vacProgId').value = String(rec.id || '');
+          document.getElementById('vacProgMes').value = String(rec.mes_programado || 'ENERO').toUpperCase();
+          document.getElementById('vacProgDiasCorr').value = String(rec.dias_correspondientes ?? 30);
+          document.getElementById('vacProgDoc').value = String(rec.documento_programacion || '');
+          document.getElementById('vacProgObs').value = String(rec.observacion || '');
+          if (delBtn) delBtn.style.display = canEdit() ? 'inline-block' : 'none';
+          updateVacProgExistingBanner(rec);
+        } else {
+          document.getElementById('vacProgId').value = '';
+          document.getElementById('vacProgDiasCorr').value = '30';
+          document.getElementById('vacProgDoc').value = '';
+          document.getElementById('vacProgObs').value = '';
+          if (delBtn) delBtn.style.display = 'none';
+          updateVacProgExistingBanner(null);
+        }
+      } catch (err) {
+        console.warn('Error consultando programación existente:', err);
+      }
+    }
+
+    function onVacProgAnioOrCipChange() {
+      const cip = document.getElementById('vacProgCip')?.value?.trim();
+      const anio = document.getElementById('vacProgAnio')?.value;
+      if (cip && anio) loadExistingVacProgramacion(cip, anio);
     }
 
     function closeVacProgramarModal() {
@@ -10846,12 +10918,15 @@
     function selectPersonalForVacaciones(idx) {
       const p = _vacSearchMatches[idx];
       if (!p) return;
-      document.getElementById('vacProgCip').value = String(firstValue(p, ['cip', 'CIP']) || '').trim();
+      const cip = String(firstValue(p, ['cip', 'CIP']) || '').trim();
+      document.getElementById('vacProgCip').value = cip;
       document.getElementById('vacProgGrado').value = String(firstValue(p, ['grado', 'GRADO']) || '').trim();
       document.getElementById('vacProgNombres').value = String(firstValue(p, ['apellidos_y_nombres', 'APELLIDOS Y NOMBRES', 'apellidos_nombres', 'apellidos_nombre']) || '').trim();
       document.getElementById('vacProgUnidad').value = String(firstValue(p, ['lista_de_revista', 'LISTA DE REVISTA', 'lista_revista']) || '').trim();
       const resBox = document.getElementById('vacProgSearchResults');
       if (resBox) resBox.style.display = 'none';
+      const anio = document.getElementById('vacProgAnio')?.value || new Date().getFullYear();
+      loadExistingVacProgramacion(cip, anio);
     }
 
     async function saveVacProgramacion() {
