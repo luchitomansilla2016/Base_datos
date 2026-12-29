@@ -7328,6 +7328,65 @@
     </div>
   </div>
 
+  <!-- MODAL: CAMBIAR INICIO Y TÉRMINO MASIVO / INDIVIDUAL DE VACACIONES -->
+  <div id="vacBulkFechasModal" class="modal" style="display:none; z-index:1066;" onclick="if(event.target===this) closeVacBulkFechasModal()">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-head" style="background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff;">
+        <div>
+          <h3 style="margin:0; font-size:16px;">&#128197; Asignar / Cambiar Inicio y T&eacute;rmino de Vacaciones</h3>
+          <small id="vacBulkFechasSub" style="color:#fde047; font-weight:700;"></small>
+        </div>
+        <button type="button" class="close-btn" onclick="closeVacBulkFechasModal()" style="color:#fff;">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+        <div style="display:grid; grid-template-columns:1.3fr 1fr 1fr 85px; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#334155;">Tipo</label>
+            <select id="vacBulkTipo" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; font-weight:700; background:#fff; box-sizing:border-box;">
+              <option value="VACACIONES PROGRAMADAS">VACACIONES PROGRAMADAS</option>
+              <option value="ADELANTO DE VACACIONES">ADELANTO DE VACACIONES</option>
+              <option value="A CUENTA DE VACACIONES">A CUENTA DE VACACIONES</option>
+              <option value="REPROGRAMACION">REPROGRAMACI&Oacute;N</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#334155;">Fecha Inicio <span style="color:#dc2626;">*</span></label>
+            <input type="date" id="vacBulkFechaInicio" onchange="recalcVacBulkDias()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; box-sizing:border-box;" />
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#334155;">Fecha T&eacute;rmino <span style="color:#dc2626;">*</span></label>
+            <input type="date" id="vacBulkFechaFin" onchange="recalcVacBulkDias()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; box-sizing:border-box;" />
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#334155;">D&iacute;as</label>
+            <input type="number" id="vacBulkDias" readonly style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #0284c7; font-size:13px; font-weight:900; text-align:center; background:#e0f2fe; color:#0369a1; box-sizing:border-box;" />
+          </div>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#334155;">Modo de aplicaci&oacute;n</label>
+          <select id="vacBulkApplyMode" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #7dd3fc; font-size:12px; font-weight:700; background:#f0f9ff; color:#0c4a6e; box-sizing:border-box;">
+            <option value="REPLACE">Reemplazar fechas anteriores (establece este rango como el vigente)</option>
+            <option value="ADD">Agregar como nuevo fraccionamiento (suma estos d&iacute;as a los ya usados)</option>
+          </select>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#334155;">Documento de Autorizaci&oacute;n</label>
+            <input type="text" id="vacBulkDoc" placeholder="Ej. MEMORÁNDUM N° 123-2026..." style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; text-transform:uppercase; box-sizing:border-box;" />
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#334155;">Observaci&oacute;n (opcional)</label>
+            <input type="text" id="vacBulkObs" placeholder="Detalle adicional..." style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; box-sizing:border-box;" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot" style="padding:12px 18px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="secondary" onclick="closeVacBulkFechasModal()">Cancelar</button>
+        <button type="button" id="vacBulkFechasSaveBtn" class="primary" onclick="saveVacBulkFechas()" style="background:linear-gradient(135deg,#0284c7,#0369a1);">&#128190; Guardar Fechas</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -8912,6 +8971,9 @@
         const vacActivasPromise = (tableSnapshot === 'parte' || tableSnapshot === 'cap' || tableSnapshot === 'vacaciones')
           ? loadVacacionesActivasHoy()
           : Promise.resolve();
+        const vacMovResumenPromise = (tableSnapshot === 'vacaciones')
+          ? loadVacMovimientosResumenAnio(_vacacionesAnioFiltro)
+          : Promise.resolve();
 
         const pageSize = 1000;
         const orderParam = (tableSnapshot === 'referidos') ? '' : (tableSnapshot === 'vacaciones' ? '&order=id.desc' : '&order=id.asc');
@@ -8948,7 +9010,7 @@
           }
         })();
 
-        let [loadedRows, _, movObsMap] = await Promise.all([fetchRowsPromise, catalogsPromise, obsPromise, vacActivasPromise]);
+        let [loadedRows, _, movObsMap] = await Promise.all([fetchRowsPromise, catalogsPromise, obsPromise, vacActivasPromise, vacMovResumenPromise]);
         if (token !== loadDataToken || tableSnapshot !== currentTable) return;
 
         if (tableSnapshot === 'personal' || tableSnapshot === 'cambio_subunidad' || tableSnapshot === 'oficiales') {
@@ -9421,7 +9483,7 @@
         headRow.innerHTML = `<th style="width:46px;text-align:center;">N&deg;</th><th>UNIDAD / SUBUNIDAD (LISTA DE REVISTA)</th><th style="width:105px;text-align:center;">OFICIALES</th><th style="width:115px;text-align:center;">SUBOFICIALES</th><th style="width:105px;text-align:center;">PERSONAL CAS</th><th style="width:100px;text-align:center;">TOTAL</th>${extraCols}`;
       } else if (currentTable === 'vacaciones') {
         const chkTh = canEdit() ? `<th style="width:36px;text-align:center;"><input type="checkbox" id="vacSelectAllChk" onchange="toggleVacSelectAll(this.checked)" title="Seleccionar todos en pantalla" style="width:15px;height:15px;cursor:pointer;" /></th>` : '';
-        headRow.innerHTML = `${chkTh}<th style="width:44px;text-align:center;">N&deg;</th><th style="width:86px;">CIP</th><th style="width:95px;">GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD (LISTA DE REVISTA)</th><th style="width:66px;text-align:center;">A&Ntilde;O</th><th style="width:120px;text-align:center;">MES PROG.</th><th style="width:76px;text-align:center;">CORRESP.</th><th style="width:76px;text-align:center;">USADOS</th><th style="width:86px;text-align:center;">RESTANTES</th><th style="width:125px;text-align:center;">ESTADO</th><th style="width:190px;text-align:center;">ACCI&Oacute;N</th>`;
+        headRow.innerHTML = `${chkTh}<th style="width:44px;text-align:center;">N&deg;</th><th style="width:86px;">CIP</th><th style="width:95px;">GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD (LISTA DE REVISTA)</th><th style="width:66px;text-align:center;">A&Ntilde;O</th><th style="width:115px;text-align:center;">MES PROG.</th><th style="width:95px;text-align:center;">INICIO</th><th style="width:95px;text-align:center;">T&Eacute;RMINO</th><th style="width:74px;text-align:center;">CORRESP.</th><th style="width:72px;text-align:center;">USADOS</th><th style="width:84px;text-align:center;">RESTANTES</th><th style="width:120px;text-align:center;">ESTADO</th><th style="width:185px;text-align:center;">ACCI&Oacute;N</th>`;
       } else if (currentTable === 'incorporados_destacados') {
         headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD ACTUAL</th><th>LISTA REVISTA ANT.</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>FECHA INCORP</th><th>MOTIVO</th><th>DOC. REFERENCIA</th><th>DESTINO</th><th>N° INCLUSIÓN</th><th>F. INCLUSIÓN</th><th>DOC. PONE DISP.</th><th>F. DOC</th><th>F. RETORNO</th><th>DOC. RETORNO</th><th>N° EXCLUSIÓN</th><th>F. EXCLUSIÓN</th><th>OBSERVACIÓN</th>`;
       } else {
@@ -10844,6 +10906,25 @@
     let _vacSearchMatches = [];
     let _vacPersonalCache = null;
     let _vacSelectedIds = new Set();
+    let _vacMovResumenByProgId = new Map();
+    let _vacBulkFechasTargetIds = [];
+
+    async function loadVacMovimientosResumenAnio(anioRaw) {
+      _vacMovResumenByProgId = new Map();
+      const anio = parseInt(anioRaw, 10);
+      if (!anio) return;
+      try {
+        const movs = await req(`${API_VACACIONES_MOV}?anio=eq.${anio}&select=programacion_id,fecha_inicio,fecha_fin&order=fecha_inicio.desc,id.desc`);
+        (movs || []).forEach(m => {
+          const pid = String(m.programacion_id || '');
+          if (pid && !_vacMovResumenByProgId.has(pid)) {
+            _vacMovResumenByProgId.set(pid, { inicio: m.fecha_inicio, fin: m.fecha_fin });
+          }
+        });
+      } catch (err) {
+        console.warn('No se pudo cargar resumen de fechas de vacaciones:', err);
+      }
+    }
 
     function toggleVacSelectAll(checked) {
       _vacSelectedIds.clear();
@@ -10868,13 +10949,161 @@
 
     function updateVacBulkDeleteBar() {
       const btnSel = document.getElementById('vacBulkDeleteSelBtn');
-      if (!btnSel) return;
+      const btnFechasSel = document.getElementById('vacBulkFechasSelBtn');
       const count = _vacSelectedIds.size;
-      if (count > 0) {
-        btnSel.style.display = 'inline-block';
-        btnSel.innerHTML = `&#128465; Eliminar seleccionados (${count})`;
-      } else {
-        btnSel.style.display = 'none';
+      if (btnSel) {
+        if (count > 0) {
+          btnSel.style.display = 'inline-block';
+          btnSel.innerHTML = `&#128465; Eliminar seleccionados (${count})`;
+        } else {
+          btnSel.style.display = 'none';
+        }
+      }
+      if (btnFechasSel) {
+        if (count > 0) {
+          btnFechasSel.style.display = 'inline-block';
+          btnFechasSel.innerHTML = `&#128197; Fechas seleccionados (${count})`;
+        } else {
+          btnFechasSel.style.display = 'none';
+        }
+      }
+    }
+
+    function openVacBulkFechasModal(mode) {
+      if (!canEdit()) return;
+      const ids = (mode === 'all')
+        ? (lastFilteredRows || []).map(r => String(r.id)).filter(Boolean)
+        : Array.from(_vacSelectedIds);
+      if (!ids.length) {
+        toast('Seleccione al menos un efectivo en la tabla', 'warning');
+        return;
+      }
+      _vacBulkFechasTargetIds = ids;
+      const modal = document.getElementById('vacBulkFechasModal');
+      if (!modal) return;
+      const subEl = document.getElementById('vacBulkFechasSub');
+      if (subEl) {
+        if (ids.length === 1) {
+          const rec = (rows || []).find(r => String(r.id) === String(ids[0]));
+          subEl.textContent = rec ? `${rec.grado || ''} ${rec.apellidos_nombres || ''} (CIP ${rec.cip || ''})` : '1 efectivo seleccionado';
+        } else {
+          subEl.textContent = (mode === 'all')
+            ? `Se aplicará a TODOS los ${ids.length} efectivos mostrados en pantalla`
+            : `Se aplicará a ${ids.length} efectivos seleccionados`;
+        }
+      }
+      const existingRange = (ids.length === 1) ? _vacMovResumenByProgId.get(String(ids[0])) : null;
+      const today = getTodayPeruYMD();
+      document.getElementById('vacBulkFechaInicio').value = existingRange?.inicio || today;
+      document.getElementById('vacBulkFechaFin').value = existingRange?.fin || today;
+      document.getElementById('vacBulkDoc').value = '';
+      document.getElementById('vacBulkObs').value = '';
+      document.getElementById('vacBulkApplyMode').value = 'REPLACE';
+      recalcVacBulkDias();
+      modal.style.display = 'flex';
+    }
+
+    function closeVacBulkFechasModal() {
+      const modal = document.getElementById('vacBulkFechasModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function recalcVacBulkDias() {
+      const ini = document.getElementById('vacBulkFechaInicio')?.value;
+      const fin = document.getElementById('vacBulkFechaFin')?.value;
+      const diasEl = document.getElementById('vacBulkDias');
+      if (!diasEl) return;
+      if (!ini || !fin) { diasEl.value = '0'; return; }
+      const d1 = new Date(ini + 'T00:00:00');
+      const d2 = new Date(fin + 'T00:00:00');
+      const diff = Math.floor((d2 - d1) / 86400000) + 1;
+      diasEl.value = diff > 0 ? String(diff) : '0';
+    }
+
+    async function saveVacBulkFechas() {
+      if (!_vacBulkFechasTargetIds.length) return;
+      const tipo = document.getElementById('vacBulkTipo').value;
+      const inicio = document.getElementById('vacBulkFechaInicio').value;
+      const fin = document.getElementById('vacBulkFechaFin').value;
+      const dias = parseInt(document.getElementById('vacBulkDias').value, 10) || 0;
+      const applyMode = document.getElementById('vacBulkApplyMode').value || 'REPLACE';
+      const doc = document.getElementById('vacBulkDoc').value.trim().toUpperCase();
+      const obs = document.getElementById('vacBulkObs').value.trim();
+
+      if (!inicio || !fin || dias <= 0) {
+        toast('Ingrese una Fecha de Inicio y Término válida (Término >= Inicio)', 'warning');
+        return;
+      }
+
+      const saveBtn = document.getElementById('vacBulkFechasSaveBtn');
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Guardando...'; }
+
+      try {
+        const regPor = _getSessionCip() || null;
+        const nowIso = new Date().toISOString();
+        let okCount = 0;
+        let skipCount = 0;
+
+        if (applyMode === 'REPLACE') {
+          for (let i = 0; i < _vacBulkFechasTargetIds.length; i += 80) {
+            const chunk = _vacBulkFechasTargetIds.slice(i, i + 80);
+            await req(`${API_VACACIONES_MOV}?programacion_id=in.(${chunk.join(',')})`, { method: 'DELETE' });
+          }
+        }
+
+        const movInserts = [];
+        const progUpdates = [];
+
+        for (const pid of _vacBulkFechasTargetIds) {
+          const rec = (rows || []).find(r => String(r.id) === String(pid));
+          if (!rec) continue;
+          const corr = Number(rec.dias_correspondientes ?? 30);
+          const usadosPrev = (applyMode === 'REPLACE') ? 0 : Number(rec.dias_usados ?? 0);
+          if (usadosPrev + dias > corr) {
+            skipCount++;
+            continue;
+          }
+          const newUsados = usadosPrev + dias;
+          const newRest = Math.max(0, corr - newUsados);
+          const newEstado = newRest <= 0 ? 'USO TOTAL' : (newUsados > 0 ? 'EN USO PARCIAL' : 'PROGRAMADO');
+
+          movInserts.push({
+            programacion_id: Number(pid),
+            cip: String(rec.cip || '').trim(),
+            anio: Number(rec.anio),
+            tipo,
+            fecha_inicio: inicio,
+            fecha_fin: fin,
+            dias_usados: dias,
+            documento_autorizacion: doc || null,
+            observacion: obs || null,
+            registrado_por: regPor
+          });
+          progUpdates.push({ id: pid, dias_usados: newUsados, estado: newEstado });
+          okCount++;
+        }
+
+        for (let i = 0; i < movInserts.length; i += 100) {
+          await req(API_VACACIONES_MOV, {
+            method: 'POST',
+            body: JSON.stringify(movInserts.slice(i, i + 100))
+          });
+        }
+
+        for (const pu of progUpdates) {
+          await req(`${API_VACACIONES_PROG}?id=eq.${encodeURIComponent(pu.id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ dias_usados: pu.dias_usados, estado: pu.estado, actualizado_en: nowIso })
+          });
+        }
+
+        toast(`Fechas aplicadas a ${okCount} efectivo(s)${skipCount > 0 ? ` (${skipCount} omitidos por exceder saldo)` : ''}`, 'success');
+        closeVacBulkFechasModal();
+        await loadData();
+      } catch (err) {
+        toast('Error al aplicar fechas: ' + (err?.message || err), 'error');
+      } finally {
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.innerHTML = '&#128190; Guardar Fechas'; }
       }
     }
 
@@ -12013,7 +12242,7 @@
         _vacSelectedIds.clear();
         const selectAllEl = document.getElementById('vacSelectAllChk');
         if (selectAllEl) selectAllEl.checked = false;
-        const vacColCount = canEdit() ? 13 : 12;
+        const vacColCount = canEdit() ? 15 : 14;
         if (!filtered || !filtered.length) {
           const modSelVal = document.getElementById('filterModuloEstado')?.value || '';
           const qVal = (document.getElementById('q')?.value || '').trim();
@@ -12035,6 +12264,9 @@
           const estadoTxt = enCursoHoy ? 'EN USO HOY' : String(r.estado || (restantes <= 0 ? 'USO TOTAL' : (usados > 0 ? 'EN USO PARCIAL' : 'PROGRAMADO')));
           const estadoBg = enCursoHoy ? '#0284c7' : (restantes <= 0 ? '#475569' : (usados > 0 ? '#fef3c7' : '#e0f2fe'));
           const estadoCol = enCursoHoy ? '#ffffff' : (restantes <= 0 ? '#ffffff' : (usados > 0 ? '#92400e' : '#0369a1'));
+          const rng = _vacMovResumenByProgId.get(String(r.id));
+          const inicioTxt = rng?.inicio ? formatDateDisplay(rng.inicio) : '\u2014';
+          const finTxt = rng?.fin ? formatDateDisplay(rng.fin) : '\u2014';
           const chkTd = canEdit() ? `<td style="text-align:center;" onclick="event.stopPropagation()"><input type="checkbox" class="vac-row-chk" value="${Number(r.id)}" onchange="toggleVacRowCheck(${Number(r.id)}, this.checked)" style="width:15px;height:15px;cursor:pointer;" /></td>` : '';
           return `
             <tr class="data-row" onclick="openVacDetalleModal(${Number(r.id)})" style="cursor:pointer; ${enCursoHoy ? 'background:#f0f9ff;' : ''}">
@@ -12046,6 +12278,8 @@
               <td style="font-size:11.5px; color:#334155;">${esc(r.lista_de_revista || '\u2014')}</td>
               <td style="text-align:center; font-weight:800;">${esc(r.anio || '')}</td>
               <td style="text-align:center;"><span style="background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:999px; font-weight:800; font-size:11px;">${esc(r.mes_programado || '')}</span></td>
+              <td style="text-align:center; font-size:11.5px; font-weight:700; color:#0f172a;">${esc(inicioTxt)}</td>
+              <td style="text-align:center; font-size:11.5px; font-weight:700; color:#0f172a;">${esc(finTxt)}</td>
               <td style="text-align:center; font-weight:800; color:#0369a1;">${corr}</td>
               <td style="text-align:center; font-weight:800; color:#c2410c;">${usados}</td>
               <td style="text-align:center;"><span style="background:${restBg}; color:${restColor}; padding:3px 10px; border-radius:999px; font-weight:900; font-size:12px;">${restantes}</span></td>
@@ -13119,6 +13353,8 @@
               <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#065f46;background:#d1fae5;">SALDO DISPONIBLE: ${totalRestantes}</span>
               <div style="margin-left:auto; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
                 ${(canEdit() && filtered.length > 0) ? `
+                <button type="button" id="vacBulkFechasSelBtn" onclick="openVacBulkFechasModal('selected')" style="display:none; padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #0284c7; background:#e0f2fe; color:#0369a1;">&#128197; Fechas seleccionados (0)</button>
+                <button type="button" id="vacBulkFechasAllBtn" onclick="openVacBulkFechasModal('all')" style="padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #0369a1; background:#f0f9ff; color:#0c4a6e;">&#128197; Fechas a todos (${filtered.length})</button>
                 <button type="button" id="vacBulkDeleteSelBtn" onclick="deleteVacBulk('selected')" style="display:none; padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #dc2626; background:#fef2f2; color:#dc2626;">&#128465; Eliminar seleccionados (0)</button>
                 <button type="button" id="vacBulkDeleteAllBtn" onclick="deleteVacBulk('all')" style="padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #991b1b; background:#fee2e2; color:#991b1b;">&#128465; Eliminar todo (${filtered.length})</button>` : ''}
                 <button type="button" onclick="exportVacacionesExcel()" style="padding:3px 11px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #047857; background:#ecfdf5; color:#065f46;">&#11015; Exportar Excel</button>
