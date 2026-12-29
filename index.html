@@ -7723,8 +7723,8 @@
       unidades: { title: 'UNIDADES POR DIVISI\u00d3N', api: API_UNIDADES, menu: 'menuUnidades', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
       parte: { title: 'PARTE DE PERSONAL POR DIVISI\u00d3N Y UNIDAD', api: API_PERSONAL, menu: 'menuParte', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
       cap: { title: 'CUADRO DE ASIGNACI\u00d3N DE PERSONAL (C.A.P)', api: API_PERSONAL, menu: 'menuCap', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
-      vacaciones: { title: 'CONTROL DE VACACIONES ANUALES (30 D\u00cdAS)', api: API_VACACIONES_PROG, menu: 'menuVacaciones', optValue: '__SELECCIONAR__', optLabel: '-- SELECCIONAR --' },
-      cambio_subunidad: { title: 'CAMBIO DE SUBUNIDAD', api: API_PERSONAL, menu: 'menuCambioSubunidad', optValue: '', optLabel: 'TODAS LAS SUBUNIDADES' }
+      vacaciones: { title: 'CONTROL DE VACACIONES ANUALES (30 D\u00cdAS)', api: API_VACACIONES_PROG, menu: 'menuVacaciones', optValue: '__SELECCIONAR__', optLabel: 'SELECCIONAR' },
+      cambio_subunidad: { title: 'CAMBIO DE SUBUNIDAD', api: API_PERSONAL, menu: 'menuCambioSubunidad', optValue: '__SELECCIONAR__', optLabel: 'SELECCIONAR' }
     };
 
     function tableConfig(name = currentTable) { return tableConfigs[name] || tableConfigs.personal; }
@@ -8998,11 +8998,19 @@
       let apiSnapshot = cfg.api;
       if (status) status.textContent = 'Cargando datos...';
 
-      if (tableSnapshot === 'vacaciones') {
+      if (tableSnapshot === 'vacaciones' || tableSnapshot === 'cambio_subunidad') {
         const modSelVal = document.getElementById('filterModuloEstado')?.value ?? '__SELECCIONAR__';
         const qVal = (document.getElementById('q')?.value || '').trim();
         if (modSelVal === '__SELECCIONAR__' && !qVal) {
+          if (!_staticCatalogsReady) {
+            try {
+              await Promise.all([loadCatalogos(), loadUnidadesCatalog(), loadJefesList()]);
+              _staticCatalogsReady = true;
+            } catch (_) {}
+          }
+          if (token !== loadDataToken || tableSnapshot !== currentTable) return;
           rows = [];
+          configureModuleStatusSelect();
           setTableHeaders();
           render();
           return;
@@ -9199,6 +9207,8 @@
     function configureModuleStatusSelect() {
       const select = document.getElementById('filterModuloEstado');
       if (!select) return;
+      const sameModule = (select.dataset.table === currentTable);
+      select.dataset.table = currentTable;
 
       if (!isGenericModule()) {
         select.style.display = 'none';
@@ -9269,10 +9279,11 @@
         ];
         const dynamicDivs = [...new Set((unidadesCatalog || []).map(u => String(u.nivel_1 || '').trim()).filter(Boolean))];
         dynamicDivs.forEach(d => { if (!divOrder.includes(d)) divOrder.push(d); });
-        const prevVal = select.value;
-        select.innerHTML = `<option value="">TODAS LAS SUBUNIDADES</option>` +
+        const prevVal = sameModule ? select.value : '__SELECCIONAR__';
+        select.innerHTML = `<option value="__SELECCIONAR__">SELECCIONAR</option>` +
+          `<option value="">TODAS LAS SUBUNIDADES</option>` +
           divOrder.map(d => `<option value="${esc(d)}">DIVISI\u00d3N: ${esc(d)}</option>`).join('');
-        select.value = divOrder.includes(prevVal) ? prevVal : '';
+        select.value = (prevVal === '__SELECCIONAR__' || (prevVal === '' && sameModule) || divOrder.includes(prevVal)) ? prevVal : '__SELECCIONAR__';
         return;
       }
 
@@ -9300,8 +9311,8 @@
 
       if (currentTable === 'vacaciones') {
         const meses = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
-        const prevVal = select.value;
-        const validPrev = prevVal && (prevVal === '__SELECCIONAR__' || prevVal === '__EN_CURSO_HOY__' || prevVal === '__CON_SALDO__' || prevVal === '__AGOTADO__' || meses.includes(prevVal));
+        const prevVal = sameModule ? select.value : '__SELECCIONAR__';
+        const validPrev = (prevVal === '' && sameModule) || (prevVal && (prevVal === '__SELECCIONAR__' || prevVal === '__EN_CURSO_HOY__' || prevVal === '__CON_SALDO__' || prevVal === '__AGOTADO__' || meses.includes(prevVal)));
         select.innerHTML = `<option value="__SELECCIONAR__">SELECCIONAR</option>` +
           `<option value="">TODOS LOS MESES</option>` +
           meses.map(m => `<option value="${m}">MES: ${m}</option>`).join('') +
@@ -13055,6 +13066,15 @@
         tbody.innerHTML = htmlOut;
         return;
       }
+      if (currentTable === 'cambio_subunidad' && (!filtered || !filtered.length)) {
+        const modSelVal = document.getElementById('filterModuloEstado')?.value || '';
+        const qVal = (document.getElementById('q')?.value || '').trim();
+        const emptyMsg = (modSelVal === '__SELECCIONAR__' && !qVal)
+          ? 'Seleccione una opci&oacute;n en la pesta&ntilde;a o use el buscador para mostrar efectivos.'
+          : 'No se encontraron efectivos con el criterio seleccionado.';
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:32px; color:var(--muted); font-weight:700;">${emptyMsg}</td></tr>`;
+        return;
+      }
       const rowHtmls = filtered.map(r => {
         const rawId = (r._rowId !== undefined && r._rowId !== null && r._rowId !== '') ? r._rowId : ((r.id !== undefined && r.id !== null && r.id !== '') ? r.id : firstValue(r, ['CIP', 'cip']));
         const id = esc(rawId);
@@ -13525,6 +13545,7 @@
           }
           if (currentTable === 'cambio_subunidad') {
             const divTarget = String(moduloFiltro).trim().toUpperCase();
+            if (divTarget === '__SELECCIONAR__') return Boolean(q);
             if (!divTarget) return true;
             const revActual = String(firstValue(r, ['lista_de_revista', 'LISTA DE REVISTA']) || '').trim().toUpperCase();
             const uOrigActual = String(firstValue(r, ['unidad_de_origen', 'UNIDAD DE ORIGEN']) || '').trim().toUpperCase();
@@ -13826,6 +13847,8 @@
             <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;color:#1e40af;background:#dbeafe;border:1px solid #1e40af25;">&#11088; OFICIALES: ${oficialesCount}</span>
             <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;color:#065f46;background:#d1fae5;border:1px solid #065f4625;">&#128110; SO. MANDOS (COMISARIOS/JEFES): ${mandosCount}</span>
           </div>`;
+        } else if (currentTable === 'cambio_subunidad' && (document.getElementById('filterModuloEstado')?.value === '__SELECCIONAR__') && !q) {
+          status.innerHTML = `<span><b>CAMBIO DE SUBUNIDAD</b> &middot; Seleccione una opci&oacute;n en la pesta&ntilde;a o escriba en el buscador para consultar</span>`;
         } else {
           status.textContent = baseStatus;
         }
@@ -16365,7 +16388,7 @@ MOTIVO: ${motivoText}`;
           mod.value = tableConfig().optValue;
         }
       }
-      if (currentTable === 'vacaciones') rows = [];
+      if (currentTable === 'vacaciones' || currentTable === 'cambio_subunidad') rows = [];
       render();
       document.getElementById('q').focus();
     }
@@ -27587,7 +27610,7 @@ REGLAS CRÍTICAS:
     // Inicialización y Listeners
     let _vacLazySearchTimer = null;
     document.getElementById('q')?.addEventListener('input', function() {
-      if (currentTable === 'vacaciones' && (!rows || rows.length === 0) && this.value.trim().length >= 2) {
+      if ((currentTable === 'vacaciones' || currentTable === 'cambio_subunidad') && (!rows || rows.length === 0) && this.value.trim().length >= 2) {
         clearTimeout(_vacLazySearchTimer);
         _vacLazySearchTimer = setTimeout(() => { loadData(); }, 250);
         return;
@@ -27595,7 +27618,7 @@ REGLAS CRÍTICAS:
       render();
     });
     document.getElementById('filterModuloEstado')?.addEventListener('change', function() {
-      if (currentTable === 'vacaciones') {
+      if (currentTable === 'vacaciones' || currentTable === 'cambio_subunidad') {
         if (this.value === '__SELECCIONAR__' && !(document.getElementById('q')?.value || '').trim()) {
           rows = [];
           render();
