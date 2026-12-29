@@ -11112,6 +11112,124 @@
       toast(`Vacaciones ${anio} exportadas a Excel (${filteredRows.length} registros)`, 'success');
     }
 
+    function selectFormVacMes(mes) {
+      const sel = document.getElementById('formVacMes');
+      if (!sel) return;
+      sel.value = (sel.value === mes) ? '' : mes;
+      syncFormVacMesButtons(sel.value);
+    }
+
+    function syncFormVacMesButtons(mesSeleccionado) {
+      const upper = String(mesSeleccionado || '').trim().toUpperCase();
+      document.querySelectorAll('#formVacMesGrid .vac-mes-btn').forEach(btn => {
+        const active = btn.getAttribute('data-mes') === upper;
+        btn.style.background = active ? '#0284c7' : '#ffffff';
+        btn.style.color = active ? '#ffffff' : '#0369a1';
+        btn.style.borderColor = active ? '#0369a1' : '#bae6fd';
+        btn.style.boxShadow = active ? '0 2px 6px rgba(2,132,199,0.35)' : 'none';
+      });
+    }
+
+    function onFormVacAnioChange() {
+      const cip = document.getElementById('cip')?.value?.trim() || (current ? firstValue(current, ['cip', 'CIP']) : '');
+      const anio = document.getElementById('formVacAnio')?.value || new Date().getFullYear();
+      loadFormVacacionesForCip(cip, anio);
+    }
+
+    async function loadFormVacacionesForCip(cipRaw, anioRaw) {
+      const idEl = document.getElementById('formVacId');
+      const mesEl = document.getElementById('formVacMes');
+      const corrEl = document.getElementById('formVacDiasCorr');
+      const docEl = document.getElementById('formVacDoc');
+      const obsEl = document.getElementById('formVacObs');
+      const infoEl = document.getElementById('formVacSaldoInfo');
+      if (!mesEl || !idEl) return;
+
+      idEl.value = '';
+      mesEl.value = '';
+      if (corrEl) corrEl.value = '30';
+      if (docEl) docEl.value = '';
+      if (obsEl) obsEl.value = '';
+      if (infoEl) infoEl.textContent = '30 días disponibles';
+      syncFormVacMesButtons('');
+
+      const cip = String(cipRaw || '').trim();
+      const anio = parseInt(anioRaw, 10);
+      if (!cip || !anio) return;
+
+      try {
+        const data = await req(`${API_VACACIONES_PROG}?cip=eq.${encodeURIComponent(cip)}&anio=eq.${anio}&limit=1`);
+        const rec = (data && data[0]) ? data[0] : null;
+        if (!rec) return;
+        idEl.value = String(rec.id || '');
+        mesEl.value = String(rec.mes_programado || '').toUpperCase();
+        if (corrEl) corrEl.value = String(rec.dias_correspondientes ?? 30);
+        if (docEl) docEl.value = String(rec.documento_programacion || '');
+        if (obsEl) obsEl.value = String(rec.observacion || '');
+        const corr = Number(rec.dias_correspondientes ?? 30);
+        const usados = Number(rec.dias_usados ?? 0);
+        const rest = (rec.dias_restantes !== undefined && rec.dias_restantes !== null) ? Number(rec.dias_restantes) : Math.max(0, corr - usados);
+        if (infoEl) infoEl.textContent = `${rest} disp. (${usados} usados)`;
+        syncFormVacMesButtons(mesEl.value);
+      } catch (err) {
+        console.warn('No se pudo cargar vacaciones del efectivo:', err);
+      }
+    }
+
+    async function saveFormVacacionesForCip(savedPayload) {
+      const mesEl = document.getElementById('formVacMes');
+      if (!mesEl) return;
+      const mes = String(mesEl.value || '').trim().toUpperCase();
+      if (!mes) return;
+
+      const cip = String(document.getElementById('cip')?.value || savedPayload?.cip || savedPayload?.CIP || '').trim();
+      if (!cip) return;
+      const anio = parseInt(document.getElementById('formVacAnio')?.value, 10) || new Date().getFullYear();
+      const diasCorr = parseInt(document.getElementById('formVacDiasCorr')?.value, 10) || 30;
+      const doc = (document.getElementById('formVacDoc')?.value || '').trim().toUpperCase();
+      const obs = (document.getElementById('formVacObs')?.value || '').trim();
+      const grado = String(document.getElementById('grado')?.value || savedPayload?.grado || savedPayload?.GRADO || '').trim().toUpperCase();
+      const nombres = String(document.getElementById('apellidos_y_nombres')?.value || savedPayload?.apellidos_nombres || savedPayload?.apellidos_y_nombres || savedPayload?.['APELLIDOS Y NOMBRES'] || '').trim().toUpperCase();
+      const unidad = String(document.getElementById('lista_de_revista')?.value || savedPayload?.lista_de_revista || savedPayload?.['LISTA DE REVISTA'] || '').trim().toUpperCase();
+
+      const vacPayload = {
+        cip,
+        grado: grado || null,
+        apellidos_nombres: nombres || 'SIN NOMBRE',
+        lista_de_revista: unidad || null,
+        anio,
+        mes_programado: mes,
+        dias_correspondientes: diasCorr,
+        documento_programacion: doc || null,
+        observacion: obs || null,
+        actualizado_en: new Date().toISOString()
+      };
+
+      try {
+        let vacId = (document.getElementById('formVacId')?.value || '').trim();
+        if (!vacId) {
+          const existing = await req(`${API_VACACIONES_PROG}?cip=eq.${encodeURIComponent(cip)}&anio=eq.${anio}&select=id&limit=1`);
+          if (existing && existing[0] && existing[0].id) vacId = String(existing[0].id);
+        }
+        if (vacId) {
+          await req(`${API_VACACIONES_PROG}?id=eq.${encodeURIComponent(vacId)}`, {
+            method: 'PATCH',
+            body: JSON.stringify(vacPayload)
+          });
+        } else {
+          vacPayload.dias_usados = 0;
+          vacPayload.estado = 'PROGRAMADO';
+          await req(API_VACACIONES_PROG, {
+            method: 'POST',
+            body: JSON.stringify(vacPayload)
+          });
+        }
+      } catch (errVac) {
+        console.warn('No se pudo guardar vacaciones desde el formulario:', errVac);
+        toast('Personal guardado, pero hubo un error al guardar vacaciones: ' + (errVac?.message || errVac), 'warning');
+      }
+    }
+
     function openParteUnidadModal(unitIdx) {
       const item = _parteRenderedUnits[unitIdx];
       if (!item) return;
@@ -18652,6 +18770,48 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       } else if (currentTable === 'en_curso') {
         const existingIds = new Set(sections.flatMap(s => s.fields));
         form.innerHTML += retornoCursoModalFields.filter(k => !existingIds.has(k)).map(k => `<input type="hidden" id="${k}" />`).join('');
+      } else if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
+        const curVacYear = new Date().getFullYear();
+        const mesesVac = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+        form.innerHTML += `
+          <div class="form-section" style="grid-column:1/-1">&#127958;&#65039; VACACIONES ANUALES (ROL DE VACACIONES)</div>
+          <div id="sec_vacaciones_personal" style="grid-column:1/-1; background:#f0f9ff; border:1.5px solid #bae6fd; border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:10px;">
+            <input type="hidden" id="formVacId" value="" />
+            <div style="display:grid; grid-template-columns:110px 1fr 110px 190px; gap:10px; align-items:end;">
+              <div>
+                <label for="formVacAnio" style="font-size:11px; font-weight:800; color:#0369a1; display:block; margin-bottom:4px;">A&Ntilde;O</label>
+                <input type="number" id="formVacAnio" value="${curVacYear}" min="2024" max="2035" onchange="onFormVacAnioChange()" style="width:100%; height:36px; padding:4px 8px; border-radius:8px; border:1px solid #7dd3fc; font-weight:800; background:#fff; box-sizing:border-box;" />
+              </div>
+              <div>
+                <label for="formVacMes" style="font-size:11px; font-weight:800; color:#0369a1; display:block; margin-bottom:4px;">MES PROGRAMADO (ENERO A DICIEMBRE)</label>
+                <select id="formVacMes" onchange="syncFormVacMesButtons(this.value)" style="width:100%; height:36px; padding:4px 8px; border-radius:8px; border:1.5px solid #0284c7; font-weight:800; background:#fff; color:#0c4a6e; box-sizing:border-box;">
+                  <option value="">-- SIN PROGRAMAR --</option>
+                  ${mesesVac.map(m => `<option value="${m}">${m}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label for="formVacDiasCorr" style="font-size:11px; font-weight:800; color:#0369a1; display:block; margin-bottom:4px;">D&Iacute;AS ANUALES</label>
+                <input type="number" id="formVacDiasCorr" value="30" min="1" max="60" style="width:100%; height:36px; padding:4px 8px; border-radius:8px; border:1px solid #7dd3fc; font-weight:900; text-align:center; background:#fff; color:#0369a1; box-sizing:border-box;" />
+              </div>
+              <div style="background:#e0f2fe; border:1px solid #7dd3fc; border-radius:8px; padding:6px 10px; text-align:center; min-height:36px; display:flex; flex-direction:column; justify-content:center;">
+                <span style="font-size:10px; font-weight:800; color:#0369a1;">ESTADO / SALDO</span>
+                <strong id="formVacSaldoInfo" style="font-size:12px; color:#0c4a6e;">30 d&iacute;as disponibles</strong>
+              </div>
+            </div>
+            <div id="formVacMesGrid" style="display:grid; grid-template-columns:repeat(6, 1fr); gap:6px;">
+              ${mesesVac.map(m => `<button type="button" class="vac-mes-btn" data-mes="${m}" onclick="selectFormVacMes('${m}')" style="padding:6px 4px; border-radius:7px; border:1px solid #bae6fd; background:#ffffff; color:#0369a1; font-size:11px; font-weight:800; cursor:pointer; transition:all 0.15s;">${m}</button>`).join('')}
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div>
+                <label for="formVacDoc" style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:4px;">DOCUMENTO DE PROGRAMACI&Oacute;N (OPCIONAL)</label>
+                <input type="text" id="formVacDoc" placeholder="Ej. ROL DE VACACIONES ANUAL / MEMORÁNDUM N°..." style="width:100%; height:34px; padding:4px 8px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
+              </div>
+              <div>
+                <label for="formVacObs" style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:4px;">OBSERVACI&Oacute;N VACACIONES (OPCIONAL)</label>
+                <input type="text" id="formVacObs" placeholder="Detalle adicional..." style="width:100%; height:34px; padding:4px 8px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; background:#fff; box-sizing:border-box;" />
+              </div>
+            </div>
+          </div>`;
       }
 
       const condEl = document.getElementById('condicion');
@@ -24044,6 +24204,9 @@ REGLAS CRÍTICAS:
             }
           };
         }
+        const cipParaVac = current ? firstValue(current, ['cip', 'CIP']) : '';
+        const anioParaVac = document.getElementById('formVacAnio')?.value || new Date().getFullYear();
+        loadFormVacacionesForCip(cipParaVac, anioParaVac);
       }
 
       document.getElementById('modal').classList.add('open');
@@ -24622,6 +24785,10 @@ REGLAS CRÍTICAS:
           }
         } catch (errMov) {
           console.warn('Advertencia al registrar movimiento automático:', errMov);
+        }
+
+        if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
+          await saveFormVacacionesForCip(finalPayload);
         }
 
         if (fueRetornoDestacado) {
