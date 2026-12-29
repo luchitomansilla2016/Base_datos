@@ -7208,11 +7208,11 @@
               </select>
             </div>
             <div>
-              <label style="font-size:11px; font-weight:800; color:#334155;">Fecha Inicio <span style="color:#dc2626;">*</span></label>
+              <label style="font-size:11px; font-weight:800; color:#334155;">Fecha Inicio (08:00) <span style="color:#dc2626;">*</span></label>
               <input type="date" id="vacMovInicio" onchange="recalcVacMovDias()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; box-sizing:border-box;" />
             </div>
             <div>
-              <label style="font-size:11px; font-weight:800; color:#334155;">Fecha Fin <span style="color:#dc2626;">*</span></label>
+              <label style="font-size:11px; font-weight:800; color:#334155;">Fecha Fin (08:00) <span style="color:#dc2626;">*</span></label>
               <input type="date" id="vacMovFin" onchange="recalcVacMovDias()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; box-sizing:border-box;" />
             </div>
             <div>
@@ -7350,11 +7350,11 @@
             </select>
           </div>
           <div>
-            <label style="font-size:11px; font-weight:800; color:#334155;">Fecha Inicio <span style="color:#dc2626;">*</span></label>
+            <label style="font-size:11px; font-weight:800; color:#334155;">Fecha Inicio (08:00) <span style="color:#dc2626;">*</span></label>
             <input type="date" id="vacBulkFechaInicio" onchange="recalcVacBulkDias()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; box-sizing:border-box;" />
           </div>
           <div>
-            <label style="font-size:11px; font-weight:800; color:#334155;">Fecha T&eacute;rmino <span style="color:#dc2626;">*</span></label>
+            <label style="font-size:11px; font-weight:800; color:#334155;">Fecha T&eacute;rmino (08:00) <span style="color:#dc2626;">*</span></label>
             <input type="date" id="vacBulkFechaFin" onchange="recalcVacBulkDias()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; box-sizing:border-box;" />
           </div>
           <div>
@@ -7414,8 +7414,19 @@
     async function loadVacacionesActivasHoy() {
       try {
         const today = getTodayPeruYMD();
-        const data = await req(`${API_VACACIONES_MOV}?select=cip&fecha_inicio=lte.${today}&fecha_fin=gte.${today}`);
-        _vacacionesActivasHoySet = new Set((data || []).map(r => onlyDigits(r.cip)).filter(Boolean));
+        const peruHourStr = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Lima', hour: '2-digit', hour12: false }).format(new Date());
+        const peruHour = parseInt(peruHourStr, 10) || 0;
+        const data = await req(`${API_VACACIONES_MOV}?select=cip,fecha_inicio,fecha_fin&fecha_inicio=lte.${today}&fecha_fin=gte.${today}`);
+        _vacacionesActivasHoySet = new Set(
+          (data || [])
+            .filter(r => {
+              const iniOk = (r.fecha_inicio < today) || (r.fecha_inicio === today && peruHour >= 8);
+              const finOk = (r.fecha_fin > today) || (r.fecha_fin === today && peruHour < 8);
+              return iniOk && finOk;
+            })
+            .map(r => onlyDigits(r.cip))
+            .filter(Boolean)
+        );
       } catch (e) {
         console.warn('No se pudo cargar vacaciones activas hoy:', e);
         _vacacionesActivasHoySet = new Set();
@@ -10994,8 +11005,11 @@
       }
       const existingRange = (ids.length === 1) ? _vacMovResumenByProgId.get(String(ids[0])) : null;
       const today = getTodayPeruYMD();
+      const tmrwDt = new Date(today + 'T08:00:00');
+      tmrwDt.setDate(tmrwDt.getDate() + 1);
+      const tomorrow = tmrwDt.toISOString().slice(0, 10);
       document.getElementById('vacBulkFechaInicio').value = existingRange?.inicio || today;
-      document.getElementById('vacBulkFechaFin').value = existingRange?.fin || today;
+      document.getElementById('vacBulkFechaFin').value = existingRange?.fin || tomorrow;
       document.getElementById('vacBulkDoc').value = '';
       document.getElementById('vacBulkObs').value = '';
       document.getElementById('vacBulkApplyMode').value = 'REPLACE';
@@ -11014,9 +11028,9 @@
       const diasEl = document.getElementById('vacBulkDias');
       if (!diasEl) return;
       if (!ini || !fin) { diasEl.value = '0'; return; }
-      const d1 = new Date(ini + 'T00:00:00');
-      const d2 = new Date(fin + 'T00:00:00');
-      const diff = Math.floor((d2 - d1) / 86400000) + 1;
+      const d1 = new Date(ini + 'T08:00:00');
+      const d2 = new Date(fin + 'T08:00:00');
+      const diff = Math.round((d2 - d1) / 86400000);
       diasEl.value = diff > 0 ? String(diff) : '0';
     }
 
@@ -11406,8 +11420,11 @@
       const formCard = document.getElementById('vacMovFormCard');
       if (formCard) formCard.style.display = canEdit() ? 'block' : 'none';
       const today = getTodayPeruYMD();
+      const tmrwDt = new Date(today + 'T08:00:00');
+      tmrwDt.setDate(tmrwDt.getDate() + 1);
+      const tomorrow = tmrwDt.toISOString().slice(0, 10);
       document.getElementById('vacMovInicio').value = today;
-      document.getElementById('vacMovFin').value = today;
+      document.getElementById('vacMovFin').value = tomorrow;
       document.getElementById('vacMovDias').value = '1';
       document.getElementById('vacMovDoc').value = '';
       document.getElementById('vacMovObs').value = '';
@@ -11430,9 +11447,9 @@
         diasEl.value = '';
         return;
       }
-      const d1 = new Date(ini + 'T00:00:00');
-      const d2 = new Date(fin + 'T00:00:00');
-      const diff = Math.floor((d2 - d1) / 86400000) + 1;
+      const d1 = new Date(ini + 'T08:00:00');
+      const d2 = new Date(fin + 'T08:00:00');
+      const diff = Math.round((d2 - d1) / 86400000);
       diasEl.value = diff > 0 ? String(diff) : '0';
     }
 
@@ -12265,8 +12282,8 @@
           const estadoBg = enCursoHoy ? '#0284c7' : (restantes <= 0 ? '#475569' : (usados > 0 ? '#fef3c7' : '#e0f2fe'));
           const estadoCol = enCursoHoy ? '#ffffff' : (restantes <= 0 ? '#ffffff' : (usados > 0 ? '#92400e' : '#0369a1'));
           const rng = _vacMovResumenByProgId.get(String(r.id));
-          const inicioTxt = rng?.inicio ? formatDateDisplay(rng.inicio) : '\u2014';
-          const finTxt = rng?.fin ? formatDateDisplay(rng.fin) : '\u2014';
+          const inicioTxt = rng?.inicio ? `${formatDateDisplay(rng.inicio)} 08:00` : '\u2014';
+          const finTxt = rng?.fin ? `${formatDateDisplay(rng.fin)} 08:00` : '\u2014';
           const chkTd = canEdit() ? `<td style="text-align:center;" onclick="event.stopPropagation()"><input type="checkbox" class="vac-row-chk" value="${Number(r.id)}" onchange="toggleVacRowCheck(${Number(r.id)}, this.checked)" style="width:15px;height:15px;cursor:pointer;" /></td>` : '';
           return `
             <tr class="data-row" onclick="openVacDetalleModal(${Number(r.id)})" style="cursor:pointer; ${enCursoHoy ? 'background:#f0f9ff;' : ''}">
