@@ -3607,6 +3607,7 @@
         <button id="menuUnidades" class="side-btn" onclick="switchTable('unidades')">&#9635; Unidades</button>
         <button id="menuParte" class="side-btn" onclick="switchTable('parte')">&#128202; Parte</button>
         <button id="menuCap" class="side-btn" onclick="switchTable('cap')">&#128203; C.A.P</button>
+        <button id="menuVacaciones" class="side-btn" onclick="switchTable('vacaciones')">&#127958;&#65039; Vacaciones</button>
         <button id="menuCambioSubunidad" class="side-btn" onclick="switchTable('cambio_subunidad')">&#9635; Cambio de subunidad</button>
         <button id="menuAuditoria" class="side-btn admin-only" onclick="openAuditPanel()" style="display:none">&#9635; Auditor&iacute;a</button>
       </div>
@@ -7075,6 +7076,178 @@
     </div>
   </div>
 
+  <!-- MODAL: PROGRAMAR VACACIONES ANUALES -->
+  <div id="vacProgramarModal" class="modal" style="display:none; z-index:1060;" onclick="if(event.target===this) closeVacProgramarModal()">
+    <div class="modal-card" style="max-width:680px;">
+      <div class="modal-head" style="background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff;">
+        <div>
+          <h3 id="vacProgModalTitle" style="margin:0; font-size:16px;">&#127958;&#65039; Programar Vacaciones Anuales (30 d&iacute;as)</h3>
+          <small style="opacity:0.9;">Registro del rol anual de vacaciones por efectivo (CIP + A&ntilde;o)</small>
+        </div>
+        <button type="button" class="close-btn" onclick="closeVacProgramarModal()" style="color:#fff;">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+        <input type="hidden" id="vacProgId" value="" />
+        <div id="vacProgSearchWrap" style="position:relative;">
+          <label style="font-size:11.5px; font-weight:800; color:#0369a1; display:block; margin-bottom:4px;">&#128269; Buscar efectivo en el Padr&oacute;n Policial (CIP o Apellidos):</label>
+          <input type="text" id="vacProgSearchInput" placeholder="Escriba CIP o apellidos para autocompletar..." oninput="searchPersonalForVacaciones(this.value)" autocomplete="off" style="width:100%; height:36px; padding:6px 10px; border-radius:8px; border:1.5px solid #0284c7; font-size:12.5px; box-sizing:border-box;" />
+          <div id="vacProgSearchResults" style="display:none; position:absolute; top:100%; left:0; right:0; max-height:190px; overflow-y:auto; background:#fff; border:1.5px solid #0284c7; border-radius:0 0 8px 8px; box-shadow:0 8px 20px rgba(0,0,0,0.16); z-index:1080;"></div>
+        </div>
+        <div style="display:grid; grid-template-columns:130px 150px 1fr; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#334155;">CIP <span style="color:#dc2626;">*</span></label>
+            <input type="text" id="vacProgCip" placeholder="Ej. 31390176" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:700; box-sizing:border-box;" />
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#334155;">Grado</label>
+            <input type="text" id="vacProgGrado" placeholder="Ej. ST2 PNP" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; text-transform:uppercase; box-sizing:border-box;" />
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#334155;">Apellidos y Nombres <span style="color:#dc2626;">*</span></label>
+            <input type="text" id="vacProgNombres" placeholder="Apellidos y Nombres completos" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; text-transform:uppercase; font-weight:700; box-sizing:border-box;" />
+          </div>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#334155;">Unidad (Lista de Revista)</label>
+          <input type="text" id="vacProgUnidad" placeholder="Lista de revista del efectivo" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; text-transform:uppercase; box-sizing:border-box;" />
+        </div>
+        <div style="display:grid; grid-template-columns:120px 1fr 140px; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#334155;">A&ntilde;o <span style="color:#dc2626;">*</span></label>
+            <input type="number" id="vacProgAnio" min="2024" max="2035" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:800; box-sizing:border-box;" />
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#334155;">Mes Programado <span style="color:#dc2626;">*</span></label>
+            <select id="vacProgMes" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:700; background:#fff; box-sizing:border-box;">
+              <option value="ENERO">ENERO</option>
+              <option value="FEBRERO">FEBRERO</option>
+              <option value="MARZO">MARZO</option>
+              <option value="ABRIL">ABRIL</option>
+              <option value="MAYO">MAYO</option>
+              <option value="JUNIO">JUNIO</option>
+              <option value="JULIO">JULIO</option>
+              <option value="AGOSTO">AGOSTO</option>
+              <option value="SETIEMBRE">SETIEMBRE</option>
+              <option value="OCTUBRE">OCTUBRE</option>
+              <option value="NOVIEMBRE">NOVIEMBRE</option>
+              <option value="DICIEMBRE">DICIEMBRE</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#334155;">D&iacute;as Anuales</label>
+            <input type="number" id="vacProgDiasCorr" value="30" min="1" max="60" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:800; text-align:center; background:#f0f9ff; color:#0369a1; box-sizing:border-box;" />
+          </div>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#334155;">Documento de Programaci&oacute;n (Rol Anual / Resoluci&oacute;n)</label>
+          <input type="text" id="vacProgDoc" placeholder="Ej. ROL DE VACACIONES ANUAL 2026 / MEMORÁNDUM N°..." style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; text-transform:uppercase; box-sizing:border-box;" />
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#334155;">Observaci&oacute;n</label>
+          <textarea id="vacProgObs" rows="2" placeholder="Observaciones adicionales..." style="width:100%; padding:6px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; box-sizing:border-box; resize:vertical;"></textarea>
+        </div>
+      </div>
+      <div class="modal-foot" style="padding:12px 18px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+        <button type="button" id="vacProgDeleteBtn" class="secondary" onclick="deleteVacProgramacion()" style="display:none; color:#dc2626; border-color:#fecaca; background:#fef2f2;">&#128465; Eliminar</button>
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button type="button" class="secondary" onclick="closeVacProgramarModal()">Cancelar</button>
+          <button type="button" class="primary" onclick="saveVacProgramacion()" style="background:linear-gradient(135deg,#0284c7,#0369a1);">&#128190; Guardar Programaci&oacute;n</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DETALLE Y USO DE DÍAS DE VACACIONES -->
+  <div id="vacDetalleModal" class="modal" style="display:none; z-index:1060;" onclick="if(event.target===this) closeVacDetalleModal()">
+    <div class="modal-card" style="max-width:860px;">
+      <div class="modal-head" style="background:linear-gradient(135deg,#06351f,#0b5a3c); color:#fff;">
+        <div>
+          <h3 id="vacDetTitle" style="margin:0; font-size:16px;">&#127958;&#65039; Control de Vacaciones del Efectivo</h3>
+          <small id="vacDetSub" style="color:#fde047; font-weight:700;"></small>
+        </div>
+        <button type="button" class="close-btn" onclick="closeVacDetalleModal()" style="color:#fff;">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:18px; display:flex; flex-direction:column; gap:14px; max-height:80vh; overflow:auto;">
+        <input type="hidden" id="vacDetProgId" value="" />
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
+          <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:10px 14px; text-align:center;">
+            <div style="font-size:11px; font-weight:800; color:#0369a1;">CORRESPONDIENTES</div>
+            <div id="vacDetCorr" style="font-size:22px; font-weight:900; color:#0c4a6e;">30</div>
+          </div>
+          <div style="background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:10px 14px; text-align:center;">
+            <div style="font-size:11px; font-weight:800; color:#c2410c;">D&Iacute;AS USADOS</div>
+            <div id="vacDetUsados" style="font-size:22px; font-weight:900; color:#9a3412;">0</div>
+          </div>
+          <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:10px 14px; text-align:center;">
+            <div style="font-size:11px; font-weight:800; color:#047857;">SALDO RESTANTE</div>
+            <div id="vacDetRestantes" style="font-size:22px; font-weight:900; color:#065f46;">30</div>
+          </div>
+        </div>
+
+        <div id="vacMovFormCard" style="border:1.5px solid #bae6fd; border-radius:10px; padding:14px; background:#f8fafc;">
+          <div style="font-size:12px; font-weight:900; color:#0369a1; margin-bottom:10px; text-transform:uppercase;">&#10133; Registrar Uso / Fraccionamiento de D&iacute;as</div>
+          <div style="display:grid; grid-template-columns:1.3fr 1fr 1fr 90px; gap:10px; margin-bottom:10px;">
+            <div>
+              <label style="font-size:11px; font-weight:800; color:#334155;">Tipo</label>
+              <select id="vacMovTipo" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; font-weight:700; background:#fff; box-sizing:border-box;">
+                <option value="VACACIONES PROGRAMADAS">VACACIONES PROGRAMADAS</option>
+                <option value="ADELANTO DE VACACIONES">ADELANTO DE VACACIONES</option>
+                <option value="A CUENTA DE VACACIONES">A CUENTA DE VACACIONES</option>
+                <option value="REPROGRAMACION">REPROGRAMACI&Oacute;N</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:800; color:#334155;">Fecha Inicio <span style="color:#dc2626;">*</span></label>
+              <input type="date" id="vacMovInicio" onchange="recalcVacMovDias()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; box-sizing:border-box;" />
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:800; color:#334155;">Fecha Fin <span style="color:#dc2626;">*</span></label>
+              <input type="date" id="vacMovFin" onchange="recalcVacMovDias()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; box-sizing:border-box;" />
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:800; color:#334155;">D&iacute;as</label>
+              <input type="number" id="vacMovDias" min="1" max="30" readonly style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #0284c7; font-size:13px; font-weight:900; text-align:center; background:#e0f2fe; color:#0369a1; box-sizing:border-box;" />
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end;">
+            <div>
+              <label style="font-size:11px; font-weight:800; color:#334155;">Documento de Autorizaci&oacute;n</label>
+              <input type="text" id="vacMovDoc" placeholder="Ej. MEMORÁNDUM N° 123-2026..." style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; text-transform:uppercase; box-sizing:border-box;" />
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:800; color:#334155;">Observaci&oacute;n (opcional)</label>
+              <input type="text" id="vacMovObs" placeholder="Detalle adicional..." style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; box-sizing:border-box;" />
+            </div>
+            <button type="button" class="primary" onclick="saveVacMovimiento()" style="height:34px; padding:0 16px; background:linear-gradient(135deg,#0284c7,#0369a1); white-space:nowrap;">&#10004; Registrar D&iacute;as</button>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12px; font-weight:900; color:#06351f; margin-bottom:6px;">&#128203; HISTORIAL DE D&Iacute;AS UTILIZADOS</div>
+          <div style="border:1px solid #e2e8f0; border-radius:8px; overflow:auto;">
+            <table style="width:100%; border-collapse:collapse; font-size:12px;">
+              <thead>
+                <tr style="background:#f1f5f9; color:#334155;">
+                  <th style="padding:7px 8px; text-align:left;">Tipo</th>
+                  <th style="padding:7px 8px; text-align:center;">Desde</th>
+                  <th style="padding:7px 8px; text-align:center;">Hasta</th>
+                  <th style="padding:7px 8px; text-align:center;">D&iacute;as</th>
+                  <th style="padding:7px 8px; text-align:left;">Documento</th>
+                  <th style="padding:7px 8px; text-align:left;">Observaci&oacute;n</th>
+                  <th style="padding:7px 8px; text-align:center;">Acci&oacute;n</th>
+                </tr>
+              </thead>
+              <tbody id="vacDetMovBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot" style="padding:10px 18px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end;">
+        <button type="button" class="secondary" onclick="closeVacDetalleModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -7094,6 +7267,21 @@
     const API_UNIDADES = SUPABASE_URL + '/rest/v1/unidades';
     const API_JEFES = SUPABASE_URL + '/rest/v1/jefes';
     const API_HISTORIAL_MOVIMIENTOS = SUPABASE_URL + '/rest/v1/historial_movimientos';
+    const API_VACACIONES_PROG = SUPABASE_URL + '/rest/v1/vacaciones_programacion';
+    const API_VACACIONES_MOV = SUPABASE_URL + '/rest/v1/vacaciones_movimientos';
+
+    let _vacacionesActivasHoySet = new Set();
+    let _vacacionesAnioFiltro = String(new Date().getFullYear());
+    async function loadVacacionesActivasHoy() {
+      try {
+        const today = getTodayPeruYMD();
+        const data = await req(`${API_VACACIONES_MOV}?select=cip&fecha_inicio=lte.${today}&fecha_fin=gte.${today}`);
+        _vacacionesActivasHoySet = new Set((data || []).map(r => onlyDigits(r.cip)).filter(Boolean));
+      } catch (e) {
+        console.warn('No se pudo cargar vacaciones activas hoy:', e);
+        _vacacionesActivasHoySet = new Set();
+      }
+    }
 
     // Base de datos de Registro de Documentos (Orden de Incorporación)
     const DOCS_SUPABASE_URL = SUPABASE_URL;
@@ -7346,6 +7534,7 @@
       unidades: { title: 'UNIDADES POR DIVISI\u00d3N', api: API_UNIDADES, menu: 'menuUnidades', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
       parte: { title: 'PARTE DE PERSONAL POR DIVISI\u00d3N Y UNIDAD', api: API_PERSONAL, menu: 'menuParte', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
       cap: { title: 'CUADRO DE ASIGNACI\u00d3N DE PERSONAL (C.A.P)', api: API_PERSONAL, menu: 'menuCap', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
+      vacaciones: { title: 'CONTROL DE VACACIONES ANUALES (30 D\u00cdAS)', api: API_VACACIONES_PROG, menu: 'menuVacaciones', optValue: '', optLabel: 'TODOS LOS MESES' },
       cambio_subunidad: { title: 'CAMBIO DE SUBUNIDAD', api: API_PERSONAL, menu: 'menuCambioSubunidad', optValue: '', optLabel: 'TODAS LAS SUBUNIDADES' }
     };
 
@@ -8629,8 +8818,12 @@
           ? getOrFetchMovimientosObservaciones()
           : Promise.resolve(_movObsCache);
 
+        const vacActivasPromise = (tableSnapshot === 'parte' || tableSnapshot === 'cap' || tableSnapshot === 'vacaciones')
+          ? loadVacacionesActivasHoy()
+          : Promise.resolve();
+
         const pageSize = 1000;
-        const orderParam = (tableSnapshot === 'referidos') ? '' : '&order=id.asc';
+        const orderParam = (tableSnapshot === 'referidos') ? '' : (tableSnapshot === 'vacaciones' ? '&order=id.desc' : '&order=id.asc');
 
         const fetchRowsPromise = (async () => {
           if (tableSnapshot === 'personal' || tableSnapshot === 'cambio_subunidad' || tableSnapshot === 'oficiales' || tableSnapshot === 'parte' || tableSnapshot === 'cap') {
@@ -8663,7 +8856,7 @@
           }
         })();
 
-        let [loadedRows, _, movObsMap] = await Promise.all([fetchRowsPromise, catalogsPromise, obsPromise]);
+        let [loadedRows, _, movObsMap] = await Promise.all([fetchRowsPromise, catalogsPromise, obsPromise, vacActivasPromise]);
         if (token !== loadDataToken || tableSnapshot !== currentTable) return;
 
         if (tableSnapshot === 'personal' || tableSnapshot === 'cambio_subunidad' || tableSnapshot === 'oficiales') {
@@ -8677,7 +8870,7 @@
         rows = (loadedRows || []).map(_preindexRow);
         tableSampleRows[tableSnapshot] = (rows && rows[0]) ? rows[0] : null;
         ordenarRegistros(rows);
-        if (currentTable === 'unidades' || currentTable === 'cambio_subunidad' || currentTable === 'oficiales' || currentTable === 'parte' || currentTable === 'cap') {
+        if (currentTable === 'unidades' || currentTable === 'cambio_subunidad' || currentTable === 'oficiales' || currentTable === 'parte' || currentTable === 'cap' || currentTable === 'vacaciones') {
           configureModuleStatusSelect();
         }
         buildAdvancedFilters();
@@ -8901,6 +9094,18 @@
         return;
       }
 
+      if (currentTable === 'vacaciones') {
+        const meses = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+        const prevVal = select.value;
+        select.innerHTML = `<option value="">TODOS LOS MESES</option>` +
+          meses.map(m => `<option value="${m}">MES: ${m}</option>`).join('') +
+          `<option value="__EN_CURSO_HOY__">&#127958;&#65039; DE VACACIONES HOY</option>` +
+          `<option value="__CON_SALDO__">&#9989; CON SALDO DISPONIBLE</option>` +
+          `<option value="__AGOTADO__">&#9940; SALDO AGOTADO (0 D\u00cdAS)</option>`;
+        select.value = prevVal || '';
+        return;
+      }
+
       if (currentTable === 'incorporados_reasignados') {
         select.innerHTML = `
           <option value="">TODOS</option>
@@ -9001,6 +9206,13 @@
           parteModoEl.innerHTML = `<option value="TOTAL">${firstOptLabel}</option><option value="CON_DESCUENTOS">CON DESCUENTOS</option>`;
           parteModoEl.value = 'TOTAL';
           parteModoEl.style.display = 'inline-block';
+        } else if (tableName === 'vacaciones') {
+          const curY = new Date().getFullYear();
+          const years = [curY - 1, curY, curY + 1];
+          if (!_vacacionesAnioFiltro) _vacacionesAnioFiltro = String(curY);
+          parteModoEl.innerHTML = years.map(y => `<option value="${y}">A\u00d1O ${y}</option>`).join('');
+          parteModoEl.value = _vacacionesAnioFiltro;
+          parteModoEl.style.display = 'inline-block';
         } else {
           parteModoEl.style.display = 'none';
         }
@@ -9039,7 +9251,9 @@
             ? 'Buscar oficial o mando por CIP, Grado, Apellidos y Nombres, Cargo o Lista de Revista...'
             : (tableName === 'parte' || tableName === 'cap')
               ? 'Buscar divisi\u00f3n o unidad (ej. DIVOPUS, COMISARIA, DIVINCRI)...'
-              : 'Buscar por nombres, DNI, CIP, unidad, curso, destino...';
+              : (tableName === 'vacaciones')
+                ? 'Buscar efectivo por CIP, Grado, Apellidos y Nombres, Unidad o Documento...'
+                : 'Buscar por nombres, DNI, CIP, unidad, curso, destino...';
       }
       configureModuleStatusSelect();
       updatePrimaryActionButton();
@@ -9064,6 +9278,7 @@
           <th rowspan="2" class="cap-vhead" style="background:#ff9800; color:#000000; border:1px solid #cbd5e1; width:36px;">REF</th>
           <th rowspan="2" class="cap-vhead" style="background:#dc2626; color:#ffffff; border:1px solid #cbd5e1; width:36px;">CURSO</th>
           <th rowspan="2" class="cap-vhead" style="background:#991b1b; color:#fee2e2; border:1px solid #cbd5e1; width:36px;">SOMET.LEY</th>
+          <th rowspan="2" class="cap-vhead" style="background:#0284c7; color:#ffffff; border:1px solid #cbd5e1; width:36px;">VAC</th>
           <th rowspan="2" class="cap-vhead" style="background:#047857; color:#ffffff; border:1px solid #cbd5e1; width:42px;">DISPONIBLE</th>` : '';
         thead.innerHTML = `
           <tr>
@@ -9107,9 +9322,11 @@
         headRow.innerHTML = `<th style="width:48px;">N&deg;</th><th style="width:155px;">CLASIFICACI&Oacute;N</th><th>DPTO / COMISAR&Iacute;A (NIVEL 2)</th><th>SECCI&Oacute;N (NIVEL 3)</th><th>&Aacute;REA (NIVEL 4)</th><th>DENOMINACI&Oacute;N OFICIAL (LISTA DE REVISTA)</th><th style="width:105px;text-align:center;">ACCI&Oacute;N</th>`;
       } else if (currentTable === 'parte') {
         const extraCols = (_parteModo === 'CON_DESCUENTOS')
-          ? `<th style="width:95px;text-align:center;">REFERIDOS</th><th style="width:95px;text-align:center;">CURSO</th><th style="width:115px;text-align:center;">SOMET.LEY</th><th style="width:120px;text-align:center;">DISPONIBLE</th>`
+          ? `<th style="width:95px;text-align:center;">REFERIDOS</th><th style="width:95px;text-align:center;">CURSO</th><th style="width:115px;text-align:center;">SOMET.LEY</th><th style="width:105px;text-align:center;">VACACIONES</th><th style="width:120px;text-align:center;">DISPONIBLE</th>`
           : '';
         headRow.innerHTML = `<th style="width:46px;text-align:center;">N&deg;</th><th>UNIDAD / SUBUNIDAD (LISTA DE REVISTA)</th><th style="width:105px;text-align:center;">OFICIALES</th><th style="width:115px;text-align:center;">SUBOFICIALES</th><th style="width:105px;text-align:center;">PERSONAL CAS</th><th style="width:100px;text-align:center;">TOTAL</th>${extraCols}`;
+      } else if (currentTable === 'vacaciones') {
+        headRow.innerHTML = `<th style="width:44px;text-align:center;">N&deg;</th><th style="width:86px;">CIP</th><th style="width:95px;">GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD (LISTA DE REVISTA)</th><th style="width:66px;text-align:center;">A&Ntilde;O</th><th style="width:120px;text-align:center;">MES PROG.</th><th style="width:76px;text-align:center;">CORRESP.</th><th style="width:76px;text-align:center;">USADOS</th><th style="width:86px;text-align:center;">RESTANTES</th><th style="width:125px;text-align:center;">ESTADO</th><th style="width:190px;text-align:center;">ACCI&Oacute;N</th>`;
       } else if (currentTable === 'incorporados_destacados') {
         headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD ACTUAL</th><th>LISTA REVISTA ANT.</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>FECHA INCORP</th><th>MOTIVO</th><th>DOC. REFERENCIA</th><th>DESTINO</th><th>N° INCLUSIÓN</th><th>F. INCLUSIÓN</th><th>DOC. PONE DISP.</th><th>F. DOC</th><th>F. RETORNO</th><th>DOC. RETORNO</th><th>N° EXCLUSIÓN</th><th>F. EXCLUSIÓN</th><th>OBSERVACIÓN</th>`;
       } else {
@@ -10001,7 +10218,7 @@
 
       const allDataCols = CAP_COL_GROUPS.flatMap(g => g.cols);
       const conDesc = (_parteModo === 'CON_DESCUENTOS');
-      const totalColsCount = 2 + allDataCols.length + 1 + (conDesc ? 4 : 0);
+      const totalColsCount = 2 + allDataCols.length + 1 + (conDesc ? 5 : 0);
       const now = new Date();
       const fechaHora = now.toLocaleDateString('es-PE') + ' ' + now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
       const colLetter = (idxZero) => {
@@ -10045,6 +10262,7 @@
           const refColL = colLetter(2 + allDataCols.length + 1);
           const curColL = colLetter(2 + allDataCols.length + 2);
           const leyColL = colLetter(2 + allDataCols.length + 3);
+          const vacColL = colLetter(2 + allDataCols.length + 4);
           const tgFormula = CAP_COL_GROUPS.map(g => colLetter(2 + allDataCols.indexOf(g.cols[g.cols.length - 1])) + uRow).join('+');
           rowsHtml += `
             <tr>
@@ -10056,7 +10274,8 @@
               <td style="text-align:center; color:#b45309; font-weight:bold;" x:num="${u.referidos}">${u.referidos}</td>
               <td style="text-align:center; color:#dc2626; font-weight:bold;" x:num="${u.curso}">${u.curso}</td>
               <td style="text-align:center; color:#991b1b; font-weight:bold;" x:num="${u.sometidoLey}">${u.sometidoLey}</td>
-              <td style="text-align:center; color:#065f46; font-weight:bold; background:#ecfdf5;" x:num="${u.disponible}" x:fmla="=${tgColL}${uRow}-${refColL}${uRow}-${curColL}${uRow}-${leyColL}${uRow}">${u.disponible}</td>` : ''}
+              <td style="text-align:center; color:#0369a1; font-weight:bold;" x:num="${u.vacaciones}">${u.vacaciones}</td>
+              <td style="text-align:center; color:#065f46; font-weight:bold; background:#ecfdf5;" x:num="${u.disponible}" x:fmla="=${tgColL}${uRow}-${refColL}${uRow}-${curColL}${uRow}-${leyColL}${uRow}-${vacColL}${uRow}">${u.disponible}</td>` : ''}
             </tr>`;
         });
 
@@ -10071,6 +10290,7 @@
         const subRefCol = colLetter(2 + allDataCols.length + 1);
         const subCurCol = colLetter(2 + allDataCols.length + 2);
         const subLeyCol = colLetter(2 + allDataCols.length + 3);
+        const subVacCol = colLetter(2 + allDataCols.length + 4);
         rowsHtml += `
           <tr>
             <td colspan="2" style="background:#fef3c7; font-weight:bold; text-align:left; padding:5px;">SUB TOTAL (${esc(d.division)})</td>
@@ -10080,7 +10300,8 @@
             <td style="text-align:center; font-weight:bold; background:#ffedd5; color:#9a3412;" x:num="${d.referidos}" x:fmla="=SUM(${subRefCol}${startUnitRow}:${subRefCol}${endUnitRow})">${d.referidos}</td>
             <td style="text-align:center; font-weight:bold; background:#fee2e2; color:#991b1b;" x:num="${d.curso}" x:fmla="=SUM(${subCurCol}${startUnitRow}:${subCurCol}${endUnitRow})">${d.curso}</td>
             <td style="text-align:center; font-weight:bold; background:#fecaca; color:#7f1d1d;" x:num="${d.sometidoLey}" x:fmla="=SUM(${subLeyCol}${startUnitRow}:${subLeyCol}${endUnitRow})">${d.sometidoLey}</td>
-            <td style="text-align:center; font-weight:bold; background:#d1fae5; color:#065f46;" x:num="${d.disponible}" x:fmla="=${subTgCol}${subRow}-${subRefCol}${subRow}-${subCurCol}${subRow}-${subLeyCol}${subRow}">${d.disponible}</td>` : ''}
+            <td style="text-align:center; font-weight:bold; background:#e0f2fe; color:#0369a1;" x:num="${d.vacaciones}" x:fmla="=SUM(${subVacCol}${startUnitRow}:${subVacCol}${endUnitRow})">${d.vacaciones}</td>
+            <td style="text-align:center; font-weight:bold; background:#d1fae5; color:#065f46;" x:num="${d.disponible}" x:fmla="=${subTgCol}${subRow}-${subRefCol}${subRow}-${subCurCol}${subRow}-${subLeyCol}${subRow}-${subVacCol}${subRow}">${d.disponible}</td>` : ''}
           </tr>`;
       });
 
@@ -10095,10 +10316,12 @@
       const refColL = colLetter(2 + allDataCols.length + 1);
       const curColL = colLetter(2 + allDataCols.length + 2);
       const leyColL = colLetter(2 + allDataCols.length + 3);
+      const vacColL = colLetter(2 + allDataCols.length + 4);
       const grandTgFmla = subTotalRows.map(r => tgColL + r).join('+') || '0';
       const grandRefFmla = subTotalRows.map(r => refColL + r).join('+') || '0';
       const grandCurFmla = subTotalRows.map(r => curColL + r).join('+') || '0';
       const grandLeyFmla = subTotalRows.map(r => leyColL + r).join('+') || '0';
+      const grandVacFmla = subTotalRows.map(r => vacColL + r).join('+') || '0';
       rowsHtml += `
         <tr>
           <td colspan="2" style="background:#06351f; color:#fde047; font-weight:bold; text-align:right; padding:7px;">TOTAL GENERAL REGPOL HU\u00c1NUCO</td>
@@ -10108,7 +10331,8 @@
           <td style="text-align:center; font-weight:bold; background:#ff9800; color:#000000; font-size:12px;" x:num="${capData.totals.referidos}" x:fmla="=${grandRefFmla}">${capData.totals.referidos}</td>
           <td style="text-align:center; font-weight:bold; background:#dc2626; color:#ffffff; font-size:12px;" x:num="${capData.totals.curso}" x:fmla="=${grandCurFmla}">${capData.totals.curso}</td>
           <td style="text-align:center; font-weight:bold; background:#991b1b; color:#fee2e2; font-size:12px;" x:num="${capData.totals.sometidoLey}" x:fmla="=${grandLeyFmla}">${capData.totals.sometidoLey}</td>
-          <td style="text-align:center; font-weight:bold; background:#047857; color:#ffffff; font-size:13px;" x:num="${capData.totals.disponible}" x:fmla="=${tgColL}${grandRow}-${refColL}${grandRow}-${curColL}${grandRow}-${leyColL}${grandRow}">${capData.totals.disponible}</td>` : ''}
+          <td style="text-align:center; font-weight:bold; background:#0284c7; color:#ffffff; font-size:12px;" x:num="${capData.totals.vacaciones}" x:fmla="=${grandVacFmla}">${capData.totals.vacaciones}</td>
+          <td style="text-align:center; font-weight:bold; background:#047857; color:#ffffff; font-size:13px;" x:num="${capData.totals.disponible}" x:fmla="=${tgColL}${grandRow}-${refColL}${grandRow}-${curColL}${grandRow}-${leyColL}${grandRow}-${vacColL}${grandRow}">${capData.totals.disponible}</td>` : ''}
         </tr>`;
 
       const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"></head><body>
@@ -10125,6 +10349,7 @@
               <th rowspan="2" style="background:#ff9800; color:#000000; font-weight:bold;">REF</th>
               <th rowspan="2" style="background:#dc2626; color:#ffffff; font-weight:bold;">CURSO</th>
               <th rowspan="2" style="background:#991b1b; color:#fee2e2; font-weight:bold;">SOMET.LEY</th>
+              <th rowspan="2" style="background:#0284c7; color:#ffffff; font-weight:bold;">VAC</th>
               <th rowspan="2" style="background:#047857; color:#ffffff; font-weight:bold;">DISPONIBLE</th>` : ''}
             </tr>
             <tr>${subHeaders}</tr>
@@ -10145,6 +10370,11 @@
     let _parteModo = 'TOTAL';
 
     function onParteModoChange(val) {
+      if (currentTable === 'vacaciones') {
+        _vacacionesAnioFiltro = String(val || new Date().getFullYear());
+        render();
+        return;
+      }
       _parteModo = (val === 'CON_DESCUENTOS') ? 'CON_DESCUENTOS' : 'TOTAL';
       setTableHeaders();
       render();
@@ -10211,6 +10441,7 @@
             referidos: 0,
             curso: 0,
             sometidoLey: 0,
+            vacaciones: 0,
             disponible: 0
           });
         }
@@ -10233,6 +10464,7 @@
             referidos: 0,
             curso: 0,
             sometidoLey: 0,
+            vacaciones: 0,
             disponible: 0,
             records: []
           });
@@ -10293,7 +10525,9 @@
         target.unitObj.total++;
         target.divObj.total++;
 
+        const cipDigits = onlyDigits(firstValue(r, ['cip', 'CIP']) || '');
         const sitUpper = String(firstValue(r, ['situacion_actual', 'SITUACIÓN ACTUAL', 'SITUACION ACTUAL', 'situacion']) || '').trim().toUpperCase();
+        const enVacacionesHoy = (cipDigits && _vacacionesActivasHoySet.has(cipDigits)) || sitUpper.includes('VACACION');
         if (sitUpper.includes('REFERID')) {
           target.unitObj.referidos++;
           target.divObj.referidos++;
@@ -10303,10 +10537,13 @@
         } else if (sitUpper.includes('SOMETID') || sitUpper.includes('LEY')) {
           target.unitObj.sometidoLey++;
           target.divObj.sometidoLey++;
+        } else if (enVacacionesHoy) {
+          target.unitObj.vacaciones++;
+          target.divObj.vacaciones++;
         }
 
-        target.unitObj.disponible = Math.max(0, target.unitObj.total - target.unitObj.referidos - target.unitObj.curso - target.unitObj.sometidoLey);
-        target.divObj.disponible = Math.max(0, target.divObj.total - target.divObj.referidos - target.divObj.curso - target.divObj.sometidoLey);
+        target.unitObj.disponible = Math.max(0, target.unitObj.total - target.unitObj.referidos - target.unitObj.curso - target.unitObj.sometidoLey - target.unitObj.vacaciones);
+        target.divObj.disponible = Math.max(0, target.divObj.total - target.divObj.referidos - target.divObj.curso - target.divObj.sometidoLey - target.divObj.vacaciones);
         target.unitObj.records.push(r);
       });
 
@@ -10331,7 +10568,8 @@
           const referidos = units.reduce((s, u) => s + u.referidos, 0);
           const curso = units.reduce((s, u) => s + u.curso, 0);
           const sometidoLey = units.reduce((s, u) => s + u.sometidoLey, 0);
-          const disponible = Math.max(0, total - referidos - curso - sometidoLey);
+          const vacaciones = units.reduce((s, u) => s + u.vacaciones, 0);
+          const disponible = Math.max(0, total - referidos - curso - sometidoLey - vacaciones);
           return {
             division: d.division,
             divisionNombre: d.divisionNombre,
@@ -10343,6 +10581,7 @@
             referidos,
             curso,
             sometidoLey,
+            vacaciones,
             disponible
           };
         })
@@ -10366,10 +10605,11 @@
         acc.referidos += d.referidos;
         acc.curso += d.curso;
         acc.sometidoLey += d.sometidoLey;
+        acc.vacaciones += d.vacaciones;
         acc.disponible += d.disponible;
         acc.unitsCount += d.units.length;
         return acc;
-      }, { oficiales: 0, suboficiales: 0, cas: 0, total: 0, referidos: 0, curso: 0, sometidoLey: 0, disponible: 0, unitsCount: 0, divisionsCount: divisions.length });
+      }, { oficiales: 0, suboficiales: 0, cas: 0, total: 0, referidos: 0, curso: 0, sometidoLey: 0, vacaciones: 0, disponible: 0, unitsCount: 0, divisionsCount: divisions.length });
 
       return { divisions, totals };
     }
@@ -10387,8 +10627,8 @@
       const fechaHora = now.toLocaleDateString('es-PE') + ' ' + now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
       const filtroTexto = divVal ? `DIVISI\u00d3N: ${divVal}` : 'TODAS LAS DIVISIONES';
       const conDesc = (_parteModo === 'CON_DESCUENTOS');
-      const colSpanAll = conDesc ? 10 : 6;
-      const modoTexto = conDesc ? 'CON DESCUENTOS (REFERIDOS, CURSO Y SOMET.LEY)' : 'TOTAL';
+      const colSpanAll = conDesc ? 11 : 6;
+      const modoTexto = conDesc ? 'CON DESCUENTOS (REFERIDOS, CURSO, SOMET.LEY Y VACACIONES)' : 'TOTAL';
 
       let rowsHtml = '';
       let rowIdx = 4; // Filas 1-3 corresponden al encabezado (thead)
@@ -10411,7 +10651,8 @@
             <td style="background:#ff9800; color:#000000; font-weight:bold; text-align:center;" x:num="${d.referidos}" x:fmla="=SUM(G${startUnitRow}:G${endUnitRow})">${d.referidos}</td>
             <td style="background:#dc2626; color:#ffffff; font-weight:bold; text-align:center;" x:num="${d.curso}" x:fmla="=SUM(H${startUnitRow}:H${endUnitRow})">${d.curso}</td>
             <td style="background:#991b1b; color:#fee2e2; font-weight:bold; text-align:center;" x:num="${d.sometidoLey}" x:fmla="=SUM(I${startUnitRow}:I${endUnitRow})">${d.sometidoLey}</td>
-            <td style="background:#065f46; color:#ffffff; font-weight:bold; text-align:center;" x:num="${d.disponible}" x:fmla="=F${divRow}-G${divRow}-H${divRow}-I${divRow}">${d.disponible}</td>` : ''}
+            <td style="background:#0284c7; color:#ffffff; font-weight:bold; text-align:center;" x:num="${d.vacaciones}" x:fmla="=SUM(J${startUnitRow}:J${endUnitRow})">${d.vacaciones}</td>
+            <td style="background:#065f46; color:#ffffff; font-weight:bold; text-align:center;" x:num="${d.disponible}" x:fmla="=F${divRow}-G${divRow}-H${divRow}-I${divRow}-J${divRow}">${d.disponible}</td>` : ''}
           </tr>`;
 
         d.units.forEach((u, idx) => {
@@ -10431,7 +10672,8 @@
               <td style="text-align:center; color:#b45309; font-weight:bold;" x:num="${u.referidos}">${u.referidos}</td>
               <td style="text-align:center; color:#dc2626; font-weight:bold;" x:num="${u.curso}">${u.curso}</td>
               <td style="text-align:center; color:#991b1b; font-weight:bold;" x:num="${u.sometidoLey}">${u.sometidoLey}</td>
-              <td style="text-align:center; color:#065f46; font-weight:bold;" x:num="${u.disponible}" x:fmla="=F${uRow}-G${uRow}-H${uRow}-I${uRow}">${u.disponible}</td>` : ''}
+              <td style="text-align:center; color:#0369a1; font-weight:bold;" x:num="${u.vacaciones}">${u.vacaciones}</td>
+              <td style="text-align:center; color:#065f46; font-weight:bold;" x:num="${u.disponible}" x:fmla="=F${uRow}-G${uRow}-H${uRow}-I${uRow}-J${uRow}">${u.disponible}</td>` : ''}
             </tr>`;
         });
       });
@@ -10444,6 +10686,7 @@
       const sumDivG = divRows.map(r => 'G' + r).join('+') || '0';
       const sumDivH = divRows.map(r => 'H' + r).join('+') || '0';
       const sumDivI = divRows.map(r => 'I' + r).join('+') || '0';
+      const sumDivJ = divRows.map(r => 'J' + r).join('+') || '0';
 
       rowsHtml += `
         <tr>
@@ -10456,7 +10699,8 @@
           <td style="background:#ffedd5; color:#9a3412; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.referidos}" x:fmla="=${sumDivG}">${t.referidos}</td>
           <td style="background:#fee2e2; color:#991b1b; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.curso}" x:fmla="=${sumDivH}">${t.curso}</td>
           <td style="background:#fecaca; color:#7f1d1d; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.sometidoLey}" x:fmla="=${sumDivI}">${t.sometidoLey}</td>
-          <td style="background:#065f46; color:#ffffff; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.disponible}" x:fmla="=F${totalRow}-G${totalRow}-H${totalRow}-I${totalRow}">${t.disponible}</td>` : ''}
+          <td style="background:#bae6fd; color:#0369a1; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.vacaciones}" x:fmla="=${sumDivJ}">${t.vacaciones}</td>
+          <td style="background:#065f46; color:#ffffff; font-weight:bold; text-align:center; font-size:13px;" x:num="${t.disponible}" x:fmla="=F${totalRow}-G${totalRow}-H${totalRow}-I${totalRow}-J${totalRow}">${t.disponible}</td>` : ''}
         </tr>`;
 
       const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"></head><body>
@@ -10475,6 +10719,7 @@
               <th style="background:#ff9800; color:#000000; width:100px;">REFERIDOS</th>
               <th style="background:#dc2626; color:#ffffff; width:95px;">CURSO</th>
               <th style="background:#991b1b; color:#fee2e2; width:100px;">SOMET.LEY</th>
+              <th style="background:#0284c7; color:#ffffff; width:100px;">VACACIONES</th>
               <th style="background:#047857; color:#ffffff; width:110px;">DISPONIBLE</th>` : ''}
             </tr>
           </thead>
@@ -10491,6 +10736,381 @@
     }
 
     let _parteRenderedUnits = [];
+
+    // ==========================================
+    // MÓDULO DE VACACIONES ANUALES (30 DÍAS)
+    // ==========================================
+    let _vacSearchTimer = null;
+    let _vacSearchMatches = [];
+
+    function openVacProgramarModal(progId = null) {
+      const modal = document.getElementById('vacProgramarModal');
+      if (!modal) return;
+      const rec = progId ? (rows || []).find(r => String(r.id) === String(progId)) : null;
+      document.getElementById('vacProgId').value = rec ? String(rec.id) : '';
+      document.getElementById('vacProgModalTitle').innerHTML = rec
+        ? '&#9999;&#65039; Editar Programaci&oacute;n de Vacaciones'
+        : '&#127958;&#65039; Programar Vacaciones Anuales (30 d&iacute;as)';
+      document.getElementById('vacProgSearchWrap').style.display = rec ? 'none' : 'block';
+      document.getElementById('vacProgSearchInput').value = '';
+      document.getElementById('vacProgSearchResults').style.display = 'none';
+      document.getElementById('vacProgCip').value = rec ? (rec.cip || '') : '';
+      document.getElementById('vacProgGrado').value = rec ? (rec.grado || '') : '';
+      document.getElementById('vacProgNombres').value = rec ? (rec.apellidos_nombres || '') : '';
+      document.getElementById('vacProgUnidad').value = rec ? (rec.lista_de_revista || '') : '';
+      document.getElementById('vacProgAnio').value = rec ? String(rec.anio || _vacacionesAnioFiltro) : String(_vacacionesAnioFiltro || new Date().getFullYear());
+      document.getElementById('vacProgMes').value = rec ? String(rec.mes_programado || 'ENERO').toUpperCase() : 'ENERO';
+      document.getElementById('vacProgDiasCorr').value = rec ? String(rec.dias_correspondientes ?? 30) : '30';
+      document.getElementById('vacProgDoc').value = rec ? (rec.documento_programacion || '') : '';
+      document.getElementById('vacProgObs').value = rec ? (rec.observacion || '') : '';
+      const delBtn = document.getElementById('vacProgDeleteBtn');
+      if (delBtn) delBtn.style.display = (rec && canEdit()) ? 'inline-block' : 'none';
+      modal.style.display = 'flex';
+    }
+
+    function closeVacProgramarModal() {
+      const modal = document.getElementById('vacProgramarModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function searchPersonalForVacaciones(qText) {
+      const resBox = document.getElementById('vacProgSearchResults');
+      if (!resBox) return;
+      const q = String(qText || '').trim();
+      if (q.length < 2) {
+        resBox.style.display = 'none';
+        resBox.innerHTML = '';
+        return;
+      }
+      clearTimeout(_vacSearchTimer);
+      _vacSearchTimer = setTimeout(async () => {
+        try {
+          const safeQ = q.replace(/[%*,()]/g, ' ').trim();
+          const digits = onlyDigits(safeQ);
+          const filter = digits && digits.length >= 4
+            ? `or=(cip.ilike.*${encodeURIComponent(digits)}*,apellidos_nombres.ilike.*${encodeURIComponent(safeQ)}*)`
+            : `or=(apellidos_nombres.ilike.*${encodeURIComponent(safeQ)}*,cip.ilike.*${encodeURIComponent(safeQ)}*)`;
+          const data = await req(`${API_PERSONAL}?select=cip,grado,apellidos_nombres,lista_de_revista&${filter}&limit=15`);
+          _vacSearchMatches = data || [];
+          if (!_vacSearchMatches.length) {
+            resBox.innerHTML = '<div style="padding:10px; font-size:12px; color:#64748b;">No se encontraron efectivos con ese criterio.</div>';
+            resBox.style.display = 'block';
+            return;
+          }
+          resBox.innerHTML = _vacSearchMatches.map((p, i) => `
+            <div onclick="selectPersonalForVacaciones(${i})" style="padding:8px 10px; cursor:pointer; border-bottom:1px solid #f1f5f9; font-size:12px;" onmouseover="this.style.background='#f0f9ff'" onmouseout="this.style.background='#fff'">
+              <b>${esc(p.grado || '')} ${esc(p.apellidos_nombres || '')}</b> &middot; <span style="color:#0369a1; font-weight:800;">CIP ${esc(p.cip || '')}</span>
+              <div style="font-size:11px; color:#64748b;">${esc(p.lista_de_revista || '')}</div>
+            </div>`).join('');
+          resBox.style.display = 'block';
+        } catch (err) {
+          console.error(err);
+        }
+      }, 220);
+    }
+
+    function selectPersonalForVacaciones(idx) {
+      const p = _vacSearchMatches[idx];
+      if (!p) return;
+      document.getElementById('vacProgCip').value = String(p.cip || '').trim();
+      document.getElementById('vacProgGrado').value = String(p.grado || '').trim();
+      document.getElementById('vacProgNombres').value = String(p.apellidos_nombres || '').trim();
+      document.getElementById('vacProgUnidad').value = String(p.lista_de_revista || '').trim();
+      const resBox = document.getElementById('vacProgSearchResults');
+      if (resBox) resBox.style.display = 'none';
+    }
+
+    async function saveVacProgramacion() {
+      const id = document.getElementById('vacProgId').value.trim();
+      const cip = document.getElementById('vacProgCip').value.trim();
+      const grado = document.getElementById('vacProgGrado').value.trim().toUpperCase();
+      const nombres = document.getElementById('vacProgNombres').value.trim().toUpperCase();
+      const unidad = document.getElementById('vacProgUnidad').value.trim().toUpperCase();
+      const anio = parseInt(document.getElementById('vacProgAnio').value, 10);
+      const mes = document.getElementById('vacProgMes').value.trim().toUpperCase();
+      const diasCorr = parseInt(document.getElementById('vacProgDiasCorr').value, 10) || 30;
+      const doc = document.getElementById('vacProgDoc').value.trim().toUpperCase();
+      const obs = document.getElementById('vacProgObs').value.trim();
+
+      if (!cip || !nombres || !anio || !mes) {
+        toast('Complete CIP, Apellidos y Nombres, Año y Mes Programado', 'warning');
+        return;
+      }
+
+      const payload = {
+        cip,
+        grado: grado || null,
+        apellidos_nombres: nombres,
+        lista_de_revista: unidad || null,
+        anio,
+        mes_programado: mes,
+        dias_correspondientes: diasCorr,
+        documento_programacion: doc || null,
+        observacion: obs || null,
+        actualizado_en: new Date().toISOString()
+      };
+
+      try {
+        if (id) {
+          await req(`${API_VACACIONES_PROG}?id=eq.${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify(payload)
+          });
+          toast('Programación de vacaciones actualizada', 'success');
+        } else {
+          payload.dias_usados = 0;
+          payload.estado = 'PROGRAMADO';
+          await req(API_VACACIONES_PROG, {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          toast('Vacaciones anuales programadas correctamente', 'success');
+        }
+        _vacacionesAnioFiltro = String(anio);
+        const modoSel = document.getElementById('parteModoSelect');
+        if (modoSel && currentTable === 'vacaciones') modoSel.value = _vacacionesAnioFiltro;
+        closeVacProgramarModal();
+        await loadData();
+      } catch (err) {
+        const msg = String(err?.message || err || '');
+        if (msg.includes('uq_vacaciones_cip_anio') || msg.includes('23505') || msg.toLowerCase().includes('duplicate')) {
+          toast(`El efectivo con CIP ${cip} ya tiene vacaciones programadas para el año ${anio}`, 'warning');
+        } else {
+          toast('Error al guardar programación: ' + msg, 'error');
+        }
+      }
+    }
+
+    async function deleteVacProgramacion() {
+      const id = document.getElementById('vacProgId').value.trim();
+      if (!id) return;
+      if (!confirm('¿Eliminar esta programación anual y todo su historial de días utilizados?')) return;
+      try {
+        await req(`${API_VACACIONES_PROG}?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+        toast('Programación eliminada', 'success');
+        closeVacProgramarModal();
+        await loadData();
+      } catch (err) {
+        toast('Error al eliminar: ' + (err?.message || err), 'error');
+      }
+    }
+
+    async function openVacDetalleModal(progId) {
+      const modal = document.getElementById('vacDetalleModal');
+      if (!modal) return;
+      const rec = (rows || []).find(r => String(r.id) === String(progId));
+      if (!rec) {
+        toast('No se encontró la programación seleccionada', 'warning');
+        return;
+      }
+      document.getElementById('vacDetProgId').value = String(rec.id);
+      document.getElementById('vacDetTitle').textContent = `${rec.grado || ''} ${rec.apellidos_nombres || ''}`.trim();
+      document.getElementById('vacDetSub').textContent = `CIP ${rec.cip || ''} · ${rec.lista_de_revista || 'SIN UNIDAD'} · Año ${rec.anio || ''} · Mes Programado: ${rec.mes_programado || ''}`;
+
+      const corr = Number(rec.dias_correspondientes ?? 30);
+      const usados = Number(rec.dias_usados ?? 0);
+      const rest = (rec.dias_restantes !== undefined && rec.dias_restantes !== null) ? Number(rec.dias_restantes) : Math.max(0, corr - usados);
+      document.getElementById('vacDetCorr').textContent = String(corr);
+      document.getElementById('vacDetUsados').textContent = String(usados);
+      document.getElementById('vacDetRestantes').textContent = String(rest);
+
+      const formCard = document.getElementById('vacMovFormCard');
+      if (formCard) formCard.style.display = canEdit() ? 'block' : 'none';
+      const today = getTodayPeruYMD();
+      document.getElementById('vacMovInicio').value = today;
+      document.getElementById('vacMovFin').value = today;
+      document.getElementById('vacMovDias').value = '1';
+      document.getElementById('vacMovDoc').value = '';
+      document.getElementById('vacMovObs').value = '';
+
+      modal.style.display = 'flex';
+      await loadVacMovimientosTable(rec.id);
+    }
+
+    function closeVacDetalleModal() {
+      const modal = document.getElementById('vacDetalleModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function recalcVacMovDias() {
+      const ini = document.getElementById('vacMovInicio')?.value;
+      const fin = document.getElementById('vacMovFin')?.value;
+      const diasEl = document.getElementById('vacMovDias');
+      if (!diasEl) return;
+      if (!ini || !fin) {
+        diasEl.value = '';
+        return;
+      }
+      const d1 = new Date(ini + 'T00:00:00');
+      const d2 = new Date(fin + 'T00:00:00');
+      const diff = Math.floor((d2 - d1) / 86400000) + 1;
+      diasEl.value = diff > 0 ? String(diff) : '0';
+    }
+
+    async function loadVacMovimientosTable(progId) {
+      const tbody = document.getElementById('vacDetMovBody');
+      if (!tbody) return;
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:14px; color:#64748b;">Cargando historial...</td></tr>';
+      try {
+        const movs = await req(`${API_VACACIONES_MOV}?programacion_id=eq.${encodeURIComponent(progId)}&order=fecha_inicio.desc,id.desc`);
+        if (!movs || !movs.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:16px; color:#64748b; font-weight:700;">Aún no se han registrado días utilizados en este año.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = movs.map(m => `
+          <tr style="border-top:1px solid #e2e8f0;">
+            <td style="padding:7px 8px; font-weight:700; color:#0f172a;">${esc(m.tipo || '')}</td>
+            <td style="padding:7px 8px; text-align:center;">${esc(formatDateDisplay(m.fecha_inicio))}</td>
+            <td style="padding:7px 8px; text-align:center;">${esc(formatDateDisplay(m.fecha_fin))}</td>
+            <td style="padding:7px 8px; text-align:center; font-weight:900; color:#0369a1;">${Number(m.dias_usados || 0)}</td>
+            <td style="padding:7px 8px;">${esc(m.documento_autorizacion || '\u2014')}</td>
+            <td style="padding:7px 8px; color:#475569;">${esc(m.observacion || '\u2014')}</td>
+            <td style="padding:7px 8px; text-align:center;">
+              ${canEdit() ? `<button type="button" class="secondary" onclick="deleteVacMovimiento(${Number(m.id)}, ${Number(progId)})" style="padding:2px 8px; min-height:24px; font-size:11px; color:#dc2626; border-color:#fecaca;">&#128465;</button>` : '\u2014'}
+            </td>
+          </tr>`).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:14px; color:#dc2626;">Error al cargar movimientos: ${esc(err?.message || err)}</td></tr>`;
+      }
+    }
+
+    async function syncVacProgramacionBalance(progId) {
+      const rec = (rows || []).find(r => String(r.id) === String(progId));
+      const corr = Number(rec?.dias_correspondientes ?? 30);
+      const movs = await req(`${API_VACACIONES_MOV}?programacion_id=eq.${encodeURIComponent(progId)}&select=dias_usados`);
+      const totalUsados = (movs || []).reduce((s, m) => s + Number(m.dias_usados || 0), 0);
+      const restantes = Math.max(0, corr - totalUsados);
+      const estado = restantes <= 0 ? 'USO TOTAL' : (totalUsados > 0 ? 'EN USO PARCIAL' : 'PROGRAMADO');
+      await req(`${API_VACACIONES_PROG}?id=eq.${encodeURIComponent(progId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ dias_usados: totalUsados, estado, actualizado_en: new Date().toISOString() })
+      });
+      document.getElementById('vacDetUsados').textContent = String(totalUsados);
+      document.getElementById('vacDetRestantes').textContent = String(restantes);
+    }
+
+    async function saveVacMovimiento() {
+      const progId = document.getElementById('vacDetProgId').value.trim();
+      const rec = (rows || []).find(r => String(r.id) === String(progId));
+      if (!rec) return;
+
+      const tipo = document.getElementById('vacMovTipo').value;
+      const inicio = document.getElementById('vacMovInicio').value;
+      const fin = document.getElementById('vacMovFin').value;
+      const dias = parseInt(document.getElementById('vacMovDias').value, 10) || 0;
+      const doc = document.getElementById('vacMovDoc').value.trim().toUpperCase();
+      const obs = document.getElementById('vacMovObs').value.trim();
+
+      if (!inicio || !fin || dias <= 0) {
+        toast('Seleccione un rango de fechas válido (Fecha Fin mayor o igual a Fecha Inicio)', 'warning');
+        return;
+      }
+      const corr = Number(rec.dias_correspondientes ?? 30);
+      const usados = Number(rec.dias_usados ?? 0);
+      const rest = (rec.dias_restantes !== undefined && rec.dias_restantes !== null) ? Number(rec.dias_restantes) : Math.max(0, corr - usados);
+      if (dias > rest) {
+        toast(`No puede registrar ${dias} días porque el saldo disponible es de ${rest} días`, 'warning');
+        return;
+      }
+
+      try {
+        await req(API_VACACIONES_MOV, {
+          method: 'POST',
+          body: JSON.stringify({
+            programacion_id: Number(progId),
+            cip: String(rec.cip || '').trim(),
+            anio: Number(rec.anio),
+            tipo,
+            fecha_inicio: inicio,
+            fecha_fin: fin,
+            dias_usados: dias,
+            documento_autorizacion: doc || null,
+            observacion: obs || null,
+            registrado_por: _getSessionCip() || null
+          })
+        });
+        await syncVacProgramacionBalance(progId);
+        await loadVacMovimientosTable(progId);
+        await loadData();
+        toast(`Se registraron ${dias} días de vacaciones`, 'success');
+      } catch (err) {
+        toast('Error al registrar días: ' + (err?.message || err), 'error');
+      }
+    }
+
+    async function deleteVacMovimiento(movId, progId) {
+      if (!confirm('¿Eliminar este registro de uso de vacaciones y restaurar los días al saldo?')) return;
+      try {
+        await req(`${API_VACACIONES_MOV}?id=eq.${encodeURIComponent(movId)}`, { method: 'DELETE' });
+        await syncVacProgramacionBalance(progId);
+        await loadVacMovimientosTable(progId);
+        await loadData();
+        toast('Registro eliminado y saldo actualizado', 'success');
+      } catch (err) {
+        toast('Error al eliminar movimiento: ' + (err?.message || err), 'error');
+      }
+    }
+
+    function exportVacacionesExcel() {
+      const anio = _vacacionesAnioFiltro || new Date().getFullYear();
+      const filteredRows = (rows || []).filter(r => String(r.anio || '') === String(anio));
+      if (!filteredRows.length) {
+        toast('No hay registros de vacaciones para exportar', 'warning');
+        return;
+      }
+      const now = new Date();
+      const fechaHora = now.toLocaleDateString('es-PE') + ' ' + now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+      const bodyHtml = filteredRows.map((r, idx) => {
+        const corr = Number(r.dias_correspondientes ?? 30);
+        const usados = Number(r.dias_usados ?? 0);
+        const rest = Math.max(0, corr - usados);
+        const rowNum = idx + 4;
+        return `
+          <tr>
+            <td style="text-align:center;" x:num="${idx + 1}">${idx + 1}</td>
+            <td style="mso-number-format:'\\@';">${esc(r.cip || '')}</td>
+            <td>${esc(r.grado || '')}</td>
+            <td>${esc(r.apellidos_nombres || '')}</td>
+            <td>${esc(r.lista_de_revista || '')}</td>
+            <td style="text-align:center;" x:num="${r.anio || anio}">${esc(r.anio || anio)}</td>
+            <td style="text-align:center;">${esc(r.mes_programado || '')}</td>
+            <td style="text-align:center;" x:num="${corr}">${corr}</td>
+            <td style="text-align:center;" x:num="${usados}">${usados}</td>
+            <td style="text-align:center; font-weight:bold;" x:num="${rest}" x:fmla="=H${rowNum}-I${rowNum}">${rest}</td>
+            <td>${esc(r.estado || '')}</td>
+            <td>${esc(r.documento_programacion || '')}</td>
+          </tr>`;
+      }).join('');
+      const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"></head><body>
+        <table border="1" style="border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;">
+          <thead>
+            <tr><th colspan="12" style="background:#0284c7; color:#ffffff; font-size:14px; padding:8px;">CONTROL DE VACACIONES ANUALES (${anio}) &mdash; REGI\u00d3N POLICIAL HU\u00c1NUCO</th></tr>
+            <tr><th colspan="12" style="background:#f8fafc; color:#06351f; font-size:11px; padding:5px;">Emitido: ${esc(fechaHora)}</th></tr>
+            <tr>
+              <th style="background:#06351f; color:#fff;">N&deg;</th>
+              <th style="background:#06351f; color:#fff;">CIP</th>
+              <th style="background:#06351f; color:#fff;">GRADO</th>
+              <th style="background:#06351f; color:#fff;">APELLIDOS Y NOMBRES</th>
+              <th style="background:#06351f; color:#fff;">UNIDAD (LISTA DE REVISTA)</th>
+              <th style="background:#06351f; color:#fff;">A&Ntilde;O</th>
+              <th style="background:#06351f; color:#fff;">MES PROG.</th>
+              <th style="background:#0369a1; color:#fff;">CORRESP.</th>
+              <th style="background:#c2410c; color:#fff;">USADOS</th>
+              <th style="background:#047857; color:#fff;">RESTANTES</th>
+              <th style="background:#06351f; color:#fff;">ESTADO</th>
+              <th style="background:#06351f; color:#fff;">DOCUMENTO</th>
+            </tr>
+          </thead>
+          <tbody>${bodyHtml}</tbody>
+        </table>
+      </body></html>`;
+      const blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `vacaciones_${anio}_regpol_huanuco.xls`;
+      a.click();
+      toast(`Vacaciones ${anio} exportadas a Excel (${filteredRows.length} registros)`, 'success');
+    }
 
     function openParteUnidadModal(unitIdx) {
       const item = _parteRenderedUnits[unitIdx];
@@ -10680,7 +11300,7 @@
         const capData = buildCapData(rows, q, divFilter, _parteSoloConPersonal);
         const allDataCols = CAP_COL_GROUPS.flatMap(g => g.cols);
         const conDesc = (_parteModo === 'CON_DESCUENTOS');
-        const totalColsCount = 2 + allDataCols.length + 1 + (conDesc ? 4 : 0);
+        const totalColsCount = 2 + allDataCols.length + 1 + (conDesc ? 5 : 0);
         _parteRenderedUnits = [];
 
         if (!capData.divisions.length) {
@@ -10717,6 +11337,7 @@
                 <td class="cap-cell" style="color:${u.referidos > 0 ? '#b45309' : '#94a3b8'}; font-weight:${u.referidos > 0 ? '800' : '500'}; background:#fff7ed;">${u.referidos}</td>
                 <td class="cap-cell" style="color:${u.curso > 0 ? '#dc2626' : '#94a3b8'}; font-weight:${u.curso > 0 ? '800' : '500'}; background:#fef2f2;">${u.curso}</td>
                 <td class="cap-cell" style="color:${u.sometidoLey > 0 ? '#991b1b' : '#94a3b8'}; font-weight:${u.sometidoLey > 0 ? '800' : '500'}; background:#fef2f2;">${u.sometidoLey}</td>
+                <td class="cap-cell" style="color:${u.vacaciones > 0 ? '#0369a1' : '#94a3b8'}; font-weight:${u.vacaciones > 0 ? '800' : '500'}; background:#e0f2fe;">${u.vacaciones}</td>
                 <td class="cap-cell" style="color:#065f46; font-weight:900; background:#ecfdf5;">${u.disponible}</td>` : ''}
               </tr>`;
           });
@@ -10735,6 +11356,7 @@
               <td class="cap-cell" style="font-weight:900; background:#ffedd5; color:#9a3412; border-top:1.5px solid #cbd5e1; border-bottom:2px solid #94a3b8;">${d.referidos}</td>
               <td class="cap-cell" style="font-weight:900; background:#fee2e2; color:#991b1b; border-top:1.5px solid #cbd5e1; border-bottom:2px solid #94a3b8;">${d.curso}</td>
               <td class="cap-cell" style="font-weight:900; background:#fecaca; color:#7f1d1d; border-top:1.5px solid #cbd5e1; border-bottom:2px solid #94a3b8;">${d.sometidoLey}</td>
+              <td class="cap-cell" style="font-weight:900; background:#bae6fd; color:#0c4a6e; border-top:1.5px solid #cbd5e1; border-bottom:2px solid #94a3b8;">${d.vacaciones}</td>
               <td class="cap-cell" style="font-weight:900; background:#d1fae5; color:#065f46; border-top:1.5px solid #cbd5e1; border-bottom:2px solid #94a3b8;">${d.disponible}</td>` : ''}
             </tr>`;
         });
@@ -10753,10 +11375,49 @@
             <td class="cap-cell" style="font-weight:900; font-size:12px; background:#ff9800; color:#000000;">${capData.totals.referidos}</td>
             <td class="cap-cell" style="font-weight:900; font-size:12px; background:#dc2626; color:#ffffff;">${capData.totals.curso}</td>
             <td class="cap-cell" style="font-weight:900; font-size:12px; background:#991b1b; color:#fee2e2;">${capData.totals.sometidoLey}</td>
+            <td class="cap-cell" style="font-weight:900; font-size:12px; background:#0284c7; color:#ffffff;">${capData.totals.vacaciones}</td>
             <td class="cap-cell" style="font-weight:900; font-size:13px; background:#047857; color:#ffffff;">${capData.totals.disponible}</td>` : ''}
           </tr>`;
 
         tbody.innerHTML = htmlOut;
+        return;
+      }
+      if (currentTable === 'vacaciones') {
+        if (!filtered || !filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:28px; color:var(--muted); font-weight:700;">No hay programaciones de vacaciones para el a&ntilde;o y filtro seleccionado.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = filtered.map((r, idx) => {
+          const cip = String(r.cip || '').trim();
+          const cipDigits = onlyDigits(cip);
+          const enCursoHoy = cipDigits && _vacacionesActivasHoySet.has(cipDigits);
+          const corr = Number(r.dias_correspondientes ?? 30);
+          const usados = Number(r.dias_usados ?? 0);
+          const restantes = (r.dias_restantes !== undefined && r.dias_restantes !== null) ? Number(r.dias_restantes) : Math.max(0, corr - usados);
+          const restColor = restantes <= 0 ? '#dc2626' : (restantes <= 15 ? '#d97706' : '#065f46');
+          const restBg = restantes <= 0 ? '#fee2e2' : (restantes <= 15 ? '#fef3c7' : '#d1fae5');
+          const estadoTxt = enCursoHoy ? 'EN USO HOY' : String(r.estado || (restantes <= 0 ? 'USO TOTAL' : (usados > 0 ? 'EN USO PARCIAL' : 'PROGRAMADO')));
+          const estadoBg = enCursoHoy ? '#0284c7' : (restantes <= 0 ? '#475569' : (usados > 0 ? '#fef3c7' : '#e0f2fe'));
+          const estadoCol = enCursoHoy ? '#ffffff' : (restantes <= 0 ? '#ffffff' : (usados > 0 ? '#92400e' : '#0369a1'));
+          return `
+            <tr class="data-row" onclick="openVacDetalleModal(${Number(r.id)})" style="cursor:pointer; ${enCursoHoy ? 'background:#f0f9ff;' : ''}">
+              <td style="text-align:center; font-weight:700; color:#64748b;">${idx + 1}</td>
+              <td style="font-weight:800; color:#0f172a;">${esc(cip)}</td>
+              <td><span class="badge" style="background:#f1f5f9; color:#334155;">${esc(r.grado || '')}</span></td>
+              <td style="font-weight:800; color:#06351f;">${esc(r.apellidos_nombres || '')}</td>
+              <td style="font-size:11.5px; color:#334155;">${esc(r.lista_de_revista || '\u2014')}</td>
+              <td style="text-align:center; font-weight:800;">${esc(r.anio || '')}</td>
+              <td style="text-align:center;"><span style="background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:999px; font-weight:800; font-size:11px;">${esc(r.mes_programado || '')}</span></td>
+              <td style="text-align:center; font-weight:800; color:#0369a1;">${corr}</td>
+              <td style="text-align:center; font-weight:800; color:#c2410c;">${usados}</td>
+              <td style="text-align:center;"><span style="background:${restBg}; color:${restColor}; padding:3px 10px; border-radius:999px; font-weight:900; font-size:12px;">${restantes}</span></td>
+              <td style="text-align:center;"><span style="background:${estadoBg}; color:${estadoCol}; padding:3px 8px; border-radius:999px; font-weight:800; font-size:10.5px; white-space:nowrap;">${enCursoHoy ? '&#127958;&#65039; ' : ''}${esc(estadoTxt)}</span></td>
+              <td style="text-align:center; white-space:nowrap;" onclick="event.stopPropagation()">
+                <button type="button" class="secondary" onclick="openVacDetalleModal(${Number(r.id)})" style="padding:3px 9px; min-height:26px; font-size:11px; font-weight:800; border-color:#0284c7; color:#0369a1; background:#f0f9ff;">&#128197; Usar d&iacute;as</button>
+                ${canEdit() ? `<button type="button" class="secondary" onclick="openVacProgramarModal(${Number(r.id)})" style="padding:3px 8px; min-height:26px; font-size:11px; font-weight:800; margin-left:4px;">&#9999;&#65039;</button>` : ''}
+              </td>
+            </tr>`;
+        }).join('');
         return;
       }
       if (currentTable === 'parte') {
@@ -10764,7 +11425,7 @@
         const divFilter = document.getElementById('filterModuloEstado')?.value || '';
         const parte = buildParteData(rows, q, divFilter, _parteSoloConPersonal);
         const conDesc = (_parteModo === 'CON_DESCUENTOS');
-        const colSpanAll = conDesc ? 10 : 6;
+        const colSpanAll = conDesc ? 11 : 6;
         _parteRenderedUnits = [];
         if (!parte.divisions.length) {
           tbody.innerHTML = `<tr><td colspan="${colSpanAll}" style="text-align:center; padding:28px; color:var(--muted); font-weight:700;">No se encontraron divisiones o unidades para el filtro seleccionado.</td></tr>`;
@@ -10792,6 +11453,7 @@
               <td style="${divTdStyle}">${divPill(`REF: ${d.referidos}`, '#ff9800', '#000000', '#f57c00')}</td>
               <td style="${divTdStyle}">${divPill(`Curso: ${d.curso}`, '#dc2626', '#ffffff', '#fca5a5')}</td>
               <td style="${divTdStyle}">${divPill(`Somet.Ley: ${d.sometidoLey}`, '#991b1b', '#fee2e2', '#f87171')}</td>
+              <td style="${divTdStyle}">${divPill(`Vacaciones: ${d.vacaciones}`, '#0284c7', '#ffffff', '#38bdf8')}</td>
               <td style="${divTdStyle}">${divPill(`Disponible: ${d.disponible}`, '#047857', '#ffffff', '#34d399', 'font-weight:900; font-size:11.5px;')}</td>` : ''}
             </tr>`;
           d.units.forEach((u, idx) => {
@@ -10814,6 +11476,7 @@
                 <td style="text-align:center;">${numBadge(u.referidos, '#ff9800', '#000000')}</td>
                 <td style="text-align:center;">${numBadge(u.curso, '#dc2626', '#ffffff')}</td>
                 <td style="text-align:center;">${numBadge(u.sometidoLey, '#fee2e2', '#991b1b')}</td>
+                <td style="text-align:center;">${numBadge(u.vacaciones, '#e0f2fe', '#0369a1')}</td>
                 <td style="text-align:center;">${numBadge(u.disponible, '#dcfce7', '#065f46')}</td>` : ''}
               </tr>`;
           });
@@ -10830,6 +11493,7 @@
             <td style="text-align:center; font-weight:900; font-size:14px; color:#9a3412; background:#ffedd5;">${parte.totals.referidos}</td>
             <td style="text-align:center; font-weight:900; font-size:14px; color:#991b1b; background:#fee2e2;">${parte.totals.curso}</td>
             <td style="text-align:center; font-weight:900; font-size:14px; color:#7f1d1d; background:#fecaca;">${parte.totals.sometidoLey}</td>
+            <td style="text-align:center; font-weight:900; font-size:14px; color:#0369a1; background:#bae6fd;">${parte.totals.vacaciones}</td>
             <td style="text-align:center; font-weight:900; font-size:15px; color:#ffffff; background:#047857;">${parte.totals.disponible}</td>` : ''}
           </tr>`;
         tbody.innerHTML = htmlOut;
@@ -11314,7 +11978,19 @@
             </tr>`;
         }
 
-        if (currentTable === 'incorporados_reasignados') {
+        if (currentTable === 'vacaciones') {
+        const meses = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+        const prevVal = select.value;
+        select.innerHTML = `<option value="">TODOS LOS MESES</option>` +
+          meses.map(m => `<option value="${m}">MES: ${m}</option>`).join('') +
+          `<option value="__EN_CURSO_HOY__">&#127958;&#65039; DE VACACIONES HOY</option>` +
+          `<option value="__CON_SALDO__">&#9989; CON SALDO DISPONIBLE</option>` +
+          `<option value="__AGOTADO__">&#9940; SALDO AGOTADO (0 D\u00cdAS)</option>`;
+        select.value = prevVal || '';
+        return;
+      }
+
+      if (currentTable === 'incorporados_reasignados') {
           return `
             <tr class="data-row" onclick="openForm('${id}')">
               <td>${cip}</td>
@@ -11477,6 +12153,18 @@
         if (!matchesSearch) return false;
 
         if (isGenMod) {
+          if (currentTable === 'vacaciones') {
+            if (_vacacionesAnioFiltro && String(r.anio || '') !== String(_vacacionesAnioFiltro)) return false;
+            if (!moduloFiltro) return true;
+            if (moduloFiltro === '__EN_CURSO_HOY__') {
+              return _vacacionesActivasHoySet.has(onlyDigits(r.cip || ''));
+            }
+            const corr = Number(r.dias_correspondientes ?? 30);
+            const usad = Number(r.dias_usados ?? 0);
+            if (moduloFiltro === '__CON_SALDO__') return (corr - usad) > 0;
+            if (moduloFiltro === '__AGOTADO__') return (corr - usad) <= 0;
+            return String(r.mes_programado || '').trim().toUpperCase() === moduloFiltro;
+          }
           if (!moduloFiltro) return true;
           const sitActual = String((r._sitActualNorm !== undefined) ? r._sitActualNorm : (_preindexRow(r)._sitActualNorm || ''));
           if (currentTable === 'reasignados') {
@@ -11735,6 +12423,7 @@
             <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#000000;background:#ff9800;">REF: ${tCap.referidos}</span>
             <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#ffffff;background:#dc2626;">CURSO: ${tCap.curso}</span>
             <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#fee2e2;background:#991b1b;">SOMET.LEY: ${tCap.sometidoLey}</span>
+            <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#ffffff;background:#0284c7;">VAC: ${tCap.vacaciones}</span>
             <span style="padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:900;color:#ffffff;background:#047857;">DISPONIBLE: ${tCap.disponible}</span>` : ''}
             <button type="button" onclick="toggleParteSoloConPersonal()" style="margin-left:auto; padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid ${_parteSoloConPersonal ? '#065f46' : '#cbd5e1'}; background:${_parteSoloConPersonal ? '#065f46' : '#ffffff'}; color:${_parteSoloConPersonal ? '#ffffff' : '#334155'};">${_parteSoloConPersonal ? '&#10004; Solo con efectivos' : 'Mostrar todas las unidades'}</button>
             <button type="button" onclick="exportCapExcel()" style="padding:3px 11px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #047857; background:#ecfdf5; color:#065f46;">&#11015; Exportar Excel</button>
@@ -11757,10 +12446,31 @@
             <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#000000;background:#ff9800;border:1px solid #f57c00;">&#127973; REFERIDOS: ${t.referidos}</span>
             <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#ffffff;background:#dc2626;border:1px solid #b91c1c;">&#128218; CURSO: ${t.curso}</span>
             <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#991b1b;background:#fee2e2;border:1px solid #fca5a5;">&#9878;&#65039; SOMET.LEY: ${t.sometidoLey}</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#ffffff;background:#0284c7;border:1px solid #0369a1;">&#127958;&#65039; VACACIONES: ${t.vacaciones}</span>
             <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:900;color:#ffffff;background:#047857;">&#9989; DISPONIBLE: ${t.disponible}</span>` : ''}
             <button type="button" onclick="toggleParteSoloConPersonal()" style="margin-left:auto; padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid ${_parteSoloConPersonal ? '#065f46' : '#cbd5e1'}; background:${_parteSoloConPersonal ? '#065f46' : '#ffffff'}; color:${_parteSoloConPersonal ? '#ffffff' : '#334155'};">${_parteSoloConPersonal ? '&#10004; Solo con efectivos' : 'Mostrar todas las unidades'}</button>
             <button type="button" onclick="exportParteExcel()" style="padding:3px 11px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #047857; background:#ecfdf5; color:#065f46;">&#11015; Exportar Excel</button>
             <button type="button" onclick="window.print()" style="padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a;">&#128424; Imprimir</button>
+          </div>`;
+        } else if (currentTable === 'vacaciones') {
+          let enUsoHoyCount = 0;
+          let totalUsados = 0;
+          let totalRestantes = 0;
+          filtered.forEach(r => {
+            if (_vacacionesActivasHoySet.has(onlyDigits(r.cip || ''))) enUsoHoyCount++;
+            const corr = Number(r.dias_correspondientes ?? 30);
+            const usad = Number(r.dias_usados ?? 0);
+            const rest = (r.dias_restantes !== undefined && r.dias_restantes !== null) ? Number(r.dias_restantes) : Math.max(0, corr - usad);
+            totalUsados += usad;
+            totalRestantes += rest;
+          });
+          status.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;">
+            <span><b>VACACIONES ${_vacacionesAnioFiltro}</b> &middot; ${filtered.length} efectivos programados</span>
+            <span style="color:#cbd5e1;">|</span>
+            <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#ffffff;background:#0284c7;">&#127958;&#65039; EN USO HOY: ${enUsoHoyCount}</span>
+            <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#9a3412;background:#ffedd5;">D&Iacute;AS USADOS: ${totalUsados}</span>
+            <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#065f46;background:#d1fae5;">SALDO DISPONIBLE: ${totalRestantes}</span>
+            <button type="button" onclick="exportVacacionesExcel()" style="margin-left:auto; padding:3px 11px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #047857; background:#ecfdf5; color:#065f46;">&#11015; Exportar Excel</button>
           </div>`;
         } else if (currentTable === 'oficiales') {
           let oficialesCount = 0;
@@ -11817,7 +12527,7 @@
           const st = d.capSubTotal;
           const header = `<div style="background:linear-gradient(90deg,#06351f,#0b5a3c); color:#fde047; font-weight:900; padding:8px 12px; border-radius:8px; margin:10px 0 6px; font-size:12.5px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
             <span>&#127963;&#65039; ${esc(d.division)}</span>
-            <span style="color:#fff; font-size:11px;">OA: ${st.oa_total} &middot; OS: ${st.os_total} &middot; SA: ${st.sa_total} &middot; SS: ${st.ss_total} &middot; EECC: ${st.ec_total} &middot; Total: ${st.totalGeneral}${conDesc ? ` &middot; REF: ${d.referidos} &middot; Curso: ${d.curso} &middot; S.Ley: ${d.sometidoLey} &middot; Disp: ${d.disponible}` : ''}</span>
+            <span style="color:#fff; font-size:11px;">OA: ${st.oa_total} &middot; OS: ${st.os_total} &middot; SA: ${st.sa_total} &middot; SS: ${st.ss_total} &middot; EECC: ${st.ec_total} &middot; Total: ${st.totalGeneral}${conDesc ? ` &middot; REF: ${d.referidos} &middot; Curso: ${d.curso} &middot; S.Ley: ${d.sometidoLey} &middot; Vac: ${d.vacaciones} &middot; Disp: ${d.disponible}` : ''}</span>
           </div>`;
           const cards = d.units.map(u => {
             const uIdx = _parteRenderedUnits.push({ division: d.division, unit: u }) - 1;
@@ -11836,11 +12546,37 @@
                 <div><b>REF</b><span style="color:#d97706; font-weight:800;">${u.referidos}</span></div>
                 <div><b>Curso</b><span style="color:#dc2626; font-weight:800;">${u.curso}</span></div>
                 <div><b>Somet.Ley</b><span style="color:#991b1b; font-weight:800;">${u.sometidoLey}</span></div>
+                <div><b>Vacaciones</b><span style="color:#0284c7; font-weight:800;">${u.vacaciones}</span></div>
                 <div><b>Disponible</b><span style="color:#047857; font-weight:900;">${u.disponible}</span></div>` : ''}
               </div>
             </article>`;
           }).join('');
           return header + cards;
+        }).join('');
+        return;
+      }
+      if (currentTable === 'vacaciones') {
+        if (!filtered || !filtered.length) {
+          box.innerHTML = '<div class="person-card"><h3>Sin registros</h3><div class="meta">No hay programaciones de vacaciones para el filtro seleccionado.</div></div>';
+          return;
+        }
+        box.innerHTML = filtered.slice(0, 150).map(r => {
+          const enCursoHoy = _vacacionesActivasHoySet.has(onlyDigits(r.cip || ''));
+          const corr = Number(r.dias_correspondientes ?? 30);
+          const usados = Number(r.dias_usados ?? 0);
+          const restantes = (r.dias_restantes !== undefined && r.dias_restantes !== null) ? Number(r.dias_restantes) : Math.max(0, corr - usados);
+          return `
+            <article class="person-card" onclick="openVacDetalleModal(${Number(r.id)})" style="cursor:pointer;">
+              <h3>${esc(r.grado || '')} ${esc(r.apellidos_nombres || '')}</h3>
+              <div class="meta">
+                <div><b>CIP</b><span>${esc(r.cip || '')}</span></div>
+                <div><b>Mes Prog.</b><span style="color:#0369a1; font-weight:800;">${esc(r.mes_programado || '')} (${esc(r.anio || '')})</span></div>
+                <div><b>Corresp.</b><span>${corr} d&iacute;as</span></div>
+                <div><b>Usados</b><span style="color:#c2410c; font-weight:800;">${usados} d&iacute;as</span></div>
+                <div><b>Restantes</b><span style="color:${restantes <= 0 ? '#dc2626' : '#065f46'}; font-weight:900;">${restantes} d&iacute;as</span></div>
+                ${enCursoHoy ? '<div><b>Estado</b><span style="color:#0284c7; font-weight:900;">DE VACACIONES HOY</span></div>' : ''}
+              </div>
+            </article>`;
         }).join('');
         return;
       }
@@ -11857,7 +12593,7 @@
         box.innerHTML = parte.divisions.map(d => {
           const header = `<div style="background:linear-gradient(90deg,#06351f,#0b5a3c); color:#fde047; font-weight:900; padding:8px 12px; border-radius:8px; margin:10px 0 6px; font-size:12.5px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
             <span>&#127963;&#65039; ${esc(d.division)}</span>
-            <span style="color:#fff; font-size:11px;">OO.OO: ${d.oficiales} &middot; SS.OO: ${d.suboficiales} &middot; CAS: ${d.cas} &middot; Total: ${d.total}${conDesc ? ` &middot; REF: ${d.referidos} &middot; Curso: ${d.curso} &middot; S.Ley: ${d.sometidoLey} &middot; Disp: ${d.disponible}` : ''}</span>
+            <span style="color:#fff; font-size:11px;">OO.OO: ${d.oficiales} &middot; SS.OO: ${d.suboficiales} &middot; CAS: ${d.cas} &middot; Total: ${d.total}${conDesc ? ` &middot; REF: ${d.referidos} &middot; Curso: ${d.curso} &middot; S.Ley: ${d.sometidoLey} &middot; Vac: ${d.vacaciones} &middot; Disp: ${d.disponible}` : ''}</span>
           </div>`;
           const cards = d.units.map(u => {
             const uIdx = _parteRenderedUnits.push({ division: d.division, unit: u }) - 1;
@@ -11873,6 +12609,7 @@
                 <div><b>Referidos</b><span style="color:#d97706; font-weight:800;">${u.referidos}</span></div>
                 <div><b>Curso</b><span style="color:#dc2626; font-weight:800;">${u.curso}</span></div>
                 <div><b>Somet.Ley</b><span style="color:#991b1b; font-weight:800;">${u.sometidoLey}</span></div>
+                <div><b>Vacaciones</b><span style="color:#0284c7; font-weight:800;">${u.vacaciones}</span></div>
                 <div><b>Disponible</b><span style="color:#047857; font-weight:900;">${u.disponible}</span></div>` : ''}
               </div>
             </article>`;
@@ -14319,6 +15056,10 @@ MOTIVO: ${motivoText}`;
         openUnidadModal(null, currentDiv);
         return;
       }
+      if (currentTable === 'vacaciones') {
+        openVacProgramarModal();
+        return;
+      }
       openForm();
     }
 
@@ -14331,6 +15072,8 @@ MOTIVO: ${motivoText}`;
       }
       if (currentTable === 'unidades') {
         btn.textContent = '+ Nueva unidad';
+      } else if (currentTable === 'vacaciones') {
+        btn.textContent = '+ Programar Vacaciones';
       } else if (currentTable === 'cambio_subunidad') {
         btn.innerHTML = '&#128260; Cambiar Subunidad';
       } else if (currentTable === 'oficiales') {
@@ -24321,6 +25064,10 @@ REGLAS CRÍTICAS:
       }
       if (currentTable === 'unidades') {
         exportUnidadesExcel();
+        return;
+      }
+      if (currentTable === 'vacaciones') {
+        exportVacacionesExcel();
         return;
       }
       render();
