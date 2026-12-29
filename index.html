@@ -7200,7 +7200,7 @@
           <div style="display:grid; grid-template-columns:1.3fr 1fr 1fr 90px; gap:10px; margin-bottom:10px;">
             <div>
               <label style="font-size:11px; font-weight:800; color:#334155;">Tipo</label>
-              <select id="vacMovTipo" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; font-weight:700; background:#fff; box-sizing:border-box;">
+              <select id="vacMovTipo" onchange="onVacMovTipoChange()" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:12px; font-weight:700; background:#fff; box-sizing:border-box;">
                 <option value="VACACIONES PROGRAMADAS">VACACIONES PROGRAMADAS</option>
                 <option value="ADELANTO DE VACACIONES">ADELANTO DE VACACIONES</option>
                 <option value="A CUENTA DE VACACIONES">A CUENTA DE VACACIONES</option>
@@ -7219,6 +7219,36 @@
               <label style="font-size:11px; font-weight:800; color:#334155;">D&iacute;as</label>
               <input type="number" id="vacMovDias" min="1" max="30" readonly style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #0284c7; font-size:13px; font-weight:900; text-align:center; background:#e0f2fe; color:#0369a1; box-sizing:border-box;" />
             </div>
+          </div>
+          <div id="vacReprogWrap" style="display:none; background:#fefce8; border:1.5px solid #fde047; border-radius:8px; padding:10px 12px; margin-bottom:10px;">
+            <div style="font-size:11.5px; font-weight:900; color:#854d0e; margin-bottom:8px;">&#128260; DATOS DE REPROGRAMACI&Oacute;N DE MES</div>
+            <div style="display:grid; grid-template-columns:200px 1fr; gap:10px; align-items:end;">
+              <div>
+                <label style="font-size:11px; font-weight:800; color:#854d0e;">Nuevo Mes Programado <span style="color:#dc2626;">*</span></label>
+                <select id="vacReprogNuevoMes" style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #eab308; font-size:12px; font-weight:800; background:#fff; color:#713f12; box-sizing:border-box;">
+                  <option value="ENERO">ENERO</option>
+                  <option value="FEBRERO">FEBRERO</option>
+                  <option value="MARZO">MARZO</option>
+                  <option value="ABRIL">ABRIL</option>
+                  <option value="MAYO">MAYO</option>
+                  <option value="JUNIO">JUNIO</option>
+                  <option value="JULIO">JULIO</option>
+                  <option value="AGOSTO">AGOSTO</option>
+                  <option value="SETIEMBRE">SETIEMBRE</option>
+                  <option value="OCTUBRE">OCTUBRE</option>
+                  <option value="NOVIEMBRE">NOVIEMBRE</option>
+                  <option value="DICIEMBRE">DICIEMBRE</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:11px; font-weight:800; color:#854d0e;">Documento que autoriza la Reprogramaci&oacute;n <span style="color:#dc2626;">*</span></label>
+                <input type="text" id="vacReprogDoc" placeholder="Ej. MEMORÁNDUM N° 123-2026 / RESOLUCIÓN..." style="width:100%; height:34px; padding:4px 8px; border-radius:6px; border:1px solid #eab308; font-size:12px; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
+              </div>
+            </div>
+            <label style="display:flex; align-items:center; gap:6px; margin-top:8px; font-size:11.5px; font-weight:700; color:#713f12; cursor:pointer;">
+              <input type="checkbox" id="vacReprogReplaceDates" style="width:15px; height:15px; cursor:pointer;" />
+              <span>Reemplazar fechas anteriores con el rango Inicio / Fin indicado arriba</span>
+            </label>
           </div>
           <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end;">
             <div>
@@ -11426,11 +11456,22 @@
       document.getElementById('vacMovInicio').value = today;
       document.getElementById('vacMovFin').value = tomorrow;
       document.getElementById('vacMovDias').value = '1';
+      document.getElementById('vacMovTipo').value = 'VACACIONES PROGRAMADAS';
+      document.getElementById('vacReprogNuevoMes').value = String(rec.mes_programado || 'ENERO').toUpperCase();
+      document.getElementById('vacReprogDoc').value = '';
+      document.getElementById('vacReprogReplaceDates').checked = true;
+      onVacMovTipoChange();
       document.getElementById('vacMovDoc').value = '';
       document.getElementById('vacMovObs').value = '';
 
       modal.style.display = 'flex';
       await loadVacMovimientosTable(rec.id);
+    }
+
+    function onVacMovTipoChange() {
+      const tipo = document.getElementById('vacMovTipo')?.value || '';
+      const wrap = document.getElementById('vacReprogWrap');
+      if (wrap) wrap.style.display = (tipo === 'REPROGRAMACION') ? 'block' : 'none';
     }
 
     function closeVacDetalleModal() {
@@ -11506,6 +11547,58 @@
       const dias = parseInt(document.getElementById('vacMovDias').value, 10) || 0;
       const doc = document.getElementById('vacMovDoc').value.trim().toUpperCase();
       const obs = document.getElementById('vacMovObs').value.trim();
+
+      if (tipo === 'REPROGRAMACION') {
+        const nuevoMes = document.getElementById('vacReprogNuevoMes')?.value?.trim().toUpperCase() || '';
+        const reprogDoc = (document.getElementById('vacReprogDoc')?.value || doc || '').trim().toUpperCase();
+        const replaceDates = Boolean(document.getElementById('vacReprogReplaceDates')?.checked);
+        if (!nuevoMes || !reprogDoc) {
+          toast('Seleccione el Nuevo Mes Programado e ingrese el Documento que autoriza la Reprogramación', 'warning');
+          return;
+        }
+        const corr = Number(rec.dias_correspondientes ?? 30);
+        if (replaceDates && (!inicio || !fin || dias <= 0 || dias > corr)) {
+          toast(`Para reemplazar fechas, ingrese un rango válido entre 1 y ${corr} días`, 'warning');
+          return;
+        }
+        try {
+          await req(`${API_VACACIONES_PROG}?id=eq.${encodeURIComponent(progId)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              mes_programado: nuevoMes,
+              documento_programacion: reprogDoc,
+              observacion: obs || rec.observacion || null,
+              actualizado_en: new Date().toISOString()
+            })
+          });
+          if (replaceDates) {
+            await req(`${API_VACACIONES_MOV}?programacion_id=eq.${encodeURIComponent(progId)}`, { method: 'DELETE' });
+            await req(API_VACACIONES_MOV, {
+              method: 'POST',
+              body: JSON.stringify({
+                programacion_id: Number(progId),
+                cip: String(rec.cip || '').trim(),
+                anio: Number(rec.anio),
+                tipo: 'REPROGRAMACION',
+                fecha_inicio: inicio,
+                fecha_fin: fin,
+                dias_usados: dias,
+                documento_autorizacion: reprogDoc,
+                observacion: obs || `REPROGRAMADO DE ${rec.mes_programado || ''} A ${nuevoMes}`,
+                registrado_por: _getSessionCip() || null
+              })
+            });
+            await syncVacProgramacionBalance(progId);
+          }
+          document.getElementById('vacDetSub').textContent = `CIP ${rec.cip || ''} · ${rec.lista_de_revista || 'SIN UNIDAD'} · Año ${rec.anio || ''} · Mes Programado: ${nuevoMes}`;
+          await loadVacMovimientosTable(progId);
+          await loadData();
+          toast(`Vacaciones reprogramadas al mes de ${nuevoMes}`, 'success');
+        } catch (err) {
+          toast('Error al reprogramar: ' + (err?.message || err), 'error');
+        }
+        return;
+      }
 
       if (!inicio || !fin || dias <= 0) {
         toast('Seleccione un rango de fechas válido (Fecha Fin mayor o igual a Fecha Inicio)', 'warning');
