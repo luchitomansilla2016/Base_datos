@@ -6456,9 +6456,10 @@
             </div>
             <div>
               <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:4px;">NIVEL DE ACCESO *</label>
-              <select id="usr_nivel" required>
+              <select id="usr_nivel" required onchange="onUsrNivelChange()">
                 <option value="ADMIN">ADMIN (Control total)</option>
-                <option value="EDITOR">EDITOR (Puede modificar)</option>
+                <option value="EDITOR">EDITOR (Puede modificar todo)</option>
+                <option value="EDITOR_SIN_VAC">EDITOR (Sin modificar Vacaciones / Permisos)</option>
                 <option value="CONSULTA">CONSULTA (Solo lectura)</option>
               </select>
             </div>
@@ -6477,6 +6478,9 @@
               </label>
               <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer;">
                 <input type="checkbox" id="usr_acceso_num" /> Acceso Numerador
+              </label>
+              <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer; color:#0369a1;">
+                <input type="checkbox" id="usr_editar_vac" checked onchange="onUsrEditarVacChange()" /> Modificar Vacaciones / Permisos
               </label>
             </div>
             <button type="submit" id="usrSubmitBtn" class="primary">&#128190; Guardar Usuario</button>
@@ -7731,6 +7735,8 @@
     function isGenericModule() { return currentTable !== 'personal'; }
     function isAdmin() { return String(currentUserRole || '').trim().toLowerCase() === 'admin'; }
     function canEdit() { return currentUserRole === 'admin' || currentUserRole === 'editor'; }
+    let currentUserCanEditVacaciones = sessionStorage.getItem('pnp_edit_vac') !== '0';
+    function canEditVacaciones() { return isAdmin() || (canEdit() && currentUserCanEditVacaciones); }
 
     function toast(message, type = 'info') {
       const t = document.getElementById('toast');
@@ -9543,7 +9549,7 @@
           : '';
         headRow.innerHTML = `<th style="width:46px;text-align:center;">N&deg;</th><th>UNIDAD / SUBUNIDAD (LISTA DE REVISTA)</th><th style="width:105px;text-align:center;">OFICIALES</th><th style="width:115px;text-align:center;">SUBOFICIALES</th><th style="width:105px;text-align:center;">PERSONAL CAS</th><th style="width:100px;text-align:center;">TOTAL</th>${extraCols}`;
       } else if (currentTable === 'vacaciones') {
-        const chkTh = canEdit() ? `<th style="width:36px;text-align:center;"><input type="checkbox" id="vacSelectAllChk" onchange="toggleVacSelectAll(this.checked)" title="Seleccionar todos en pantalla" style="width:15px;height:15px;cursor:pointer;" /></th>` : '';
+        const chkTh = canEditVacaciones() ? `<th style="width:36px;text-align:center;"><input type="checkbox" id="vacSelectAllChk" onchange="toggleVacSelectAll(this.checked)" title="Seleccionar todos en pantalla" style="width:15px;height:15px;cursor:pointer;" /></th>` : '';
         headRow.innerHTML = `${chkTh}<th style="width:42px;text-align:center;">N&deg;</th><th style="width:84px;">CIP</th><th style="width:92px;">GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD (LISTA DE REVISTA)</th><th style="width:62px;text-align:center;">A&Ntilde;O</th><th style="width:108px;text-align:center;">MES PROG.</th><th style="width:95px;text-align:center;">INICIO</th><th style="width:95px;text-align:center;">T&Eacute;RMINO</th><th style="width:72px;text-align:center;">CORRESP.</th><th style="width:68px;text-align:center;">USADOS</th><th style="width:68px;text-align:center;">EN USO</th><th style="width:88px;text-align:center;">PENDIENTES</th><th style="width:130px;text-align:center;">ESTADO</th><th style="width:180px;text-align:center;">ACCI&Oacute;N</th>`;
       } else if (currentTable === 'incorporados_destacados') {
         headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD ACTUAL</th><th>LISTA REVISTA ANT.</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>FECHA INCORP</th><th>MOTIVO</th><th>DOC. REFERENCIA</th><th>DESTINO</th><th>N° INCLUSIÓN</th><th>F. INCLUSIÓN</th><th>DOC. PONE DISP.</th><th>F. DOC</th><th>F. RETORNO</th><th>DOC. RETORNO</th><th>N° EXCLUSIÓN</th><th>F. EXCLUSIÓN</th><th>OBSERVACIÓN</th>`;
@@ -11211,7 +11217,10 @@
     }
 
     function openVacBulkFechasModal(mode) {
-      if (!canEdit()) return;
+      if (!canEditVacaciones()) {
+        toast('Su usuario no tiene permiso para modificar vacaciones o días de permiso', 'warning');
+        return;
+      }
       const ids = (mode === 'all')
         ? (lastFilteredRows || []).map(r => String(r.id)).filter(Boolean)
         : Array.from(_vacSelectedIds);
@@ -11265,6 +11274,10 @@
     }
 
     async function saveVacBulkFechas() {
+      if (!canEditVacaciones()) {
+        toast('Su usuario no tiene permiso para modificar vacaciones o días de permiso', 'warning');
+        return;
+      }
       if (!_vacBulkFechasTargetIds.length) return;
       const tipo = document.getElementById('vacBulkTipo').value;
       const inicio = document.getElementById('vacBulkFechaInicio').value;
@@ -11353,7 +11366,10 @@
     }
 
     async function deleteVacBulk(mode) {
-      if (!canEdit()) return;
+      if (!canEditVacaciones()) {
+        toast('Su usuario no tiene permiso para modificar vacaciones', 'warning');
+        return;
+      }
       const ids = (mode === 'all')
         ? (lastFilteredRows || []).map(r => String(r.id)).filter(Boolean)
         : Array.from(_vacSelectedIds);
@@ -11402,6 +11418,10 @@
     }
 
     function openVacProgramarModal(progId = null) {
+      if (!canEditVacaciones()) {
+        toast('Su usuario no tiene permiso para programar o modificar vacaciones', 'warning');
+        return;
+      }
       const modal = document.getElementById('vacProgramarModal');
       if (!modal) return;
       const rec = progId ? (rows || []).find(r => String(r.id) === String(progId)) : null;
@@ -11422,7 +11442,7 @@
       document.getElementById('vacProgDoc').value = rec ? (rec.documento_programacion || '') : '';
       document.getElementById('vacProgObs').value = rec ? (rec.observacion || '') : '';
       const delBtn = document.getElementById('vacProgDeleteBtn');
-      if (delBtn) delBtn.style.display = (rec && canEdit()) ? 'inline-block' : 'none';
+      if (delBtn) delBtn.style.display = (rec && canEditVacaciones()) ? 'inline-block' : 'none';
       updateVacProgExistingBanner(rec);
       updateVacProgAutoRangePreview();
       modal.style.display = 'flex';
@@ -11466,7 +11486,7 @@
           document.getElementById('vacProgDiasCorr').value = String(rec.dias_correspondientes ?? 30);
           document.getElementById('vacProgDoc').value = String(rec.documento_programacion || '');
           document.getElementById('vacProgObs').value = String(rec.observacion || '');
-          if (delBtn) delBtn.style.display = canEdit() ? 'inline-block' : 'none';
+          if (delBtn) delBtn.style.display = canEditVacaciones() ? 'inline-block' : 'none';
           updateVacProgExistingBanner(rec);
           updateVacProgAutoRangePreview();
         } else {
@@ -11556,6 +11576,10 @@
     }
 
     async function saveVacProgramacion() {
+      if (!canEditVacaciones()) {
+        toast('Su usuario no tiene permiso para modificar el mes de vacaciones', 'warning');
+        return;
+      }
       const id = document.getElementById('vacProgId').value.trim();
       const cip = document.getElementById('vacProgCip').value.trim();
       const grado = document.getElementById('vacProgGrado').value.trim().toUpperCase();
@@ -11627,6 +11651,10 @@
     }
 
     async function deleteVacProgramacion() {
+      if (!canEditVacaciones()) {
+        toast('Su usuario no tiene permiso para eliminar programaciones de vacaciones', 'warning');
+        return;
+      }
       const id = document.getElementById('vacProgId').value.trim();
       if (!id) return;
       if (!confirm('¿Eliminar esta programación anual y todo su historial de días utilizados?')) return;
@@ -11660,7 +11688,7 @@
       document.getElementById('vacDetRestantes').textContent = String(st.pendientes);
 
       const formCard = document.getElementById('vacMovFormCard');
-      if (formCard) formCard.style.display = canEdit() ? 'block' : 'none';
+      if (formCard) formCard.style.display = canEditVacaciones() ? 'block' : 'none';
       const today = getTodayPeruYMD();
       const tmrwDt = new Date(today + 'T08:00:00');
       tmrwDt.setDate(tmrwDt.getDate() + 1);
@@ -11765,7 +11793,7 @@
             <td style="padding:7px 8px;">${esc(m.documento_autorizacion || '\u2014')}</td>
             <td style="padding:7px 8px; color:#475569;">${esc(m.observacion || '\u2014')}</td>
             <td style="padding:7px 8px; text-align:center;">
-              ${canEdit() ? `<button type="button" class="secondary" onclick="deleteVacMovimiento(${Number(m.id)}, ${Number(progId)})" style="padding:2px 8px; min-height:24px; font-size:11px; color:#dc2626; border-color:#fecaca;">&#128465;</button>` : '\u2014'}
+              ${canEditVacaciones() ? `<button type="button" class="secondary" onclick="deleteVacMovimiento(${Number(m.id)}, ${Number(progId)})" style="padding:2px 8px; min-height:24px; font-size:11px; color:#dc2626; border-color:#fecaca;">&#128465;</button>` : '\u2014'}
             </td>
           </tr>`;
         }).join('');
@@ -11791,6 +11819,10 @@
     }
 
     async function saveVacMovimiento() {
+      if (!canEditVacaciones()) {
+        toast('Su usuario no tiene permiso para modificar vacaciones o días de permiso', 'warning');
+        return;
+      }
       const progId = document.getElementById('vacDetProgId').value.trim();
       const rec = (rows || []).find(r => String(r.id) === String(progId));
       if (!rec) return;
@@ -11949,6 +11981,10 @@
     }
 
     async function deleteVacMovimiento(movId, progId) {
+      if (!canEditVacaciones()) {
+        toast('Su usuario no tiene permiso para eliminar días de vacaciones o permiso', 'warning');
+        return;
+      }
       if (!confirm('¿Eliminar este registro de uso de vacaciones y restaurar los días al saldo?')) return;
       try {
         await req(`${API_VACACIONES_MOV}?id=eq.${encodeURIComponent(movId)}`, { method: 'DELETE' });
@@ -12029,6 +12065,10 @@
     let _vacMassParsedItems = [];
 
     function openVacCargaMasivaModal() {
+      if (!canEditVacaciones()) {
+        toast('Su usuario no tiene permiso para realizar carga masiva de vacaciones', 'warning');
+        return;
+      }
       const modal = document.getElementById('vacCargaMasivaModal');
       if (!modal) return;
       document.getElementById('vacMassAnio').value = String(_vacacionesAnioFiltro || getDefaultVacacionesYear());
@@ -12220,6 +12260,10 @@
     }
 
     async function saveVacCargaMasiva() {
+      if (!canEditVacaciones()) {
+        toast('Su usuario no tiene permiso para realizar carga masiva de vacaciones', 'warning');
+        return;
+      }
       const toInsert = _vacMassParsedItems.filter(x => x.status === 'OK_NEW');
       const toUpdate = _vacMassParsedItems.filter(x => x.status === 'OK_UPDATE');
       if (!toInsert.length && !toUpdate.length) return;
@@ -12385,6 +12429,7 @@
     }
 
     async function saveFormVacacionesForCip(savedPayload) {
+      if (!canEditVacaciones()) return;
       const mesEl = document.getElementById('formVacMes');
       if (!mesEl) return;
       const mes = String(mesEl.value || '').trim().toUpperCase();
@@ -12722,7 +12767,7 @@
         _vacSelectedIds.clear();
         const selectAllEl = document.getElementById('vacSelectAllChk');
         if (selectAllEl) selectAllEl.checked = false;
-        const vacColCount = canEdit() ? 16 : 15;
+        const vacColCount = canEditVacaciones() ? 16 : 15;
         if (!filtered || !filtered.length) {
           const modSelVal = document.getElementById('filterModuloEstado')?.value || '';
           const qVal = (document.getElementById('q')?.value || '').trim();
@@ -12743,7 +12788,7 @@
           const estadoCol = enCursoHoy ? '#ffffff' : (st.pendientes <= 0 ? '#ffffff' : (estadoTxt === 'PENDIENTE A USAR' ? '#92400e' : '#0369a1'));
           const inicioTxt = st.inicio ? `${formatDateDisplay(st.inicio)} 08:00` : '\u2014';
           const finTxt = st.fin ? `${formatDateDisplay(st.fin)} 08:00` : '\u2014';
-          const chkTd = canEdit() ? `<td style="text-align:center;" onclick="event.stopPropagation()"><input type="checkbox" class="vac-row-chk" value="${Number(r.id)}" onchange="toggleVacRowCheck(${Number(r.id)}, this.checked)" style="width:15px;height:15px;cursor:pointer;" /></td>` : '';
+          const chkTd = canEditVacaciones() ? `<td style="text-align:center;" onclick="event.stopPropagation()"><input type="checkbox" class="vac-row-chk" value="${Number(r.id)}" onchange="toggleVacRowCheck(${Number(r.id)}, this.checked)" style="width:15px;height:15px;cursor:pointer;" /></td>` : '';
           return `
             <tr class="data-row" onclick="openVacDetalleModal(${Number(r.id)})" style="cursor:pointer; ${enCursoHoy ? 'background:#f0f9ff;' : ''}">
               ${chkTd}
@@ -12762,8 +12807,8 @@
               <td style="text-align:center;"><span style="background:${restBg}; color:${restColor}; padding:3px 10px; border-radius:999px; font-weight:900; font-size:12px;">${st.pendientes}</span></td>
               <td style="text-align:center;"><span style="background:${estadoBg}; color:${estadoCol}; padding:3px 8px; border-radius:999px; font-weight:800; font-size:10.5px; white-space:nowrap;">${enCursoHoy ? '&#127958;&#65039; ' : ''}${esc(estadoTxt)}</span></td>
               <td style="text-align:center; white-space:nowrap;" onclick="event.stopPropagation()">
-                <button type="button" class="secondary" onclick="openVacDetalleModal(${Number(r.id)})" style="padding:3px 9px; min-height:26px; font-size:11px; font-weight:800; border-color:#0284c7; color:#0369a1; background:#f0f9ff;">&#128197; Usar d&iacute;as</button>
-                ${canEdit() ? `<button type="button" class="secondary" onclick="openVacProgramarModal(${Number(r.id)})" style="padding:3px 8px; min-height:26px; font-size:11px; font-weight:800; margin-left:4px;">&#9999;&#65039;</button>` : ''}
+                <button type="button" class="secondary" onclick="openVacDetalleModal(${Number(r.id)})" style="padding:3px 9px; min-height:26px; font-size:11px; font-weight:800; border-color:#0284c7; color:#0369a1; background:#f0f9ff;">${canEditVacaciones() ? '&#128197; Usar d&iacute;as' : '&#128065; Ver detalle'}</button>
+                ${canEditVacaciones() ? `<button type="button" class="secondary" onclick="openVacProgramarModal(${Number(r.id)})" style="padding:3px 8px; min-height:26px; font-size:11px; font-weight:800; margin-left:4px;">&#9999;&#65039;</button>` : ''}
               </td>
             </tr>`;
         }).join('');
@@ -13824,7 +13869,7 @@
               <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#9a3412;background:#ffedd5;">D&Iacute;AS USADOS: ${totalUsados}</span>
               <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;color:#065f46;background:#d1fae5;">PENDIENTES A USAR: ${totalPendientes}</span>
               <div style="margin-left:auto; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-                ${(canEdit() && filtered.length > 0) ? `
+                ${(canEditVacaciones() && filtered.length > 0) ? `
                 <button type="button" id="vacBulkFechasSelBtn" onclick="openVacBulkFechasModal('selected')" style="display:none; padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #0284c7; background:#e0f2fe; color:#0369a1;">&#128197; Fechas seleccionados (0)</button>
                 <button type="button" id="vacBulkFechasAllBtn" onclick="openVacBulkFechasModal('all')" style="padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #0369a1; background:#f0f9ff; color:#0c4a6e;">&#128197; Fechas a todos (${filtered.length})</button>
                 <button type="button" id="vacBulkDeleteSelBtn" onclick="deleteVacBulk('selected')" style="display:none; padding:3px 10px; min-height:26px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid #dc2626; background:#fef2f2; color:#dc2626;">&#128465; Eliminar seleccionados (0)</button>
@@ -16429,7 +16474,7 @@ MOTIVO: ${motivoText}`;
       const btn = document.getElementById('newRecordBtn');
       const massBtn = document.getElementById('vacCargaMasivaBtn');
       if (massBtn) {
-        massBtn.style.display = (currentTable === 'vacaciones' && canEdit()) ? 'inline-flex' : 'none';
+        massBtn.style.display = (currentTable === 'vacaciones' && canEditVacaciones()) ? 'inline-flex' : 'none';
       }
       if (!btn) return;
       if (currentTable === 'parte' || currentTable === 'cap') {
@@ -16447,7 +16492,8 @@ MOTIVO: ${motivoText}`;
       } else {
         btn.textContent = '+ Nuevo registro';
       }
-      btn.style.display = canEdit() ? '' : 'none';
+      const allowed = (currentTable === 'vacaciones') ? canEditVacaciones() : canEdit();
+      btn.style.display = allowed ? '' : 'none';
     }
 
     function filterUnidadesByDivision(divName) {
@@ -20021,25 +20067,27 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       } else if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
         const curVacYear = getDefaultVacacionesYear();
         const mesesVac = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+        const vacDis = canEditVacaciones() ? '' : 'disabled';
         form.innerHTML += `
           <div class="form-section" style="grid-column:1/-1">&#127958;&#65039; VACACIONES ANUALES (ROL DE VACACIONES)</div>
-          <div id="sec_vacaciones_personal" style="grid-column:1/-1; background:#f0f9ff; border:1.5px solid #bae6fd; border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:10px;">
+          <div id="sec_vacaciones_personal" style="grid-column:1/-1; background:#f0f9ff; border:1.5px solid #bae6fd; border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:10px; ${canEditVacaciones() ? '' : 'opacity:0.85;'}">
+            ${canEditVacaciones() ? '' : '<div style="background:#fef3c7; border:1px solid #fcd34d; color:#92400e; padding:6px 10px; border-radius:7px; font-size:11.5px; font-weight:800;">&#128274; Solo lectura: su usuario Editor no tiene permiso para modificar el mes de vacaciones ni d&iacute;as de permiso.</div>'}
             <input type="hidden" id="formVacId" value="" />
             <div style="display:grid; grid-template-columns:110px 1fr 110px 190px; gap:10px; align-items:end;">
               <div>
                 <label for="formVacAnio" style="font-size:11px; font-weight:800; color:#0369a1; display:block; margin-bottom:4px;">A&Ntilde;O</label>
-                <input type="number" id="formVacAnio" value="${curVacYear}" min="2024" max="2035" onchange="onFormVacAnioChange()" style="width:100%; height:36px; padding:4px 8px; border-radius:8px; border:1px solid #7dd3fc; font-weight:800; background:#fff; box-sizing:border-box;" />
+                <input type="number" id="formVacAnio" value="${curVacYear}" min="2024" max="2035" onchange="onFormVacAnioChange()" ${vacDis} style="width:100%; height:36px; padding:4px 8px; border-radius:8px; border:1px solid #7dd3fc; font-weight:800; background:#fff; box-sizing:border-box;" />
               </div>
               <div>
                 <label for="formVacMes" style="font-size:11px; font-weight:800; color:#0369a1; display:block; margin-bottom:4px;">MES PROGRAMADO (ENERO A DICIEMBRE)</label>
-                <select id="formVacMes" onchange="syncFormVacMesButtons(this.value)" style="width:100%; height:36px; padding:4px 8px; border-radius:8px; border:1.5px solid #0284c7; font-weight:800; background:#fff; color:#0c4a6e; box-sizing:border-box;">
+                <select id="formVacMes" onchange="syncFormVacMesButtons(this.value)" ${vacDis} style="width:100%; height:36px; padding:4px 8px; border-radius:8px; border:1.5px solid #0284c7; font-weight:800; background:#fff; color:#0c4a6e; box-sizing:border-box;">
                   <option value="">-- SIN PROGRAMAR --</option>
                   ${mesesVac.map(m => `<option value="${m}">${m}</option>`).join('')}
                 </select>
               </div>
               <div>
                 <label for="formVacDiasCorr" style="font-size:11px; font-weight:800; color:#0369a1; display:block; margin-bottom:4px;">D&Iacute;AS ANUALES</label>
-                <input type="number" id="formVacDiasCorr" value="30" min="1" max="60" style="width:100%; height:36px; padding:4px 8px; border-radius:8px; border:1px solid #7dd3fc; font-weight:900; text-align:center; background:#fff; color:#0369a1; box-sizing:border-box;" />
+                <input type="number" id="formVacDiasCorr" value="30" min="1" max="60" ${vacDis} style="width:100%; height:36px; padding:4px 8px; border-radius:8px; border:1px solid #7dd3fc; font-weight:900; text-align:center; background:#fff; color:#0369a1; box-sizing:border-box;" />
               </div>
               <div style="background:#e0f2fe; border:1px solid #7dd3fc; border-radius:8px; padding:6px 10px; text-align:center; min-height:36px; display:flex; flex-direction:column; justify-content:center;">
                 <span style="font-size:10px; font-weight:800; color:#0369a1;">ESTADO / SALDO</span>
@@ -20047,17 +20095,17 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
               </div>
             </div>
             <div id="formVacMesGrid" style="display:grid; grid-template-columns:repeat(6, 1fr); gap:6px;">
-              ${mesesVac.map(m => `<button type="button" class="vac-mes-btn" data-mes="${m}" onclick="selectFormVacMes('${m}')" style="padding:6px 4px; border-radius:7px; border:1px solid #bae6fd; background:#ffffff; color:#0369a1; font-size:11px; font-weight:800; cursor:pointer; transition:all 0.15s;">${m}</button>`).join('')}
+              ${mesesVac.map(m => `<button type="button" class="vac-mes-btn" data-mes="${m}" ${vacDis} onclick="if(canEditVacaciones()) selectFormVacMes('${m}')" style="padding:6px 4px; border-radius:7px; border:1px solid #bae6fd; background:#ffffff; color:#0369a1; font-size:11px; font-weight:800; cursor:${canEditVacaciones() ? 'pointer' : 'not-allowed'}; transition:all 0.15s;">${m}</button>`).join('')}
             </div>
             <div id="formVacAutoRangeInfo" style="display:none; background:#eff6ff; border:1px solid #bfdbfe; border-radius:7px; padding:6px 10px; font-size:11.5px; color:#1e3a8a; font-weight:700;"></div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
               <div>
                 <label for="formVacDoc" style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:4px;">DOCUMENTO DE PROGRAMACI&Oacute;N (OPCIONAL)</label>
-                <input type="text" id="formVacDoc" placeholder="Ej. ROL DE VACACIONES ANUAL / MEMORÁNDUM N°..." style="width:100%; height:34px; padding:4px 8px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
+                <input type="text" id="formVacDoc" placeholder="Ej. ROL DE VACACIONES ANUAL / MEMORÁNDUM N°..." ${vacDis} style="width:100%; height:34px; padding:4px 8px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
               </div>
               <div>
                 <label for="formVacObs" style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:4px;">OBSERVACI&Oacute;N VACACIONES (OPCIONAL)</label>
-                <input type="text" id="formVacObs" placeholder="Detalle adicional..." style="width:100%; height:34px; padding:4px 8px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; background:#fff; box-sizing:border-box;" />
+                <input type="text" id="formVacObs" placeholder="Detalle adicional..." ${vacDis} style="width:100%; height:34px; padding:4px 8px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; background:#fff; box-sizing:border-box;" />
               </div>
             </div>
           </div>`;
@@ -26920,10 +26968,42 @@ REGLAS CRÍTICAS:
       document.getElementById('usr_activo').checked = true;
       document.getElementById('usr_acceso_bd').checked = true;
       document.getElementById('usr_acceso_num').checked = false;
+      const vacChk = document.getElementById('usr_editar_vac');
+      if (vacChk) { vacChk.checked = true; vacChk.disabled = false; }
       const t = document.getElementById('usrFormTitle');
       if (t) t.innerHTML = '&#10133; Registrar Nuevo Usuario';
       const btn = document.getElementById('usrSubmitBtn');
       if (btn) btn.innerHTML = '&#128190; Guardar Usuario';
+    }
+
+    function onUsrNivelChange() {
+      const niv = document.getElementById('usr_nivel')?.value || 'EDITOR';
+      const vacChk = document.getElementById('usr_editar_vac');
+      if (!vacChk) return;
+      if (niv === 'ADMIN') {
+        vacChk.checked = true;
+        vacChk.disabled = true;
+      } else if (niv === 'CONSULTA') {
+        vacChk.checked = false;
+        vacChk.disabled = true;
+      } else if (niv === 'EDITOR_SIN_VAC') {
+        vacChk.checked = false;
+        vacChk.disabled = false;
+      } else {
+        vacChk.checked = true;
+        vacChk.disabled = false;
+      }
+    }
+
+    function onUsrEditarVacChange() {
+      const sel = document.getElementById('usr_nivel');
+      const vacChk = document.getElementById('usr_editar_vac');
+      if (!sel || !vacChk) return;
+      if (sel.value === 'EDITOR' && !vacChk.checked) {
+        sel.value = 'EDITOR_SIN_VAC';
+      } else if (sel.value === 'EDITOR_SIN_VAC' && vacChk.checked) {
+        sel.value = 'EDITOR';
+      }
     }
 
     async function buscarPersonalParaUsuario() {
@@ -26976,9 +27056,15 @@ REGLAS CRÍTICAS:
           const activo = u.ACTIVO !== false;
           const accBd = u.ACCESO_BASE_DATOS !== false;
           const accNum = u.ACCESO_NUMERADOR === true;
+          const editVac = nivel === 'ADMIN' ? true : (nivel === 'CONSULTA' ? false : (u.EDITAR_VACACIONES !== false));
           const accBadges = [
             accBd ? '<span style="background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;">BD</span>' : '',
-            accNum ? '<span style="background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;">NUM</span>' : ''
+            accNum ? '<span style="background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;">NUM</span>' : '',
+            nivel === 'EDITOR'
+              ? (editVac
+                ? '<span style="background:#dcfce7;color:#065f46;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;" title="Puede modificar Vacaciones y Permisos">VAC</span>'
+                : '<span style="background:#fee2e2;color:#991b1b;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;" title="Sin permiso para modificar Vacaciones y Permisos">SIN VAC</span>')
+              : ''
           ].filter(Boolean).join(' ') || '<span style="color:#94a3b8;font-size:11px;">Ninguno</span>';
           const isMe = String(u.CIP || '').trim() === _getSessionCip();
           return `
@@ -27010,17 +27096,24 @@ REGLAS CRÍTICAS:
       document.getElementById('usr_nombres').value = u['APELLIDOS Y NOMBRES'] || '';
       document.getElementById('usr_pass').value = u['CONTRASEÑA'] || '';
       const niv = String(u.NIVEL || 'EDITOR').toUpperCase();
+      const editVac = (u.EDITAR_VACACIONES !== false);
+      const selVal = (niv === 'EDITOR' && !editVac) ? 'EDITOR_SIN_VAC' : niv;
       const sel = document.getElementById('usr_nivel');
       if (sel) {
-        if (!Array.from(sel.options).some(o => o.value === niv)) {
-          sel.add(new Option(niv, niv));
+        if (!Array.from(sel.options).some(o => o.value === selVal)) {
+          sel.add(new Option(selVal, selVal));
         }
-        sel.value = niv;
+        sel.value = selVal;
       }
       document.getElementById('usr_correo').value = u.CORREO_PERSONAL || '';
       document.getElementById('usr_activo').checked = (u.ACTIVO !== false);
       document.getElementById('usr_acceso_bd').checked = (u.ACCESO_BASE_DATOS !== false);
       document.getElementById('usr_acceso_num').checked = (u.ACCESO_NUMERADOR === true);
+      const vacChk = document.getElementById('usr_editar_vac');
+      if (vacChk) {
+        vacChk.checked = (niv === 'ADMIN') ? true : (niv === 'CONSULTA' ? false : editVac);
+        vacChk.disabled = (niv === 'ADMIN' || niv === 'CONSULTA');
+      }
       const t = document.getElementById('usrFormTitle');
       if (t) t.innerHTML = `&#9998; Editando Usuario (CIP: ${esc(u.CIP || '')})`;
       const btn = document.getElementById('usrSubmitBtn');
@@ -27036,11 +27129,14 @@ REGLAS CRÍTICAS:
       const grado = document.getElementById('usr_grado').value.trim().toUpperCase();
       const nombres = document.getElementById('usr_nombres').value.trim().toUpperCase();
       const pass = document.getElementById('usr_pass').value.trim();
-      const nivel = document.getElementById('usr_nivel').value.trim().toUpperCase();
+      const rawNivel = document.getElementById('usr_nivel').value.trim().toUpperCase();
+      const nivel = (rawNivel === 'EDITOR_SIN_VAC') ? 'EDITOR' : rawNivel;
       const correo = document.getElementById('usr_correo').value.trim().toLowerCase();
       const activo = document.getElementById('usr_activo').checked;
       const accBd = document.getElementById('usr_acceso_bd').checked;
       const accNum = document.getElementById('usr_acceso_num').checked;
+      const editarVacChk = document.getElementById('usr_editar_vac') ? document.getElementById('usr_editar_vac').checked : true;
+      const editarVac = (nivel === 'ADMIN') ? true : (nivel === 'CONSULTA' ? false : (rawNivel === 'EDITOR_SIN_VAC' ? false : editarVacChk));
 
       if (!cip || cip.length < 6) {
         toast('Ingrese un CIP válido (mínimo 6 dígitos)', 'warning');
@@ -27065,7 +27161,8 @@ REGLAS CRÍTICAS:
         "CORREO_PERSONAL": correo || null,
         "ACTIVO": activo,
         "ACCESO_BASE_DATOS": accBd,
-        "ACCESO_NUMERADOR": accNum
+        "ACCESO_NUMERADOR": accNum,
+        "EDITAR_VACACIONES": editarVac
       };
 
       const btn = document.getElementById('usrSubmitBtn');
@@ -27138,19 +27235,23 @@ REGLAS CRÍTICAS:
         }
 
         const role = String(user[roleKey] || 'admin').toLowerCase();
+        const canVac = (role === 'admin') || (role === 'editor' && user.EDITAR_VACACIONES !== false);
         sessionStorage.setItem('pnp_logged', '1');
         sessionStorage.setItem('pnp_user_cip', cip);
         sessionStorage.setItem('pnp_user_pass', pass);
         localStorage.setItem('pnp_user_cip', cip);
         localStorage.setItem('pnp_user_pass', pass);
         currentUserRole = role;
+        currentUserCanEditVacaciones = canVac;
         sessionStorage.setItem('pnp_role', currentUserRole);
+        sessionStorage.setItem('pnp_edit_vac', canVac ? '1' : '0');
         const userFullName = ((user[gradoKey] || '') + ' ' + (user[nameKey] || '')).trim() || cip;
         sessionStorage.setItem('pnp_user_fullname', userFullName);
 
         document.getElementById('roleBadge').textContent = currentUserRole.toUpperCase() + ' \u00b7 ' + cip;
         document.body.classList.toggle('is-admin', isAdmin());
         document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin() ? '' : 'none');
+        updatePrimaryActionButton();
         document.getElementById('loginOverlay').classList.add('hidden');
         toast('Bienvenido al sistema', 'success');
         loadData();
@@ -27163,6 +27264,7 @@ REGLAS CRÍTICAS:
       localStorage.removeItem('pnp_user_cip');
       localStorage.removeItem('pnp_user_pass');
       currentUserRole = '';
+      currentUserCanEditVacaciones = false;
       document.body.classList.remove('is-admin');
       document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
       closeUsuariosModal();
@@ -27172,12 +27274,29 @@ REGLAS CRÍTICAS:
     function checkLogin() {
       if (sessionStorage.getItem('pnp_logged') === '1') {
         currentUserRole = sessionStorage.getItem('pnp_role') || 'admin';
+        currentUserCanEditVacaciones = sessionStorage.getItem('pnp_edit_vac') !== '0';
         const savedCip = sessionStorage.getItem('pnp_user_cip') || localStorage.getItem('pnp_user_cip') || '31390176';
         sessionStorage.setItem('pnp_user_cip', savedCip);
         document.getElementById('roleBadge').textContent = currentUserRole.toUpperCase() + ' \u00b7 ' + savedCip;
         document.body.classList.toggle('is-admin', isAdmin());
         document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin() ? '' : 'none');
         document.getElementById('loginOverlay').classList.add('hidden');
+        req(SUPABASE_URL + '/rest/v1/usuario_oficina?CIP=eq.' + encodeURIComponent(savedCip) + '&limit=1')
+          .then(users => {
+            const u = users && users[0];
+            if (!u) return;
+            const niv = String(u.NIVEL || currentUserRole).toLowerCase();
+            currentUserRole = niv;
+            currentUserCanEditVacaciones = (niv === 'admin') || (niv === 'editor' && u.EDITAR_VACACIONES !== false);
+            sessionStorage.setItem('pnp_role', currentUserRole);
+            sessionStorage.setItem('pnp_edit_vac', currentUserCanEditVacaciones ? '1' : '0');
+            updatePrimaryActionButton();
+            if (currentTable === 'vacaciones') {
+              setTableHeaders();
+              render();
+            }
+          })
+          .catch(() => {});
       } else {
         document.body.classList.remove('is-admin');
       }
