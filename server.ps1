@@ -1,4 +1,4 @@
-$port = 8080
+﻿$port = 8080
 $dir = $PSScriptRoot
 if (-not $dir) { $dir = (Get-Location).Path }
 $solicitudesFile = [System.IO.Path]::Combine($dir, "solicitudes.json")
@@ -6,7 +6,8 @@ if (-not [System.IO.File]::Exists($solicitudesFile)) {
     [System.IO.File]::WriteAllText($solicitudesFile, "[]", [System.Text.Encoding]::UTF8)
 }
 
-$listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, $port)
+$listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::IPv6Any, $port)
+$listener.Server.DualMode = $true
 try {
     $listener.Start()
     Write-Host "=======================================================" -ForegroundColor Green
