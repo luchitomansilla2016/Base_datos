@@ -4826,7 +4826,7 @@
           <h1 style="color: #9a3412; font-size: 17px; display:flex; align-items:center; gap:8px;">
             <span>⚠️</span> <span id="abanModalTitleText">Pase a Situación ABANDONO DE CARGO</span>
           </h1>
-          <div id="abandonoCargoModalSub" class="sub">Se registrará en la tabla <b>abandono_cargo</b> y actualizará la situación en personal</div>
+          <div id="abandonoCargoModalSub" class="sub">Se registrará en la tabla <b>abandono_cargo</b> y se transferirá desde personal</div>
         </div>
         <button class="close-btn" onclick="closeAbandonoCargoModal(event)" title="Cerrar">×</button>
       </header>
@@ -4867,7 +4867,7 @@
       </div>
       <div class="footer">
         <button class="secondary" onclick="closeAbandonoCargoModal(event)">Cancelar</button>
-        <button id="abanSaveBtn" class="primary" style="background: linear-gradient(135deg, #c2410c, #9a3412);" onclick="saveAbandonoCargoPase(event)">💾 Guardar Registro de Abandono de Cargo</button>
+        <button id="abanSaveBtn" class="primary" style="background: linear-gradient(135deg, #c2410c, #9a3412);" onclick="saveAbandonoCargoPase(event)">💾 Guardar y Transferir a Abandono de Cargo</button>
       </div>
     </div>
   </div>
@@ -25194,18 +25194,14 @@ MOTIVO: ${d.motivo || 'CAMBIO DE COLOCACIÓN'}`;
       };
 
       try {
+        // 1. Guardar en la tabla abandono_cargo
         await req(API_ABANDONO_CARGO, { method: 'POST', body: JSON.stringify(abandonoObj) });
 
+        // 2. Eliminar de la tabla personal_policial
         if (current?.id) {
-          await req(API_PERSONAL + '?id=eq.' + encodeURIComponent(current.id), {
-            method: 'PATCH',
-            body: JSON.stringify({ 'SITUACIÓN ACTUAL': 'ABANDONO DE CARGO' })
-          });
+          await req(API_PERSONAL + '?id=eq.' + encodeURIComponent(current.id), { method: 'DELETE' });
         } else {
-          await req(API_PERSONAL + '?CIP=eq.' + encodeURIComponent(cipRaw), {
-            method: 'PATCH',
-            body: JSON.stringify({ 'SITUACIÓN ACTUAL': 'ABANDONO DE CARGO' })
-          });
+          await req(API_PERSONAL + '?CIP=eq.' + encodeURIComponent(cipRaw), { method: 'DELETE' });
         }
 
         // Registrar movimiento del efectivo a ABANDONO DE CARGO
@@ -25225,7 +25221,7 @@ MOTIVO: ${d.motivo || 'CAMBIO DE COLOCACIÓN'}`;
           });
         } catch (_) {}
 
-        toast('¡Registro guardado en Abandono de Cargo y situación actualizada en Personal!', 'success');
+        toast('¡Registro guardado en Abandono de Cargo y eliminado de la tabla Personal Policial con éxito!', 'success');
         document.getElementById('abandonoCargoFloatingModal').classList.remove('open');
         closeForm();
         await loadData();
