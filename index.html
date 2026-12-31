@@ -4945,6 +4945,71 @@
     </div>
   </div>
 
+  <!-- Modal Flotante: Registro de Pase a RETORNO (deriva a Reasignados y sale de Personal) -->
+  <div id="retornoPersonalFloatingModal" class="modal" style="z-index: 160;">
+    <div class="dialog" style="max-width: 660px; border-top: 5px solid #0f766e; box-shadow: 0 25px 60px rgba(0,0,0,0.45);">
+      <header style="background: linear-gradient(90deg, #ffffff 0%, #ccfbf1 100%);">
+        <div>
+          <h1 style="color: #115e59; font-size: 17px; display:flex; align-items:center; gap:8px;">
+            <span>↩️</span> Pase a Situación RETORNO
+          </h1>
+          <div class="sub">Se derivará a la tabla <b>reasignados</b> como <b>RETORNO</b> y saldrá de <b>personal_policial</b></div>
+        </div>
+        <button class="close-btn" onclick="closeRetornoPersonalModal(event)" title="Cerrar">×</button>
+      </header>
+      <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; max-height: calc(85vh - 130px); overflow-y: auto;">
+        <!-- Banner de datos del efectivo -->
+        <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #115e59;">
+          <div style="font-weight: bold; font-size: 13px; margin-bottom: 4px;" id="retPersEfNombres">—</div>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;">
+            <div><b>CIP:</b> <span id="retPersEfCip">—</span></div>
+            <div><b>Grado:</b> <span id="retPersEfGrado">—</span></div>
+            <div style="grid-column: span 2;"><b>Unidad de origen:</b> <span id="retPersEfUnidad">—</span></div>
+            <div style="grid-column: span 2;"><b>Lista Revista:</b> <span id="retPersEfListaRevista">—</span></div>
+            <div><b>Condición:</b> <span id="retPersEfCondicion">—</span></div>
+            <div><b>Situación destino:</b> <span class="pill" style="background:#0f766e;color:#fff;">RETORNO</span></div>
+          </div>
+        </div>
+
+        <!-- Campos de captura de Retorno -->
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+          <div class="field wide" style="grid-column: span 2;">
+            <label for="ret_pers_motivo">MOTIVO DE RETORNO *</label>
+            <input id="ret_pers_motivo" type="text" placeholder="Ej. TÉRMINO DE DESTAQUE / TÉRMINO DE CURSO / RETORNO A UNIDAD DE ORIGEN..." />
+          </div>
+          <div class="field">
+            <label for="ret_pers_fecha">FECHA DE RETORNO / SALIDA *</label>
+            <input id="ret_pers_fecha" type="date" required />
+          </div>
+          <div class="field">
+            <label for="ret_pers_documento">DOCUMENTO DE REFERENCIA *</label>
+            <input id="ret_pers_documento" type="text" placeholder="Ej. OFICIO / MEMORÁNDUM / RESOLUCIÓN N°..." />
+          </div>
+          <div class="field wide" style="grid-column: span 2;">
+            <label for="ret_pers_unidad_destino">UNIDAD DE DESTINO (RETORNO)</label>
+            <input id="ret_pers_unidad_destino" type="text" placeholder="Unidad de origen o destino al que retorna" />
+          </div>
+          <div class="field">
+            <label for="ret_pers_numero_exclusion">N° EXCLUSIÓN (OPCIONAL)</label>
+            <input id="ret_pers_numero_exclusion" type="text" placeholder="Ej. 001-2026..." />
+          </div>
+          <div class="field">
+            <label for="ret_pers_fecha_exclusion">FECHA EXCLUSIÓN (OPCIONAL)</label>
+            <input id="ret_pers_fecha_exclusion" type="date" />
+          </div>
+          <div class="field wide" style="grid-column: span 2;">
+            <label for="ret_pers_observacion">OBSERVACIÓN (OPCIONAL)</label>
+            <textarea id="ret_pers_observacion" placeholder="Detalles u observaciones adicionales del retorno"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <button class="secondary" onclick="closeRetornoPersonalModal(event)">Cancelar</button>
+        <button id="retPersSaveBtn" class="primary" style="background: linear-gradient(135deg, #0f766e, #115e59);" onclick="saveRetornoPersonalPase(event)">💾 Guardar Retorno y Derivar a Reasignados</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Detalle de Efectivos por Subunidad (desde el módulo PARTE) -->
   <div id="parteDetalleModal" class="modal" style="z-index: 98;" onclick="if(event.target===this) closeParteUnidadModal(event)">
     <div class="dialog" style="max-width: 1020px; border-top: 5px solid #0b5a3c;">
@@ -9439,9 +9504,11 @@
 
       if (currentTable === 'reasignados') {
         select.innerHTML = `
+          <option value="">TODOS</option>
           <option value="REASIGNADO">REASIGNADO</option>
+          <option value="RETORNO">RETORNO</option>
         `;
-        select.value = 'REASIGNADO';
+        select.value = '';
         return;
       }
 
@@ -13827,6 +13894,7 @@
           const sitActual = String((r._sitActualNorm !== undefined) ? r._sitActualNorm : (_preindexRow(r)._sitActualNorm || ''));
           if (currentTable === 'reasignados') {
             if (moduloFiltro === 'REASIGNADO') return sitActual.includes('reasignad');
+            if (moduloFiltro === 'RETORNO') return sitActual.includes('retorn');
             if (moduloFiltro === 'INCORPORADO') return sitActual.includes('incorporad');
             return true;
           }
@@ -13919,6 +13987,9 @@
             const sitActual = normalizeText(firstValue(r, ['situacion_actual', 'SITUACIÓN ACTUAL', 'SITUACION ACTUAL']) || '');
             if (moduloFiltro === 'REASIGNADO') {
               return matchesSearch && sitActual.includes('reasignad');
+            }
+            if (moduloFiltro === 'RETORNO') {
+              return matchesSearch && sitActual.includes('retorn');
             }
             if (moduloFiltro === 'INCORPORADO') {
               return matchesSearch && sitActual.includes('incorporad');
@@ -20718,6 +20789,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
                   <label for="${k}">${meta.label}</label>
                   <select id="${k}">
                     <option value="REASIGNADO">REASIGNADO</option>
+                    <option value="RETORNO">RETORNO</option>
                   </select>
                 </div>`;
             }
@@ -21032,6 +21104,8 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
               openReasignadoModal();
             } else if (val === 'DETENIDO') {
               openDetenidoModal();
+            } else if (val === 'RETORNO') {
+              openRetornoPersonalModal();
             } else if (val === 'ABANDONO DE CARGO') {
               openAbandonoCargoModal();
             }
@@ -25673,6 +25747,150 @@ MOTIVO: ${d.motivo || 'CAMBIO DE COLOCACIÓN'}`;
         await loadData();
       } catch (err) {
         toast('Error al guardar registro de Abandono de Cargo: ' + err.message, 'error');
+      }
+    }
+
+    let lastSituacionBeforeRetornoPers = '';
+
+    function openRetornoPersonalModal() {
+      lastSituacionBeforeRetornoPers = current ? String(firstValue(current, ['SITUACIÓN ACTUAL', 'situacion_actual']) || 'PRESENTE') : 'PRESENTE';
+
+      const cip = document.getElementById('cip')?.value || (current ? firstValue(current, ['CIP', 'cip']) : '') || '—';
+      const grado = document.getElementById('grado')?.value || (current ? firstValue(current, ['GRADO', 'grado']) : '') || '—';
+      const nombres = document.getElementById('apellidos_y_nombres')?.value || (current ? firstValue(current, ['APELLIDOS Y NOMBRES', 'apellidos_nombres']) : '') || '—';
+      const unidad = document.getElementById('unidad_de_origen')?.value || (current ? firstValue(current, ['UNIDAD DE ORIGEN', 'unidad_origen']) : '') || '—';
+      const listaRevista = document.getElementById('lista_de_revista')?.value || (current ? firstValue(current, ['LISTA DE REVISTA', 'lista_revista']) : '') || '—';
+      const condicion = document.getElementById('condicion')?.value || (current ? firstValue(current, ['CONDICIÓN', 'condicion']) : '') || 'NATO';
+
+      document.getElementById('retPersEfNombres').textContent = `${grado} ${nombres}`;
+      document.getElementById('retPersEfCip').textContent = cip;
+      document.getElementById('retPersEfGrado').textContent = grado;
+      document.getElementById('retPersEfUnidad').textContent = unidad;
+      document.getElementById('retPersEfListaRevista').textContent = listaRevista;
+      document.getElementById('retPersEfCondicion').textContent = condicion;
+
+      document.getElementById('ret_pers_motivo').value = '';
+      document.getElementById('ret_pers_fecha').value = (typeof getTodayPeruYMD === 'function') ? getTodayPeruYMD() : new Date().toISOString().slice(0, 10);
+      document.getElementById('ret_pers_documento').value = '';
+      document.getElementById('ret_pers_unidad_destino').value = (unidad && unidad !== '—') ? unidad : '';
+      document.getElementById('ret_pers_numero_exclusion').value = '';
+      document.getElementById('ret_pers_fecha_exclusion').value = '';
+      document.getElementById('ret_pers_observacion').value = '';
+
+      document.getElementById('retornoPersonalFloatingModal').classList.add('open');
+    }
+
+    function closeRetornoPersonalModal(e) {
+      if (e) e.preventDefault();
+      const sitEl = document.getElementById('situacion_actual');
+      if (sitEl && sitEl.value === 'RETORNO' && lastSituacionBeforeRetornoPers) {
+        sitEl.value = lastSituacionBeforeRetornoPers;
+      }
+      document.getElementById('retornoPersonalFloatingModal').classList.remove('open');
+    }
+
+    async function saveRetornoPersonalPase(e) {
+      if (e) e.preventDefault();
+      if (!canEdit()) return;
+
+      const cipRaw = onlyDigits(document.getElementById('cip')?.value || (current ? firstValue(current, ['CIP', 'cip']) : ''));
+      if (!cipRaw || cipRaw.length < 6) {
+        toast('El efectivo no cuenta con un CIP válido para registrar el Retorno', 'warning');
+        return;
+      }
+
+      const motivo = document.getElementById('ret_pers_motivo')?.value.trim() || '';
+      const fechaRetorno = document.getElementById('ret_pers_fecha')?.value || '';
+      const docRef = document.getElementById('ret_pers_documento')?.value.trim() || '';
+      if (!motivo) {
+        toast('Debe ingresar el Motivo de Retorno', 'warning');
+        document.getElementById('ret_pers_motivo')?.focus();
+        return;
+      }
+      if (!fechaRetorno) {
+        toast('Debe ingresar la Fecha de Retorno / Salida', 'warning');
+        document.getElementById('ret_pers_fecha')?.focus();
+        return;
+      }
+      if (!docRef) {
+        toast('Debe ingresar el Documento de Referencia', 'warning');
+        document.getElementById('ret_pers_documento')?.focus();
+        return;
+      }
+
+      const grado = document.getElementById('grado')?.value || (current ? firstValue(current, ['GRADO', 'grado']) : '') || null;
+      const nombres = document.getElementById('apellidos_y_nombres')?.value || (current ? firstValue(current, ['APELLIDOS Y NOMBRES', 'apellidos_nombres']) : '') || null;
+      const unidad = document.getElementById('unidad_de_origen')?.value || (current ? firstValue(current, ['UNIDAD DE ORIGEN', 'unidad_origen']) : '') || null;
+      const listaRevista = document.getElementById('lista_de_revista')?.value || (current ? firstValue(current, ['LISTA DE REVISTA', 'lista_revista']) : '') || null;
+      const fechaIncorp = document.getElementById('fecha_de_incorporacion')?.value || (current ? firstValue(current, ['FECHA INCORPORACIÓN', 'fecha_de_incorporacion', 'fecha_incorporacion']) : null) || null;
+      const unidadDestino = document.getElementById('ret_pers_unidad_destino')?.value.trim() || unidad || null;
+      const numExclusion = document.getElementById('ret_pers_numero_exclusion')?.value.trim() || null;
+      const fechaExclusion = document.getElementById('ret_pers_fecha_exclusion')?.value || null;
+      const obs = document.getElementById('ret_pers_observacion')?.value.trim() || null;
+
+      const reasigObj = {
+        "cip": cipRaw,
+        "grado": grado,
+        "apellidos_nombres": nombres,
+        "unidad_origen": unidad,
+        "lista_revista": listaRevista,
+        "fecha_incorporacion": fechaIncorp,
+        "situacion_actual": "RETORNO",
+        "resolucion_memorandum": docRef,
+        "motivo": motivo,
+        "fecha_salida": fechaRetorno,
+        "unidad_destino": unidadDestino,
+        "documento_referencia": docRef,
+        "numero_exclusion": numExclusion,
+        "fecha_exclusion": fechaExclusion,
+        "observacion": obs
+      };
+
+      const btn = document.getElementById('retPersSaveBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Guardando retorno...';
+      }
+
+      try {
+        // 1. Derivar / guardar en la tabla reasignados
+        await req(API_REASIGNADOS, { method: 'POST', body: JSON.stringify(reasigObj) });
+
+        // 2. Eliminar de la tabla personal_policial
+        if (current?.id) {
+          await req(API_PERSONAL + '?id=eq.' + encodeURIComponent(current.id), { method: 'DELETE' });
+        } else {
+          await req(API_PERSONAL + '?CIP=eq.' + encodeURIComponent(cipRaw), { method: 'DELETE' });
+        }
+
+        // 3. Registrar movimiento del efectivo en historial_movimientos
+        try {
+          await registrarMovimientoEfectivo({
+            cip: cipRaw,
+            grado: grado,
+            apellidos_nombres: nombres,
+            tipo_movimiento: 'RETORNO',
+            fecha: fechaRetorno,
+            lista_de_revista: unidadDestino || listaRevista,
+            unidad_de_origen: unidad,
+            documento_referencia: docRef,
+            motivo: motivo,
+            observacion: obs,
+            modulo_origen: 'reasignados'
+          });
+        } catch (_) {}
+
+        toast('¡Retorno derivado a Reasignados y retirado de Personal Policial con éxito!', 'success');
+        document.getElementById('retornoPersonalFloatingModal').classList.remove('open');
+        closeForm();
+        await loadData();
+      } catch (err) {
+        toast('Error al procesar Retorno: ' + err.message, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '💾 Guardar Retorno y Derivar a Reasignados';
+        }
       }
     }
 
