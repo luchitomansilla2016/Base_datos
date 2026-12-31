@@ -7130,8 +7130,11 @@
                     <input id="ocs_firm_grado" type="text" placeholder="Ej. CMDTE PNP / MAY PNP" style="font-size:12px; font-weight:700; text-transform:uppercase;" />
                   </div>
                   <div>
-                    <label for="ocs_firm_cip" style="font-size:10.5px; font-weight:800; color:#334155;">CIP / OA</label>
-                    <input id="ocs_firm_cip" type="text" placeholder="Ej. 340850" style="font-size:12px; font-weight:700;" />
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                      <label for="ocs_firm_cip" style="font-size:10.5px; font-weight:800; color:#334155;">CIP / OA</label>
+                      <span id="ocs_firm_cip_status" style="font-size:10px; font-weight:800; color:#0369a1;"></span>
+                    </div>
+                    <input id="ocs_firm_cip" type="text" placeholder="Ej. 30876775 (busca automático)" oninput="buscarFirmantePorCipOcs(this.value)" onblur="buscarFirmantePorCipOcs(this.value, true)" style="font-size:12px; font-weight:700;" />
                   </div>
                   <div style="grid-column:span 2;">
                     <label for="ocs_firm_nombre" style="font-size:10.5px; font-weight:800; color:#334155;">APELLIDOS Y NOMBRES</label>
@@ -17881,6 +17884,101 @@ MOTIVO: ${motivoText}`;
         document.getElementById('ocs_firm_cargo')?.focus();
       } else {
         box.style.display = 'none';
+      }
+    }
+
+    let _ocsFirmCipTimer = null;
+    let _ocsFirmCipReqSeq = 0;
+
+    function buscarFirmantePorCipOcs(rawVal, immediate = false) {
+      const cipClean = onlyDigits(rawVal);
+      const stEl = document.getElementById('ocs_firm_cip_status');
+      if (_ocsFirmCipTimer) {
+        clearTimeout(_ocsFirmCipTimer);
+        _ocsFirmCipTimer = null;
+      }
+      if (!cipClean || cipClean.length < 6) {
+        if (stEl) {
+          stEl.textContent = '';
+        }
+        return;
+      }
+
+      const applyFound = (grd, nom, crg) => {
+        const gEl = document.getElementById('ocs_firm_grado');
+        const nEl = document.getElementById('ocs_firm_nombre');
+        const cEl = document.getElementById('ocs_firm_cargo');
+        if (gEl && grd) gEl.value = String(grd).trim().toUpperCase();
+        if (nEl && nom) nEl.value = String(nom).trim().toUpperCase();
+        if (cEl && !cEl.value.trim() && crg) cEl.value = String(crg).trim().toUpperCase();
+        if (stEl) {
+          stEl.textContent = '✓ Encontrado';
+          stEl.style.color = '#059669';
+        }
+      };
+
+      // 1. Búsqueda instantánea en catálogo de jefes
+      const matchJefe = (jefesList || []).find(j => {
+        const jc = onlyDigits(j.CIP || j.cip || '');
+        const jo = onlyDigits(j.OA || j.oa || '');
+        return (jc && jc === cipClean) || (jo && jo === cipClean);
+      });
+      if (matchJefe) {
+        applyFound(
+          matchJefe.GRADO || matchJefe.grado || '',
+          matchJefe['APELLIDOS Y NOMBRES'] || matchJefe.apellidos_y_nombres || '',
+          matchJefe.CARGO || matchJefe.cargo || ''
+        );
+        return;
+      }
+
+      // 2. Búsqueda instantánea en memoria (si estamos en personal / oficiales / cambio_subunidad / parte)
+      if (Array.isArray(rows) && rows.length) {
+        const matchLocal = rows.find(r => onlyDigits(firstValue(r, ['CIP', 'cip']) || '') === cipClean);
+        if (matchLocal) {
+          applyFound(
+            firstValue(matchLocal, ['GRADO', 'grado']) || '',
+            firstValue(matchLocal, ['APELLIDOS Y NOMBRES', 'apellidos_y_nombres', 'apellidos_nombres']) || '',
+            ''
+          );
+          return;
+        }
+      }
+
+      // 3. Consulta en Supabase (personal_policial)
+      const runFetch = async () => {
+        const seq = ++_ocsFirmCipReqSeq;
+        if (stEl) {
+          stEl.textContent = 'Buscando...';
+          stEl.style.color = '#0369a1';
+        }
+        try {
+          const res = await req(API_PERSONAL + '?CIP=eq.' + encodeURIComponent(cipClean) + '&select=*&limit=1');
+          if (seq !== _ocsFirmCipReqSeq) return;
+          const rec = Array.isArray(res) && res.length ? res[0] : null;
+          if (rec) {
+            applyFound(
+              firstValue(rec, ['GRADO', 'grado']) || '',
+              firstValue(rec, ['APELLIDOS Y NOMBRES', 'apellidos_y_nombres', 'apellidos_nombres']) || '',
+              ''
+            );
+          } else if (stEl) {
+            stEl.textContent = 'No hallado en BD';
+            stEl.style.color = '#d97706';
+          }
+        } catch (err) {
+          if (seq !== _ocsFirmCipReqSeq) return;
+          console.warn('Error buscando firmante por CIP:', err);
+          if (stEl) {
+            stEl.textContent = '';
+          }
+        }
+      };
+
+      if (immediate || cipClean.length >= 8) {
+        runFetch();
+      } else {
+        _ocsFirmCipTimer = setTimeout(runFetch, 280);
       }
     }
 
