@@ -7109,14 +7109,41 @@
             <div class="field" style="grid-column:span 6;">
               <label for="ocs_obs_select">OBSERVACIONES</label>
               <select id="ocs_obs_select" onchange="onChangeOcsObservaciones(this.value)" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1; margin-bottom:4px;">
-                <option value="OPCION_1">PASA A PRESTAR SERVICIO EN CALIDAD DE APOYO Y HASTA NUEVA ORDEN, CONFORME A LO DISPUESTO POR EL JEFE DE LA REGPOL HUANUCO CON EL DOCUMENTO INDICADO EN LA REFERENCIA</option>
-                <option value="OPCION_2">PASA A PRESTAR SERVICIO EN CALIDAD DE APOYO Y HASTA NUEVA ORDEN Y/O HASTA EL PRONUNCIAMIENTO DE LA DIRREHUM PNP ENTORNO A SU SOLICITUD DE REASIGNACION, CONFORME A LO DISPUESTO POR EL JEFE DE LA REGPOL HUANUCO CON EL DOCUMENTO INDICADO EN LA REFERENCIA</option>
-                <option value="OPCION_3">SE INCORPORA A LA REGPOL HUANUCO Y PASA A PRESTAR SERVICIOS EN SU UNIDAD DE DESTINO CONFORME A LO DISPUESTO EN EL DOCUMENTO DE LA REFERENCIA</option>
+                <option value="OPCION_1">PASA A PRESTAR SERVICIO EN CALIDAD DE APOYO Y HASTA NUEVA ORDEN, CONFORME A LO DISPUESTO POR EL JEFE DE LA REGPOL HUANUCO CON EL DOCUMENTO INDICADO EN LA REFERENCIA. DICHA INCORPORACION DEBERA SER COMUNICADO AL JEFE DE DIVISION, JEFE DE DEPARTAMENTO (SI FUERA EL CASO) Y AL AREA DE RECURSOS HUMANOS DE ESTA REGPOL HUANUCO, SIN PERJUICIO DE FORMULAR ALGUN OTRO DOCUMENTO DE ALGUNA NOVEDAD QUE PUDIERA REGISTRARSE.</option>
+                <option value="OPCION_2">PASA A PRESTAR SERVICIO EN CALIDAD DE APOYO Y HASTA NUEVA ORDEN Y/O HASTA EL PRONUNCIAMIENTO DE LA DIRREHUM PNP ENTORNO A SU SOLICITUD, CONFORME A LO DISPUESTO POR EL JEFE DE LA REGPOL HUANUCO CON EL DOCUMENTO INDICADO EN LA REFERENCIA. DICHA INCORPORACION DEBERA SER COMUNICADO AL JEFE DE DIVISION, JEFE DE DEPARTAMENTO (SI FUERA EL CASO) Y AL AREA DE RECURSOS HUMANOS DE ESTA REGPOL HUANUCO, SIN PERJUICIO DE FORMULAR ALGUN OTRO DOCUMENTO DE ALGUNA NOVEDAD QUE PUDIERA REGISTRARSE.</option>
+                <option value="OPCION_3">SE INCORPORA A LA REGPOL HUANUCO Y PASA A PRESTAR SERVICIOS EN SU UNIDAD DE DESTINO CONFORME A LO DISPUESTO EN EL DOCUMENTO DE LA REFERENCIA. DICHA INCORPORACION DEBERA SER COMUNICADO AL JEFE DE DIVISION, JEFE DE DEPARTAMENTO (SI FUERA EL CASO) Y AL AREA DE RECURSOS HUMANOS DE ESTA REGPOL HUANUCO, SIN PERJUICIO DE FORMULAR ALGUN OTRO DOCUMENTO DE ALGUNA NOVEDAD QUE PUDIERA REGISTRARSE.</option>
                 <option value="__OTRO__">OTRA OBSERVACI&Oacute;N (ESCRIBIR / EDITAR DIRECTAMENTE)...</option>
               </select>
-              <textarea id="ocs_observaciones" rows="2" style="font-size:12px; font-weight:600; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:6px 8px; width:100%; box-sizing:border-box; resize:vertical;" placeholder="Observaciones adicionales..."></textarea>
+              <textarea id="ocs_observaciones" rows="3" style="font-size:12px; font-weight:600; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:6px 8px; width:100%; box-sizing:border-box; resize:vertical;" placeholder="Observaciones adicionales..."></textarea>
             </div>
-            <div class="field" style="grid-column:span 6;"><label for="ocs_firmante">QUI&Eacute;N FIRMA</label><select id="ocs_firmante"></select></div>
+            <div class="field" style="grid-column:span 6;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <label for="ocs_firmante" style="margin-bottom:0;">QUI&Eacute;N FIRMA</label>
+                <a href="javascript:void(0)" onclick="toggleOcsFirmanteEdit(event)" style="font-size:11px; color:#0284c7; text-decoration:underline; font-weight:700;">✏️ Editar / Jefe Encargado</a>
+              </div>
+              <select id="ocs_firmante" onchange="onChangeOcsFirmante(this.value)"></select>
+              <div id="ocs_firmante_edit_box" style="display:none; margin-top:8px; background:#f8fafc; border:1.5px solid #93c5fd; border-radius:8px; padding:10px 12px;">
+                <div style="font-size:11px; font-weight:800; color:#0369a1; margin-bottom:6px; text-transform:uppercase;">✏️ Editar Firmante / Jefe Encargado (para esta Orden / Oficio)</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                  <div>
+                    <label for="ocs_firm_grado" style="font-size:10.5px; font-weight:800; color:#334155;">GRADO</label>
+                    <input id="ocs_firm_grado" type="text" placeholder="Ej. CMDTE PNP / MAY PNP" style="font-size:12px; font-weight:700; text-transform:uppercase;" />
+                  </div>
+                  <div>
+                    <label for="ocs_firm_cip" style="font-size:10.5px; font-weight:800; color:#334155;">CIP / OA</label>
+                    <input id="ocs_firm_cip" type="text" placeholder="Ej. 340850" style="font-size:12px; font-weight:700;" />
+                  </div>
+                  <div style="grid-column:span 2;">
+                    <label for="ocs_firm_nombre" style="font-size:10.5px; font-weight:800; color:#334155;">APELLIDOS Y NOMBRES</label>
+                    <input id="ocs_firm_nombre" type="text" placeholder="Ej. CISNEROS APAZA RICKY FLORIAN" style="font-size:12px; font-weight:700; text-transform:uppercase;" />
+                  </div>
+                  <div style="grid-column:span 2;">
+                    <label for="ocs_firm_cargo" style="font-size:10.5px; font-weight:800; color:#334155;">CARGO (EJ. JEFE (E) OFAD / JEFE (E) REGPOL HUANUCO)</label>
+                    <input id="ocs_firm_cargo" type="text" placeholder="Ej. JEFE (E) OFAD" style="font-size:12px; font-weight:700; text-transform:uppercase;" />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -17787,10 +17814,105 @@ MOTIVO: ${motivoText}`;
     let _csOrdenModo = 'cambio_subunidad'; // 'cambio_subunidad' | 'nuevo_personal'
 
     const OCS_OBS_TEXTS = {
-      OPCION_1: 'PASA A PRESTAR SERVICIO EN CALIDAD DE APOYO Y HASTA NUEVA ORDEN, CONFORME A LO DISPUESTO POR EL JEFE DE LA REGPOL HUANUCO CON EL DOCUMENTO INDICADO EN LA REFERENCIA',
-      OPCION_2: 'PASA A PRESTAR SERVICIO EN CALIDAD DE APOYO Y HASTA NUEVA ORDEN Y/O HASTA EL PRONUNCIAMIENTO DE LA DIRREHUM PNP ENTORNO A SU SOLICITUD DE REASIGNACION, CONFORME A LO DISPUESTO POR EL JEFE DE LA REGPOL HUANUCO CON EL DOCUMENTO INDICADO EN LA REFERENCIA',
-      OPCION_3: 'SE INCORPORA A LA REGPOL HUANUCO Y PASA A PRESTAR SERVICIOS EN SU UNIDAD DE DESTINO CONFORME A LO DISPUESTO EN EL DOCUMENTO DE LA REFERENCIA'
+      OPCION_1: 'PASA A PRESTAR SERVICIO EN CALIDAD DE APOYO Y HASTA NUEVA ORDEN, CONFORME A LO DISPUESTO POR EL JEFE DE LA REGPOL HUANUCO CON EL DOCUMENTO INDICADO EN LA REFERENCIA. DICHA INCORPORACION DEBERA SER COMUNICADO AL JEFE DE DIVISION, JEFE DE DEPARTAMENTO (SI FUERA EL CASO) Y AL AREA DE RECURSOS HUMANOS DE ESTA REGPOL HUANUCO, SIN PERJUICIO DE FORMULAR ALGUN OTRO DOCUMENTO DE ALGUNA NOVEDAD QUE PUDIERA REGISTRARSE.',
+      OPCION_2: 'PASA A PRESTAR SERVICIO EN CALIDAD DE APOYO Y HASTA NUEVA ORDEN Y/O HASTA EL PRONUNCIAMIENTO DE LA DIRREHUM PNP ENTORNO A SU SOLICITUD, CONFORME A LO DISPUESTO POR EL JEFE DE LA REGPOL HUANUCO CON EL DOCUMENTO INDICADO EN LA REFERENCIA. DICHA INCORPORACION DEBERA SER COMUNICADO AL JEFE DE DIVISION, JEFE DE DEPARTAMENTO (SI FUERA EL CASO) Y AL AREA DE RECURSOS HUMANOS DE ESTA REGPOL HUANUCO, SIN PERJUICIO DE FORMULAR ALGUN OTRO DOCUMENTO DE ALGUNA NOVEDAD QUE PUDIERA REGISTRARSE.',
+      OPCION_3: 'SE INCORPORA A LA REGPOL HUANUCO Y PASA A PRESTAR SERVICIOS EN SU UNIDAD DE DESTINO CONFORME A LO DISPUESTO EN EL DOCUMENTO DE LA REFERENCIA. DICHA INCORPORACION DEBERA SER COMUNICADO AL JEFE DE DIVISION, JEFE DE DEPARTAMENTO (SI FUERA EL CASO) Y AL AREA DE RECURSOS HUMANOS DE ESTA REGPOL HUANUCO, SIN PERJUICIO DE FORMULAR ALGUN OTRO DOCUMENTO DE ALGUNA NOVEDAD QUE PUDIERA REGISTRARSE.'
     };
+
+    function populateOcsFirmanteSelect(preserveSelection = false) {
+      const sel = document.getElementById('ocs_firmante');
+      if (!sel) return;
+      const prev = preserveSelection ? sel.value : '';
+      const opts = (jefesList || []).map((j, idx) => {
+        const nom = j['APELLIDOS Y NOMBRES'] || j.apellidos_y_nombres || '';
+        const grd = j.GRADO || j.grado || '';
+        const crg = j.CARGO || j.cargo || '';
+        return `<option value="${idx}">${esc(grd)} ${esc(nom)} - ${esc(crg)}</option>`;
+      }).join('');
+      sel.innerHTML = (opts || '<option value="-1">(Sin firmantes registrados)</option>') +
+        '<option value="__CUSTOM__">✏️ OTRO / JEFE ENCARGADO (EDITAR DATOS)...</option>';
+      if (preserveSelection && prev !== '' && sel.querySelector(`option[value="${prev}"]`)) {
+        sel.value = prev;
+      } else {
+        const ofadIdx = (jefesList || []).findIndex(j => String(j.CARGO || j.cargo || '').toUpperCase().includes('OFAD'));
+        if (ofadIdx >= 0) sel.value = String(ofadIdx);
+      }
+      const box = document.getElementById('ocs_firmante_edit_box');
+      if (box) box.style.display = (sel.value === '__CUSTOM__') ? 'block' : 'none';
+      syncOcsFirmanteFieldsFromSelect();
+    }
+
+    function syncOcsFirmanteFieldsFromSelect() {
+      const selVal = document.getElementById('ocs_firmante')?.value;
+      const gEl = document.getElementById('ocs_firm_grado');
+      const cEl = document.getElementById('ocs_firm_cip');
+      const nEl = document.getElementById('ocs_firm_nombre');
+      const crgEl = document.getElementById('ocs_firm_cargo');
+      if (!gEl || !cEl || !nEl || !crgEl) return;
+      if (selVal === '__CUSTOM__') return;
+      const idx = parseInt(selVal, 10);
+      const j = (jefesList || [])[idx] || null;
+      if (j) {
+        gEl.value = String(j.GRADO || j.grado || '').trim();
+        cEl.value = String(j.CIP || j.cip || j.OA || j.oa || '').trim();
+        nEl.value = String(j['APELLIDOS Y NOMBRES'] || j.apellidos_y_nombres || '').trim();
+        crgEl.value = String(j.CARGO || j.cargo || '').trim();
+      }
+    }
+
+    function onChangeOcsFirmante(val) {
+      const box = document.getElementById('ocs_firmante_edit_box');
+      if (val === '__CUSTOM__') {
+        if (box) box.style.display = 'block';
+        document.getElementById('ocs_firm_cargo')?.focus();
+      } else {
+        syncOcsFirmanteFieldsFromSelect();
+      }
+    }
+
+    function toggleOcsFirmanteEdit(e) {
+      if (e) e.preventDefault();
+      const box = document.getElementById('ocs_firmante_edit_box');
+      if (!box) return;
+      const willOpen = (box.style.display === 'none' || !box.style.display);
+      if (willOpen) {
+        syncOcsFirmanteFieldsFromSelect();
+        box.style.display = 'block';
+        document.getElementById('ocs_firm_cargo')?.focus();
+      } else {
+        box.style.display = 'none';
+      }
+    }
+
+    function getSelectedOcsFirmante() {
+      const selVal = document.getElementById('ocs_firmante')?.value;
+      const box = document.getElementById('ocs_firmante_edit_box');
+      const isEditing = (selVal === '__CUSTOM__') || (box && box.style.display !== 'none');
+      if (isEditing) {
+        const grado = String(document.getElementById('ocs_firm_grado')?.value || '').trim().toUpperCase();
+        const cip = String(document.getElementById('ocs_firm_cip')?.value || '').trim();
+        const rawNombre = String(document.getElementById('ocs_firm_nombre')?.value || '').trim().toUpperCase();
+        const cargo = String(document.getElementById('ocs_firm_cargo')?.value || '').trim().toUpperCase();
+        if (rawNombre || grado || cargo) {
+          return {
+            cip: cip,
+            oa: cip || '340850',
+            nombre: formatNombrePostFirma(rawNombre),
+            grado: grado,
+            cargo: cargo
+          };
+        }
+      }
+      const idx = parseInt(selVal, 10);
+      const j = (jefesList || [])[idx] || null;
+      return j ? {
+        cip: String(j.CIP || j.cip || '').trim(),
+        oa: String(j.OA || j.oa || j.CIP || j.cip || '340850').trim(),
+        nombre: formatNombrePostFirma(j['APELLIDOS Y NOMBRES'] || j.apellidos_y_nombres || ''),
+        grado: j.GRADO || j.grado || '',
+        cargo: j.CARGO || j.cargo || ''
+      } : null;
+    }
 
     function onChangeOcsObservaciones(val) {
       const txtArea = document.getElementById('ocs_observaciones');
@@ -17905,20 +18027,7 @@ MOTIVO: ${motivoText}`;
       };
       actualizarTextoPreviewDestinatarioCs();
 
-      const sel = document.getElementById('ocs_firmante');
-      const prev = sel.value;
-      sel.innerHTML = (jefesList || []).map((j, idx) => {
-        const nom = j['APELLIDOS Y NOMBRES'] || j.apellidos_y_nombres || '';
-        const grd = j.GRADO || j.grado || '';
-        const crg = j.CARGO || j.cargo || '';
-        return `<option value="${idx}">${esc(grd)} ${esc(nom)} - ${esc(crg)}</option>`;
-      }).join('') || '<option value="-1">(Sin firmantes registrados)</option>';
-      if (prev !== '' && sel.querySelector(`option[value="${prev}"]`)) {
-        sel.value = prev;
-      } else {
-        const ofadIdx = (jefesList || []).findIndex(j => String(j.CARGO || j.cargo || '').toUpperCase().includes('OFAD'));
-        if (ofadIdx >= 0) sel.value = String(ofadIdx);
-      }
+      populateOcsFirmanteSelect(true);
 
       const esApoyoTempOcs = esTipoApoyoTemporalCs(tipoMovimientoVal);
       const apoyoDesdeOcs = esApoyoTempOcs ? (String(document.getElementById('cs_apoyo_desde')?.value || '').trim() || fechaCambio) : fechaCambio;
@@ -18036,15 +18145,7 @@ MOTIVO: ${motivoText}`;
       document.getElementById('ocs_observaciones').value = OCS_OBS_TEXTS.OPCION_3;
 
       // Firmante
-      const sel = document.getElementById('ocs_firmante');
-      sel.innerHTML = (jefesList || []).map((j, idx) => {
-        const nom = j['APELLIDOS Y NOMBRES'] || j.apellidos_y_nombres || '';
-        const grd = j.GRADO || j.grado || '';
-        const crg = j.CARGO || j.cargo || '';
-        return `<option value="${idx}">${esc(grd)} ${esc(nom)} - ${esc(crg)}</option>`;
-      }).join('') || '<option value="-1">(Sin firmantes registrados)</option>';
-      const ofadIdx = (jefesList || []).findIndex(j => String(j.CARGO || j.cargo || '').toUpperCase().includes('OFAD'));
-      if (ofadIdx >= 0) sel.value = String(ofadIdx);
+      populateOcsFirmanteSelect(false);
 
       const titleEl = document.getElementById('ocs_modal_title');
       if (titleEl) titleEl.innerHTML = '&#128221; Guardar y Generar Orden de Incorporaci&oacute;n &middot; Personal Nuevo';
@@ -18077,14 +18178,7 @@ MOTIVO: ${motivoText}`;
       d.vacaciones = String(document.getElementById('ocs_vacaciones').value || '').trim().toUpperCase();
       d.observaciones = String(document.getElementById('ocs_observaciones').value || '').trim().toUpperCase();
 
-      const idx = parseInt(document.getElementById('ocs_firmante')?.value, 10);
-      const j = (jefesList || [])[idx] || null;
-      d.firmante = j ? {
-        cip: String(j.CIP || j.cip || '').trim(),
-        nombre: formatNombrePostFirma(j['APELLIDOS Y NOMBRES'] || j.apellidos_y_nombres || ''),
-        grado: j.GRADO || j.grado || '',
-        cargo: j.CARGO || j.cargo || ''
-      } : null;
+      d.firmante = getSelectedOcsFirmante();
 
       const nroOrdenDoc = (generarOrden && d.nro)
         ? `ORDEN DE INCORPORACION N\u00b0${d.nro} - ${d.siglas}`
@@ -18249,8 +18343,6 @@ MOTIVO: ${motivoText}`;
         return;
       }
 
-      const idx = parseInt(document.getElementById('ocs_firmante')?.value, 10);
-      const j = (jefesList || [])[idx] || null;
       Object.assign(_csOrdenData, {
         nro: nroVal || '',
         siglas: String(document.getElementById('ocs_siglas').value || '').trim().toUpperCase(),
@@ -18258,12 +18350,7 @@ MOTIVO: ${motivoText}`;
         hora: String(document.getElementById('ocs_hora').value || '').trim(),
         vacaciones: String(document.getElementById('ocs_vacaciones').value || '').trim().toUpperCase(),
         observaciones: String(document.getElementById('ocs_observaciones').value || '').trim().toUpperCase(),
-        firmante: j ? {
-          cip: String(j.CIP || j.cip || '').trim(),
-          nombre: formatNombrePostFirma(j['APELLIDOS Y NOMBRES'] || j.apellidos_y_nombres || ''),
-          grado: j.GRADO || j.grado || '',
-          cargo: j.CARGO || j.cargo || ''
-        } : null
+        firmante: getSelectedOcsFirmante()
       });
 
       const btns = [document.getElementById('ocs_btn_generar'), document.getElementById('ocs_btn_generar_oficio'), document.getElementById('ocs_btn_sin_doc')];
@@ -18811,7 +18898,7 @@ p { margin:0; }
       if (!_csOrdenData) return;
 
       const idx = parseInt(document.getElementById('ocs_firmante')?.value, 10);
-      const j = (jefesList || [])[idx] || null;
+      const selectedFirmanteOfi = getSelectedOcsFirmante();
       const docRefInput = String(document.getElementById('ocs_lugar')?.value || '').trim().toUpperCase();
       const obsInput = String(document.getElementById('ocs_observaciones')?.value || '').trim().toUpperCase();
 
@@ -18892,13 +18979,7 @@ p { margin:0; }
           destinatarioCargo: destCrg,
           documentosLleva: currentOficioCambioSubunidadDocs || ['CIP', 'DNI'],
           vacaciones: currentOficioCambioSubunidadVacaciones || 'NO',
-          firmante: j ? {
-            cip: String(j.CIP || j.cip || '').trim(),
-            nombre: formatNombrePostFirma(j['APELLIDOS Y NOMBRES'] || j.apellidos_y_nombres || ''),
-            grado: j.GRADO || j.grado || '',
-            cargo: j.CARGO || j.cargo || '',
-            oa: j.OA || j.oa || j.CIP || j.cip || '340850'
-          } : null
+          firmante: selectedFirmanteOfi || null
         };
 
         cerrarOpcionesGuardarCambioSubunidad();
