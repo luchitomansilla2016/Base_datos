@@ -4925,6 +4925,9 @@
                 <option value="APOYO">APOYO</option>
                 <option value="CURSO">CURSO</option>
                 <option value="REFERIDO">REFERIDO</option>
+                <option value="TRATAMIENTO MÉDICO">TRATAMIENTO MÉDICO</option>
+                <option value="REF. CURSO">REF. CURSO (SOLO REFERENCIA)</option>
+                <option value="REF. TRAT. MÉDICO">REF. TRAT. MÉDICO (SOLO REFERENCIA)</option>
                 <option value="LICENCIA POR GRAVIDEZ">LICENCIA POR GRAVIDEZ</option>
                 <option value="REASIGNADO">REASIGNADO</option>
                 <option value="SOMETIDO A LEY">SOMETIDO A LEY</option>
@@ -6695,16 +6698,29 @@
 
           <div style="display:grid; grid-template-columns: 1.4fr 1fr 1.1fr; gap:12px;">
             <div style="background:#f9fbf9; border:1px solid #e2ebe4; border-radius:8px; padding:8px 12px;">
-              <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Lista de Revista Actual (Unidad Anterior)</div>
+              <div id="cs_actual_revista_label" style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Lista de Revista Actual (Subunidad)</div>
               <div id="cs_actual_revista" style="font-size:12px; font-weight:800; color:#1e293b; margin-top:3px; word-break:break-word;">&mdash;</div>
             </div>
             <div style="background:#f9fbf9; border:1px solid #e2ebe4; border-radius:8px; padding:8px 12px;">
-              <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Fecha de Incorporaci&oacute;n Actual</div>
+              <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Fecha de Incorporaci&oacute;n Titular</div>
               <div id="cs_actual_fecha" style="font-size:12px; font-weight:800; color:#1e293b; margin-top:3px;">&mdash;</div>
             </div>
             <div style="background:#f9fbf9; border:1px solid #e2ebe4; border-radius:8px; padding:8px 12px;">
-              <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Documento que Sustenta Actual</div>
+              <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Documento que Sustenta Titular</div>
               <div id="cs_actual_documento" style="font-size:12px; font-weight:800; color:#1e293b; margin-top:3px; word-break:break-word;">&mdash;</div>
+            </div>
+          </div>
+
+          <!-- AVISO SI EL EFECTIVO SE ENCUENTRA EN APOYO TEMPORAL POR CURSO O TRATAMIENTO MEDICO -->
+          <div id="cs_apoyo_activo_banner" style="display:none; margin-top:10px; background:#fffbeb; border:1.5px solid #f59e0b; border-left:5px solid #d97706; border-radius:8px; padding:10px 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div style="flex:1; min-width:240px;">
+                <div id="cs_apoyo_activo_titulo" style="font-size:12px; font-weight:900; color:#92400e; text-transform:uppercase;">&#9203; EN APOYO TEMPORAL POR CURSO / TRATAMIENTO M&Eacute;DICO</div>
+                <div id="cs_apoyo_activo_detalle" style="font-size:11.5px; color:#78350f; margin-top:3px; line-height:1.4;"></div>
+              </div>
+              <button type="button" onclick="abrirModalRetornoApoyoTemporal()" style="background:linear-gradient(135deg, #d97706, #b45309); color:#ffffff; border:none; border-radius:7px; padding:7px 13px; font-size:11.5px; font-weight:800; cursor:pointer; white-space:nowrap; box-shadow:0 2px 6px rgba(180,83,9,0.28);">
+                &#8617; Concluir Apoyo y Retornar a Lista de Revista Titular
+              </button>
             </div>
           </div>
         </div>
@@ -6760,8 +6776,8 @@
 
           <div style="display:grid; grid-template-columns: repeat(12, 1fr); gap:12px;">
             <div class="field" style="grid-column: span 3;">
-              <label for="cs_fecha_cambio" style="color:#334155;">FECHA DE CAMBIO / INCORP. *</label>
-              <input id="cs_fecha_cambio" type="date" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1;" />
+              <label id="cs_fecha_cambio_label" for="cs_fecha_cambio" style="color:#334155;">FECHA DE CAMBIO / INCORP. *</label>
+              <input id="cs_fecha_cambio" type="date" onchange="syncCsFechaApoyoDesde(this.value)" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1;" />
             </div>
             <div class="field" style="grid-column: span 5;">
               <label for="cs_documento_referencia" style="color:#334155;">DOCUMENTO DE REFERENCIA / SUSTENTO *</label>
@@ -6769,17 +6785,39 @@
             </div>
             <div class="field" style="grid-column: span 4;">
               <label for="cs_tipo_movimiento" style="color:#334155;">TIPO DE MOVIMIENTO</label>
-              <select id="cs_tipo_movimiento" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1;">
+              <select id="cs_tipo_movimiento" onchange="onChangeCambioSubunidadTipo(this.value)" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1;">
                 <option value="CAMBIO DE REVISTA">CAMBIO DE LISTA DE REVISTA</option>
                 <option value="INCORPORACI&Oacute;N">INCORPORACI&Oacute;N</option>
                 <option value="DESTAQUE">DESTAQUE</option>
                 <option value="APOYO">APOYO</option>
-                <option value="CURSO">CURSO</option>
-                <option value="REFERIDO">REFERIDO</option>
+                <option value="CURSO">CURSO (APOYO TEMPORAL EN REGI&Oacute;N)</option>
+                <option value="REFERIDO">REFERENCIA M&Eacute;DICA (APOYO TEMPORAL)</option>
+                <option value="TRATAMIENTO M&Eacute;DICO">TRATAMIENTO M&Eacute;DICO (APOYO TEMPORAL)</option>
                 <option value="LICENCIA POR GRAVIDEZ">LICENCIA POR GRAVIDEZ</option>
                 <option value="REASIGNADO">REASIGNADO</option>
                 <option value="OTRO">OTRO MOVIMIENTO</option>
               </select>
+            </div>
+
+            <!-- BLOQUE EXCLUSIVO PARA CURSO / REFERENCIA O TRATAMIENTO MEDICO (APOYO TEMPORAL CON RETORNO A LISTA DE REVISTA TITULAR) -->
+            <div id="cs_apoyo_temporal_box" style="display:none; grid-column: span 12; background:#eff6ff; border:1.5px solid #93c5fd; border-left:5px solid #0284c7; border-radius:8px; padding:10px 14px;">
+              <div style="font-size:11.5px; font-weight:800; color:#0c4a6e; margin-bottom:8px; line-height:1.35;">
+                &#128204; APOYO TEMPORAL CON RETORNO A SUBUNIDAD TITULAR: Cambia temporalmente su <b>Lista de Revista</b> durante el curso o tratamiento m&eacute;dico, conservando intacta su <b>Lista de Revista Titular</b> y su <b>Fecha de Incorporaci&oacute;n original</b> para cuando concluya (<b>no modifica Unidad de Origen</b>). En Movimientos se consigna solo como referencia corta (DESDE &ndash; HASTA).
+              </div>
+              <div style="display:grid; grid-template-columns: repeat(12, 1fr); gap:10px;">
+                <div class="field" style="grid-column: span 3; margin-bottom:0;">
+                  <label for="cs_apoyo_desde" style="color:#0c4a6e; font-weight:800;">DESDE (INICIO APOYO) *</label>
+                  <input id="cs_apoyo_desde" type="date" onchange="document.getElementById('cs_fecha_cambio').value = this.value" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #7dd3fc;" />
+                </div>
+                <div class="field" style="grid-column: span 3; margin-bottom:0;">
+                  <label for="cs_apoyo_hasta" style="color:#0c4a6e; font-weight:800;">HASTA (T&Eacute;RMINO - OPCIONAL)</label>
+                  <input id="cs_apoyo_hasta" type="date" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #7dd3fc;" />
+                </div>
+                <div class="field" style="grid-column: span 6; margin-bottom:0;">
+                  <label for="cs_apoyo_detalle" style="color:#0c4a6e; font-weight:800;">REFERENCIA BREVE (CURSO O TRATAMIENTO M&Eacute;DICO)</label>
+                  <input id="cs_apoyo_detalle" type="text" placeholder="Ej. CURSO DE CAPACITACI&Oacute;N... / TRATAMIENTO M&Eacute;DICO SANIDAD..." style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #7dd3fc;" />
+                </div>
+              </div>
             </div>
 
             <div class="field" style="grid-column: span 5;">
@@ -6924,6 +6962,40 @@
       </div>
       <div class="footer" style="display:flex; justify-content:flex-end;">
         <button type="button" class="secondary" onclick="cerrarOpcionesGuardarCambioSubunidad()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Concluir Apoyo Temporal (Curso / Referencia o Tratamiento Medico) y Retornar a Lista de Revista Titular -->
+  <div id="retornoApoyoTemporalModal" class="modal" style="z-index: 235;" onclick="if(event.target===this) cerrarModalRetornoApoyoTemporal()">
+    <div class="dialog" style="max-width: 580px; width: 95%; border-top: 5px solid #d97706;">
+      <div class="dialog-head" style="background: linear-gradient(90deg, #ffffff 0%, #fffbeb 100%);">
+        <div>
+          <h1 style="color:#92400e; margin:0; font-size:17px; display:flex; align-items:center; gap:8px;">
+            <span>&#8617;</span> <span>Retornar a Lista de Revista Titular</span>
+          </h1>
+          <div class="sub">Concluye el apoyo temporal por Curso o Tratamiento M&eacute;dico sin alterar su Fecha de Incorporaci&oacute;n original ni su Unidad de Origen</div>
+        </div>
+        <button type="button" class="close-btn" onclick="cerrarModalRetornoApoyoTemporal()" title="Cerrar">&times;</button>
+      </div>
+      <div class="dialog-body" style="padding:16px 20px; display:flex; flex-direction:column; gap:12px; background:#f8fafc;">
+        <input type="hidden" id="rat_record_id" value="" />
+        <div id="rat_resumen_box" style="background:#ffffff; border:1px solid #fde68a; border-left:4px solid #d97706; border-radius:8px; padding:11px 14px; font-size:12px; color:#1e293b; line-height:1.55;"></div>
+
+        <div style="background:#ffffff; border:1px solid #d5e0d8; border-radius:8px; padding:12px 14px; display:grid; grid-template-columns: 1fr 1.4fr; gap:12px;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="rat_fecha_termino" style="color:#334155; font-weight:800;">FECHA T&Eacute;RMINO / RETORNO (HASTA) *</label>
+            <input id="rat_fecha_termino" type="date" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1;" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="rat_documento_retorno" style="color:#334155; font-weight:800;">DOC. T&Eacute;RMINO / RETORNO (OPCIONAL)</label>
+            <input id="rat_documento_retorno" type="text" placeholder="Opcional: Ej. OFICIO N&deg; ... / T&Eacute;RMINO CURSO" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1;" />
+          </div>
+        </div>
+      </div>
+      <div class="footer" style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="secondary" onclick="cerrarModalRetornoApoyoTemporal()">Cancelar</button>
+        <button id="btnConfirmarRetornoApoyo" type="button" class="primary" onclick="ejecutarRetornoApoyoTemporal()" style="background:linear-gradient(135deg, #d97706, #b45309); font-weight:800; padding:8px 16px;">&#10004; Confirmar Retorno a Subunidad Titular</button>
       </div>
     </div>
   </div>
@@ -13174,11 +13246,21 @@
         if (currentTable === 'cambio_subunidad') {
           const listaRevistaActual = esc(firstValue(r, ['lista_de_revista', 'LISTA DE REVISTA', 'lista_revista']) || '\u2014');
           const unidadAnterior = esc(firstValue(r, ['unidad_anterior', 'UNIDAD ANTERIOR']) || '');
-          const fIncorpRaw = firstValue(r, ['fecha_de_incorporacion', 'FECHA INCORPORACI\u00d3N', 'FECHA INCORPORACION', 'fecha_incorporacion']);
+          const apoyoRevOrigenRaw = String(r.apoyo_temp_revista_origen || '').trim();
+          const apoyoTipoRaw = String(r.apoyo_temp_tipo || '').trim();
+          const apoyoFIniFmt = esc(formatDateDisplay(firstValue(r, ['F. INICIO', 'f_inicio'])) || '\u2014');
+          const apoyoFFinRaw = firstValue(r, ['F. TERMINO', 'f_termino']);
+          const apoyoFFinFmt = apoyoFFinRaw ? esc(formatDateDisplay(apoyoFFinRaw) || String(apoyoFFinRaw)) : 'EN CURSO';
+          const fIncorpRaw = r.apoyo_temp_fecha_incorp_origen || firstValue(r, ['fecha_de_incorporacion', 'FECHA INCORPORACI\u00d3N', 'FECHA INCORPORACION', 'fecha_incorporacion']);
           const fIncorpFmt = esc(formatDateDisplay(fIncorpRaw) || '\u2014');
           const tiempoEnSub = fIncorpRaw ? tiempoTranscurrido(fIncorpRaw) : '';
-          const docSustenta = esc(firstValue(r, ['documento_que_sustenta', 'DOCUMENTO QUE SUSTENTA', 'documento_referencia']) || '\u2014');
+          const docSustenta = esc(r.apoyo_temp_doc_sustenta_origen || firstValue(r, ['documento_que_sustenta', 'DOCUMENTO QUE SUSTENTA', 'documento_referencia']) || '\u2014');
           const movsCount = getMovimientosPorCip(firstValue(r, ['cip', 'CIP'])).length;
+          const apoyoBadgeHtml = apoyoRevOrigenRaw
+            ? `<div style="margin-top:4px; font-size:10.5px; font-weight:800; color:#92400e; background:#fffbeb; border:1px solid #fcd34d; padding:3px 7px; border-radius:6px; display:inline-block;">
+                 &#9203; APOYO (${esc(apoyoTipoRaw || 'TEMPORAL')}): ${apoyoFIniFmt} al ${apoyoFFinFmt} &middot; Titular: <span style="color:#065f46;">${esc(apoyoRevOrigenRaw)}</span>
+               </div>`
+            : '';
 
           return `
             <tr class="data-row" onclick="openCambioSubunidadModal('${id}')">
@@ -13190,6 +13272,7 @@
               </td>
               <td>
                 <div style="font-weight:800; color:#0369a1; background:#f0f9ff; border:1px solid #bae6fd; padding:4px 9px; border-radius:7px; display:inline-block;">&#127963;&#65039; ${listaRevistaActual}</div>
+                ${apoyoBadgeHtml ? `<div>${apoyoBadgeHtml}</div>` : ''}
               </td>
               <td style="white-space:nowrap;">
                 <div style="font-weight:800; color:#0f172a;">&#128197; ${fIncorpFmt}</div>
@@ -13200,6 +13283,7 @@
               </td>
               <td style="text-align:center; white-space:nowrap;">
                 <div style="display:inline-flex; gap:6px; align-items:center;">
+                  ${apoyoRevOrigenRaw ? `<button type="button" class="secondary" onclick="event.stopPropagation(); abrirModalRetornoApoyoTemporal('${id}')" style="background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:5px 10px; min-height:29px; font-size:11.5px; font-weight:800; border-radius:7px;" title="Concluir Curso/Tratamiento y retornar a Lista de Revista Titular">&#8617; Retornar</button>` : ''}
                   <button type="button" class="primary" onclick="event.stopPropagation(); openCambioSubunidadModal('${id}')" style="background:linear-gradient(135deg, #065f46, #047857); padding:5px 11px; min-height:29px; font-size:11.5px; font-weight:800; border-radius:7px;">&#128260; Cambiar Subunidad</button>
                   <button type="button" class="secondary" onclick="event.stopPropagation(); openMovimientosById('${id}')" style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; padding:5px 9px; min-height:29px; font-size:11.5px; font-weight:800; border-radius:7px;" title="Ver historial de movimientos">&#128203; Movimientos${movsCount > 0 ? ` (${movsCount})` : ''}</button>
                 </div>
@@ -14069,17 +14153,21 @@
           const grado = esc(firstValue(r, ['grado', 'GRADO']) || '');
           const nombres = esc(firstValue(r, ['apellidos_nombres', 'APELLIDOS Y NOMBRES', 'apellidos_nombre', 'apellidos_y_nombres']) || '\u2014');
           const rev = esc(firstValue(r, ['lista_de_revista', 'LISTA DE REVISTA', 'lista_revista']) || '\u2014');
-          const fInc = esc(formatDateDisplay(firstValue(r, ['fecha_de_incorporacion', 'FECHA INCORPORACI\u00d3N', 'FECHA INCORPORACION'])) || '\u2014');
-          const docSust = esc(firstValue(r, ['documento_que_sustenta', 'DOCUMENTO QUE SUSTENTA']) || '\u2014');
+          const apoyoRevOrigMob = String(r.apoyo_temp_revista_origen || '').trim();
+          const apoyoTipoMob = String(r.apoyo_temp_tipo || 'TEMPORAL').trim();
+          const fInc = esc(formatDateDisplay(r.apoyo_temp_fecha_incorp_origen || firstValue(r, ['fecha_de_incorporacion', 'FECHA INCORPORACI\u00d3N', 'FECHA INCORPORACION'])) || '\u2014');
+          const docSust = esc(r.apoyo_temp_doc_sustenta_origen || firstValue(r, ['documento_que_sustenta', 'DOCUMENTO QUE SUSTENTA']) || '\u2014');
           return `
             <article class="person-card" onclick="openCambioSubunidadModal('${id}')">
               <h3>${grado} ${nombres} <small style="color:#0369a1;">(CIP: ${cip})</small></h3>
               <div class="meta">
                 <div style="grid-column:1/-1;"><b>Lista de Revista Actual</b><span style="color:#0369a1; font-weight:800;">${rev}</span></div>
+                ${apoyoRevOrigMob ? `<div style="grid-column:1/-1; background:#fffbeb; border:1px solid #fcd34d; padding:4px 8px; border-radius:6px; color:#92400e; font-size:11px; font-weight:800;">&#9203; APOYO (${esc(apoyoTipoMob)}) &middot; Retorna a Titular: ${esc(apoyoRevOrigMob)}</div>` : ''}
                 <div><b>Fecha Incorporaci&oacute;n</b>${fInc}</div>
                 <div style="grid-column:1/-1;"><b>Documento que Sustenta</b>${docSust}</div>
               </div>
               <div class="actions">
+                ${apoyoRevOrigMob ? `<button class="secondary" onclick="event.stopPropagation(); abrirModalRetornoApoyoTemporal('${id}')" style="background:#fef3c7; color:#92400e; border-color:#f59e0b;">&#8617; Retornar</button>` : ''}
                 <button class="primary" onclick="event.stopPropagation(); openCambioSubunidadModal('${id}')" style="background:linear-gradient(135deg, #065f46, #047857);">&#128260; Cambiar Subunidad</button>
                 <button class="secondary" onclick="event.stopPropagation(); openMovimientosById('${id}')" style="background:#e0f2fe; color:#0369a1; border-color:#bae6fd;">&#128203; Movimientos</button>
               </div>
@@ -14847,41 +14935,56 @@
           return;
         }
 
+        const activeIdx = movs.findIndex(item => {
+          const tUp = String(item.tipo_movimiento || '').toUpperCase();
+          const mUp = String(item.motivo || '').toUpperCase();
+          const oUp = String(item.observacion || '').toUpperCase();
+          const isConcludedRef = tUp.startsWith('REF.') && (mUp.includes('CONCLUIDO') || oUp.includes('RETORNÓ A') || oUp.includes('RETORNO A'));
+          return !isConcludedRef;
+        });
+
         tbody.innerHTML = movs.map((m, idx) => {
-          const isLatest = (idx === 0);
           const tm = String(m.tipo_movimiento || '').toUpperCase();
-          const esTemporal = tm.includes('CURSO') || tm.includes('REFER') || tm.includes('APOYO') || tm.includes('COMIS') || tm.includes('GRAVID') || tm.includes('MATERN');
+          const motUp = String(m.motivo || '').toUpperCase();
+          const obsUp = String(m.observacion || '').toUpperCase();
+          const esRefCompacta = tm.startsWith('REF.');
+          const esRefConcluida = esRefCompacta && (motUp.includes('CONCLUIDO') || obsUp.includes('RETORNÓ A') || obsUp.includes('RETORNO A'));
+          const isLatest = (idx === (activeIdx >= 0 ? activeIdx : 0)) && !esRefConcluida;
+          const esTemporal = esRefCompacta || tm.includes('CURSO') || tm.includes('REFER') || tm.includes('TRAT') || tm.includes('APOYO') || tm.includes('COMIS') || tm.includes('GRAVID') || tm.includes('MATERN');
           const esRetorno = tm.includes('RETORNO') || tm.includes('REINCORP');
-          const badgeColor = esRetorno ? '#065f46; background:#d1fae5; border:1px solid #6ee7b7;' :
+          const badgeColor = esRefConcluida ? '#475569; background:#f1f5f9; border:1px solid #cbd5e1;' :
+                             esRetorno ? '#065f46; background:#d1fae5; border:1px solid #6ee7b7;' :
                              tm.includes('INCORP') ? '#166534; background:#dcfce7; border:1px solid #bbf7d0;' :
                              tm.includes('DESTAC') ? '#854d0e; background:#fef9c3; border:1px solid #fef08a;' :
                              tm.includes('APOYO') ? '#0e7490; background:#cffafe; border:1px solid #a5f3fc;' :
                              tm.includes('CURSO') ? '#1e40af; background:#dbeafe; border:1px solid #bfdbfe;' :
-                             tm.includes('REFER') ? '#991b1b; background:#fee2e2; border:1px solid #fecaca;' :
+                             (tm.includes('REFER') || tm.includes('TRAT')) ? '#991b1b; background:#fee2e2; border:1px solid #fecaca;' :
                              (tm.includes('GRAVID') || tm.includes('MATERN')) ? '#9d174d; background:#fdf2f8; border:1px solid #fbcfe8;' :
                              tm.includes('REASIG') ? '#5b21b6; background:#ede9fe; border:1px solid #ddd6fe;' :
                              tm.includes('LEY') ? '#831843; background:#fce7f3; border:1px solid #fbcfe8;' :
                              (tm.includes('DISP') || tm.includes('RETIR')) ? '#9a3412; background:#ffedd5; border:1px solid #fed7aa;' :
                              tm.includes('DETEN') ? '#7f1d1d; background:#fee2e2; border:1px solid #fca5a5;' :
                              '#0369a1; background:#e0f2fe; border:1px solid #bae6fd;';
-          const subEtiqueta = esRetorno ? '<div style="font-size:9px; color:#047857; font-weight:700; margin-top:2px;">&#10003; REINCORPORADO</div>' :
+          const subEtiqueta = esRefConcluida ? '<div style="font-size:9px; color:#64748b; font-weight:700; margin-top:2px;">&#128204; SOLO REFERENCIA</div>' :
+                              esRefCompacta ? '<div style="font-size:9px; color:#b45309; font-weight:800; margin-top:2px;">&#9203; APOYO EN CURSO</div>' :
+                              esRetorno ? '<div style="font-size:9px; color:#047857; font-weight:700; margin-top:2px;">&#10003; REINCORPORADO</div>' :
                               esTemporal ? '<div style="font-size:9px; color:#b45309; font-weight:700; margin-top:2px;">&#9203; TEMPORAL</div>' :
                               '<div style="font-size:9px; color:#64748b; font-weight:600; margin-top:2px;">&#128205; DEFINITIVO</div>';
           return `
-            <tr style="border-bottom: 1px solid #e2e8f0; ${isLatest ? 'background:#f0fdf4;' : ''}">
-              <td style="padding: 9px 12px; font-weight:700; color:#64748b; white-space:nowrap;">
+            <tr style="border-bottom: 1px solid #e2e8f0; ${isLatest ? 'background:#f0fdf4;' : (esRefConcluida ? 'background:#f8fafc; font-size:11px;' : '')}">
+              <td style="padding: ${esRefCompacta ? '6px 12px' : '9px 12px'}; font-weight:700; color:#64748b; white-space:nowrap;">
                 ${idx + 1}
-                ${isLatest ? '<span style="display:inline-block; margin-left:5px; padding:1px 6px; border-radius:4px; font-size:9px; background:#16a34a; color:#fff; font-weight:800; vertical-align:middle;" title="Movimiento más reciente (actual)">ACTUAL</span>' : ''}
+                ${isLatest ? '<span style="display:inline-block; margin-left:5px; padding:1px 6px; border-radius:4px; font-size:9px; background:#16a34a; color:#fff; font-weight:800; vertical-align:middle;" title="Movimiento activo actual">ACTUAL</span>' : ''}
               </td>
-              <td style="padding: 9px 12px; font-weight:600; white-space:nowrap;">${esc(formatDateDisplay(m.fecha) || '—')}</td>
-              <td style="padding: 9px 12px; white-space:nowrap;">
+              <td style="padding: ${esRefCompacta ? '6px 12px' : '9px 12px'}; font-weight:600; white-space:nowrap;">${esc(formatDateDisplay(m.fecha) || '—')}</td>
+              <td style="padding: ${esRefCompacta ? '6px 12px' : '9px 12px'}; white-space:nowrap;">
                 <span style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:800; color:${badgeColor}">${esc(m.tipo_movimiento)}</span>
                 ${subEtiqueta}
               </td>
-              <td style="padding: 9px 12px; font-weight:700; color:#064e3b;">${esc(m.lista_de_revista || '—')}</td>
-              <td style="padding: 9px 12px; color:#334155;">${esc(m.documento_referencia || '—')}</td>
-              <td style="padding: 9px 12px; color:#475569; font-size:11px;">${esc(m.motivo ? (m.motivo + (m.observacion ? ' · ' + m.observacion : '')) : (m.observacion || '—'))}</td>
-              <td style="padding: 9px 12px; text-align:center; white-space:nowrap;">
+              <td style="padding: ${esRefCompacta ? '6px 12px' : '9px 12px'}; font-weight:700; color:${esRefConcluida ? '#475569' : '#064e3b'};">${esc(m.lista_de_revista || '—')}</td>
+              <td style="padding: ${esRefCompacta ? '6px 12px' : '9px 12px'}; color:#334155;">${esc(m.documento_referencia || '—')}</td>
+              <td style="padding: ${esRefCompacta ? '6px 12px' : '9px 12px'}; color:#475569; font-size:11px;">${esc(m.motivo ? (m.motivo + (m.observacion ? ' · ' + m.observacion : '')) : (m.observacion || '—'))}</td>
+              <td style="padding: ${esRefCompacta ? '6px 12px' : '9px 12px'}; text-align:center; white-space:nowrap;">
                 <button type="button" onclick="editarMovimientoManual('${m.id}')" style="background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; padding:3px 7px; border-radius:6px; cursor:pointer; font-size:11px; margin-right:4px;" title="Editar registro de movimiento">✏️</button>
                 <button type="button" onclick="eliminarMovimientoManual('${m.id}')" style="background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:3px 7px; border-radius:6px; cursor:pointer; font-size:11px;" title="Eliminar registro">🗑️</button>
               </td>
@@ -16565,6 +16668,57 @@ MOTIVO: ${motivoText}`;
       return uniqueParts.length ? `${n1} > ${uniqueParts.join(' > ')}` : n1;
     }
 
+    function esTipoApoyoTemporalCs(tipo) {
+      const t = normalizeText(String(tipo || '')).toUpperCase();
+      return t === 'CURSO' || t === 'REFERIDO' || t === 'TRATAMIENTO MEDICO' || t.startsWith('REF. ');
+    }
+
+    function syncCsFechaApoyoDesde(val) {
+      const desdeInp = document.getElementById('cs_apoyo_desde');
+      if (desdeInp && val) desdeInp.value = val;
+    }
+
+    function onChangeCambioSubunidadTipo(val) {
+      const esTemp = esTipoApoyoTemporalCs(val);
+      const box = document.getElementById('cs_apoyo_temporal_box');
+      const lblFecha = document.getElementById('cs_fecha_cambio_label');
+      if (box) box.style.display = esTemp ? 'block' : 'none';
+      if (lblFecha) lblFecha.textContent = esTemp ? 'FECHA INICIO APOYO *' : 'FECHA DE CAMBIO / INCORP. *';
+      if (esTemp) {
+        const fCambio = document.getElementById('cs_fecha_cambio')?.value || getTodayPeruYMD();
+        const desdeInp = document.getElementById('cs_apoyo_desde');
+        if (desdeInp && !desdeInp.value) desdeInp.value = fCambio;
+      }
+    }
+
+    function refrescarBannerApoyoActivoCs(r) {
+      const banner = document.getElementById('cs_apoyo_activo_banner');
+      const lblRev = document.getElementById('cs_actual_revista_label');
+      if (!banner || !r) return;
+      const revTitular = String(r.apoyo_temp_revista_origen || '').trim();
+      if (!revTitular) {
+        banner.style.display = 'none';
+        if (lblRev) lblRev.textContent = 'Lista de Revista Actual (Subunidad)';
+        return;
+      }
+      const tipoApoyo = String(r.apoyo_temp_tipo || 'CURSO / TRATAMIENTO').trim().toUpperCase();
+      const fIni = formatDateDisplay(firstValue(r, ['F. INICIO', 'f_inicio'])) || '\u2014';
+      const fFinRaw = firstValue(r, ['F. TERMINO', 'f_termino']);
+      const fFin = fFinRaw ? (formatDateDisplay(fFinRaw) || String(fFinRaw)) : 'EN CURSO';
+      const fIncOrigRaw = r.apoyo_temp_fecha_incorp_origen || firstValue(r, ['fecha_de_incorporacion', 'FECHA INCORPORACI\u00d3N', 'FECHA INCORPORACION', 'fecha_incorporacion']);
+      const fIncOrigFmt = formatDateDisplay(fIncOrigRaw) || '\u2014';
+      const docOrig = r.apoyo_temp_doc_sustenta_origen || firstValue(r, ['documento_que_sustenta', 'DOCUMENTO QUE SUSTENTA']) || '\u2014';
+
+      if (lblRev) lblRev.textContent = 'Lista de Revista Actual (EN APOYO TEMPORAL)';
+      const titEl = document.getElementById('cs_apoyo_activo_titulo');
+      const detEl = document.getElementById('cs_apoyo_activo_detalle');
+      if (titEl) titEl.innerHTML = `&#9203; EN APOYO TEMPORAL POR ${esc(tipoApoyo)} (DESDE: ${esc(fIni)} &middot; HASTA: ${esc(fFin)})`;
+      if (detEl) {
+        detEl.innerHTML = `<b>Subunidad / Lista de Revista Titular a retornar:</b> <span style="color:#065f46; font-weight:800;">${esc(revTitular)}</span> &nbsp;|&nbsp; <b>Incorp. Titular conservada:</b> ${esc(fIncOrigFmt)} &nbsp;|&nbsp; <b>Doc. Titular:</b> ${esc(docOrig)}`;
+      }
+      banner.style.display = 'block';
+    }
+
     async function openCambioSubunidadModal(id) {
       const r = findRecordById(id);
       if (!r) {
@@ -16584,8 +16738,8 @@ MOTIVO: ${motivoText}`;
       const sit = firstValue(r, ['situacion_actual', 'SITUACI\u00d3N ACTUAL', 'SITUACION ACTUAL']) || 'PRESENTE';
       const revActual = firstValue(r, ['lista_de_revista', 'LISTA DE REVISTA', 'lista_revista']) || '\u2014';
       const uOrigenActual = firstValue(r, ['unidad_de_origen', 'UNIDAD DE ORIGEN', 'unidad_origen']) || '';
-      const fIncorpActualRaw = firstValue(r, ['fecha_de_incorporacion', 'FECHA INCORPORACI\u00d3N', 'FECHA INCORPORACION', 'fecha_incorporacion']);
-      const docSustActual = firstValue(r, ['documento_que_sustenta', 'DOCUMENTO QUE SUSTENTA', 'documento_referencia']) || '\u2014';
+      const fIncorpActualRaw = r.apoyo_temp_fecha_incorp_origen || firstValue(r, ['fecha_de_incorporacion', 'FECHA INCORPORACI\u00d3N', 'FECHA INCORPORACION', 'fecha_incorporacion']);
+      const docSustActual = r.apoyo_temp_doc_sustenta_origen || firstValue(r, ['documento_que_sustenta', 'DOCUMENTO QUE SUSTENTA', 'documento_referencia']) || '\u2014';
 
       document.getElementById('cs_record_id').value = rawId;
       document.getElementById('cs_cip').value = cip;
@@ -16597,6 +16751,7 @@ MOTIVO: ${motivoText}`;
       const tTrans = fIncorpActualRaw ? tiempoTranscurrido(fIncorpActualRaw) : '';
       document.getElementById('cs_actual_fecha').textContent = (formatDateDisplay(fIncorpActualRaw) || '\u2014') + (tTrans ? ` (${tTrans})` : '');
       document.getElementById('cs_actual_documento').textContent = docSustActual;
+      refrescarBannerApoyoActivoCs(r);
 
       // Inicializar campos del cambio y lista de unidades de la tabla unidades
       const listaTablaUnidades = getListaUnidadesTablaUnidades();
@@ -16608,9 +16763,14 @@ MOTIVO: ${motivoText}`;
       const dropEl = document.getElementById('cs_nueva_lista_revista_dropdown');
       if (dropEl) dropEl.style.display = 'none';
 
-      document.getElementById('cs_fecha_cambio').value = getTodayPeruYMD();
+      const todayYmd = getTodayPeruYMD();
+      document.getElementById('cs_fecha_cambio').value = todayYmd;
       document.getElementById('cs_documento_referencia').value = '';
       document.getElementById('cs_tipo_movimiento').value = 'CAMBIO DE REVISTA';
+      if (document.getElementById('cs_apoyo_desde')) document.getElementById('cs_apoyo_desde').value = todayYmd;
+      if (document.getElementById('cs_apoyo_hasta')) document.getElementById('cs_apoyo_hasta').value = '';
+      if (document.getElementById('cs_apoyo_detalle')) document.getElementById('cs_apoyo_detalle').value = '';
+      onChangeCambioSubunidadTipo('CAMBIO DE REVISTA');
 
       const motSelect = document.getElementById('cs_motivo_select');
       if (motSelect) {
@@ -16827,16 +16987,27 @@ MOTIVO: ${motivoText}`;
         tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:12px; color:#94a3b8; font-style:italic;">No registra movimientos previos en el historial.</td></tr>`;
         return;
       }
-      tbody.innerHTML = movs.slice(0, 6).map((m, i) => `
-        <tr style="border-bottom:1px solid #e9efeb; ${i === 0 ? 'background:#f8fbf8;' : ''}">
-          <td style="padding:6px 10px; font-weight:800; color:#64748b;">${i + 1}${i === 0 ? ' <span style="background:#0b5a3c;color:#fff;padding:1px 5px;border-radius:4px;font-size:9px;">ACTUAL</span>' : ''}</td>
-          <td style="padding:6px 10px; font-weight:700; color:#1e293b; white-space:nowrap;">${esc(formatDateDisplay(m.fecha) || '\u2014')}</td>
-          <td style="padding:6px 10px; font-weight:800; color:#214b38;">${esc(m.tipo_movimiento || 'CAMBIO REVISTA')}</td>
-          <td style="padding:6px 10px; font-weight:800; color:#0f172a;">${esc(m.lista_de_revista || '\u2014')}</td>
-          <td style="padding:6px 10px; color:#334155;">${esc(m.documento_referencia || '\u2014')}</td>
-          <td style="padding:6px 10px; color:#475569;">${esc(m.motivo || '\u2014')}${m.unidad_anterior ? ` <small style="color:#64748b;">(Ant: ${esc(m.unidad_anterior)})</small>` : ''}</td>
-        </tr>
-      `).join('');
+      const activeMiniIdx = movs.findIndex(item => {
+        const tUp = String(item.tipo_movimiento || '').toUpperCase();
+        const mUp = String(item.motivo || '').toUpperCase();
+        const oUp = String(item.observacion || '').toUpperCase();
+        return !(tUp.startsWith('REF.') && (mUp.includes('CONCLUIDO') || oUp.includes('RETORNÓ A') || oUp.includes('RETORNO A')));
+      });
+      tbody.innerHTML = movs.slice(0, 6).map((m, i) => {
+        const tm = String(m.tipo_movimiento || 'CAMBIO REVISTA').toUpperCase();
+        const esRef = tm.startsWith('REF.');
+        const esRefDone = esRef && (String(m.motivo || '').toUpperCase().includes('CONCLUIDO') || String(m.observacion || '').toUpperCase().includes('RETORN'));
+        const isAct = (i === (activeMiniIdx >= 0 ? activeMiniIdx : 0)) && !esRefDone;
+        return `
+        <tr style="border-bottom:1px solid #e9efeb; ${isAct ? 'background:#f8fbf8;' : (esRefDone ? 'background:#f8fafc; font-size:11px;' : '')}">
+          <td style="padding:5px 10px; font-weight:800; color:#64748b;">${i + 1}${isAct ? ' <span style="background:#0b5a3c;color:#fff;padding:1px 5px;border-radius:4px;font-size:9px;">ACTUAL</span>' : (esRefDone ? ' <span style="background:#e2e8f0;color:#475569;padding:1px 5px;border-radius:4px;font-size:8.5px;">REF.</span>' : '')}</td>
+          <td style="padding:5px 10px; font-weight:700; color:#1e293b; white-space:nowrap;">${esc(formatDateDisplay(m.fecha) || '\u2014')}</td>
+          <td style="padding:5px 10px; font-weight:800; color:${esRefDone ? '#64748b' : '#214b38'};">${esc(m.tipo_movimiento || 'CAMBIO REVISTA')}</td>
+          <td style="padding:5px 10px; font-weight:800; color:${esRefDone ? '#475569' : '#0f172a'};">${esc(m.lista_de_revista || '\u2014')}</td>
+          <td style="padding:5px 10px; color:#334155;">${esc(m.documento_referencia || '\u2014')}</td>
+          <td style="padding:5px 10px; color:#475569;">${esc(m.motivo || '\u2014')}${m.unidad_anterior ? ` <small style="color:#64748b;">(Titular/Ant: ${esc(m.unidad_anterior)})</small>` : ''}</td>
+        </tr>`;
+      }).join('');
     }
 
     function openMovimientosFromCambioSubunidad() {
@@ -16869,6 +17040,16 @@ MOTIVO: ${motivoText}`;
         : String(motSelectVal).trim().toUpperCase();
 
       const observacion = String(document.getElementById('cs_observacion')?.value || '').trim().toUpperCase();
+      const esApoyoTemp = esTipoApoyoTemporalCs(tipoMovimiento);
+      const apoyoDesde = esApoyoTemp
+        ? (String(document.getElementById('cs_apoyo_desde')?.value || '').trim() || fechaCambio)
+        : fechaCambio;
+      const apoyoHasta = esApoyoTemp
+        ? String(document.getElementById('cs_apoyo_hasta')?.value || '').trim()
+        : '';
+      const apoyoDetalle = esApoyoTemp
+        ? String(document.getElementById('cs_apoyo_detalle')?.value || '').trim().toUpperCase()
+        : '';
 
       if (!nuevaRevista) {
         toast('Seleccione o ingrese la Nueva Lista de Revista / Subunidad de destino', 'warning');
@@ -16884,6 +17065,11 @@ MOTIVO: ${motivoText}`;
         toast('Seleccione o especifique el Motivo del cambio', 'warning');
         return;
       }
+      if (esApoyoTemp && apoyoHasta && apoyoDesde && apoyoHasta < apoyoDesde) {
+        toast('La fecha HASTA del apoyo temporal no puede ser anterior a la fecha DESDE', 'warning');
+        document.getElementById('cs_apoyo_hasta')?.focus();
+        return;
+      }
 
       const btn = document.getElementById('btnGuardarCambioSubunidad');
       if (btn) {
@@ -16897,14 +17083,62 @@ MOTIVO: ${motivoText}`;
         const kUnidadAnterior = getDbColumnKey('UNIDAD ANTERIOR', sample);
         const kFechaIncorp = getDbColumnKey('FECHA INCORPORACION', sample);
         const kDocSustenta = getDbColumnKey('DOCUMENTO QUE SUSTENTA', sample);
+        const kSubCursoApoyo = getDbColumnKey('SUBUNIDAD DONDE SE ENCUENTRA POR CURSO O APOYO', sample);
+        const kFInicio = getDbColumnKey('F. INICIO', sample);
+        const kFTermino = getDbColumnKey('F. TERMINO', sample);
 
-        const patchPayload = {
-          [kListaRevista]: nuevaRevista,
-          [kFechaIncorp]: fechaCambio,
-          [kDocSustenta]: docReferencia
-        };
-        if (revistaAnterior && revistaAnterior !== '\u2014') {
-          patchPayload[kUnidadAnterior] = revistaAnterior;
+        // NUNCA modificar UNIDAD DE ORIGEN (solo cambia con RD de la DIRREHUM).
+        // Si es apoyo temporal (CURSO / REFERIDO / TRATAMIENTO MEDICO), preservar Lista de Revista Titular,
+        // Fecha de Incorporacion original y Documento que Sustenta original para su retorno automatico.
+        let titularRevista = '';
+        let titularFechaIncorp = '';
+        let titularDocSustenta = '';
+        let patchPayload = {};
+
+        if (esApoyoTemp) {
+          const prevTitularRev = String(r.apoyo_temp_revista_origen || '').trim();
+          titularRevista = prevTitularRev || (revistaAnterior && revistaAnterior !== '\u2014' ? revistaAnterior : nuevaRevista);
+          titularFechaIncorp = String(
+            r.apoyo_temp_fecha_incorp_origen ||
+            firstValue(r, ['fecha_de_incorporacion', 'FECHA INCORPORACI\u00d3N', 'FECHA INCORPORACION', 'fecha_incorporacion']) ||
+            ''
+          ).trim();
+          titularDocSustenta = String(
+            r.apoyo_temp_doc_sustenta_origen ||
+            firstValue(r, ['documento_que_sustenta', 'DOCUMENTO QUE SUSTENTA', 'documento_referencia']) ||
+            ''
+          ).trim();
+          if (titularDocSustenta === '\u2014') titularDocSustenta = '';
+
+          patchPayload = {
+            [kListaRevista]: nuevaRevista,
+            [kSubCursoApoyo]: nuevaRevista,
+            [kFInicio]: apoyoDesde || null,
+            [kFTermino]: apoyoHasta || null,
+            apoyo_temp_tipo: tipoMovimiento,
+            apoyo_temp_revista_origen: titularRevista,
+            apoyo_temp_fecha_incorp_origen: titularFechaIncorp || null,
+            apoyo_temp_doc_sustenta_origen: titularDocSustenta || null
+          };
+          if (titularRevista && titularRevista !== '\u2014') {
+            patchPayload[kUnidadAnterior] = titularRevista;
+          }
+        } else {
+          patchPayload = {
+            [kListaRevista]: nuevaRevista,
+            [kFechaIncorp]: fechaCambio,
+            [kDocSustenta]: docReferencia,
+            [kSubCursoApoyo]: null,
+            [kFInicio]: null,
+            [kFTermino]: null,
+            apoyo_temp_tipo: null,
+            apoyo_temp_revista_origen: null,
+            apoyo_temp_fecha_incorp_origen: null,
+            apoyo_temp_doc_sustenta_origen: null
+          };
+          if (revistaAnterior && revistaAnterior !== '\u2014') {
+            patchPayload[kUnidadAnterior] = revistaAnterior;
+          }
         }
 
         const hasValidId = (r.id !== undefined && r.id !== null && r.id !== '');
@@ -16917,53 +17151,103 @@ MOTIVO: ${motivoText}`;
           body: JSON.stringify(patchPayload)
         });
 
-        // Actualizar el registro en memoria inmediatamente
+        // Actualizar el registro en memoria inmediatamente (sin tocar UNIDAD DE ORIGEN)
         Object.assign(r, patchPayload);
         r['LISTA DE REVISTA'] = nuevaRevista;
         r['lista_de_revista'] = nuevaRevista;
-        r['FECHA INCORPORACI\u00d3N'] = fechaCambio;
-        r['FECHA INCORPORACION'] = fechaCambio;
-        r['fecha_de_incorporacion'] = fechaCambio;
-        r['DOCUMENTO QUE SUSTENTA'] = docReferencia;
-        r['documento_que_sustenta'] = docReferencia;
-        if (revistaAnterior) {
-          r['UNIDAD ANTERIOR'] = revistaAnterior;
-          r['unidad_anterior'] = revistaAnterior;
+        if (esApoyoTemp) {
+          r['SUBUNIDAD DONDE SE ENCUENTRA POR CURSO O APOYO'] = nuevaRevista;
+          r['F. INICIO'] = apoyoDesde || null;
+          r['F. TERMINO'] = apoyoHasta || null;
+          if (titularRevista) {
+            r['UNIDAD ANTERIOR'] = titularRevista;
+            r['unidad_anterior'] = titularRevista;
+          }
+        } else {
+          r['FECHA INCORPORACI\u00d3N'] = fechaCambio;
+          r['FECHA INCORPORACION'] = fechaCambio;
+          r['fecha_de_incorporacion'] = fechaCambio;
+          r['DOCUMENTO QUE SUSTENTA'] = docReferencia;
+          r['documento_que_sustenta'] = docReferencia;
+          r['SUBUNIDAD DONDE SE ENCUENTRA POR CURSO O APOYO'] = null;
+          r['F. INICIO'] = null;
+          r['F. TERMINO'] = null;
+          if (revistaAnterior) {
+            r['UNIDAD ANTERIOR'] = revistaAnterior;
+            r['unidad_anterior'] = revistaAnterior;
+          }
         }
         _preindexRow(r);
 
         // Registrar automaticamente en el Historial de Movimientos del efectivo
         const obsModal = String(document.getElementById('ocs_observaciones')?.value || '').trim();
         const obsFinal = obsModal || observacion;
-        const obsCompleta = [
-          revistaAnterior ? `DE: ${revistaAnterior}` : '',
-          obsFinal
-        ].filter(Boolean).join(' | ');
 
-        await registrarMovimientoEfectivo({
-          cip,
-          grado,
-          apellidos_nombres: nombres,
-          tipo_movimiento: tipoMovimiento,
-          fecha: fechaCambio,
-          lista_de_revista: nuevaRevista,
-          unidad_de_origen: origenAnterior,
-          unidad_anterior: revistaAnterior,
-          documento_referencia: docReferencia,
-          motivo: motivoFinal,
-          observacion: obsCompleta,
-          modulo_origen: 'cambio_subunidad'
-        });
+        if (esApoyoTemp) {
+          const esCurso = normalizeText(tipoMovimiento).toUpperCase() === 'CURSO';
+          const tipoRefCompacto = esCurso ? 'REF. CURSO' : 'REF. TRAT. M\u00c9DICO';
+          const fmtDesde = formatDateDisplay(apoyoDesde) || apoyoDesde;
+          const fmtHasta = apoyoHasta ? (formatDateDisplay(apoyoHasta) || apoyoHasta) : 'EN CURSO';
+          const fmtIncTit = titularFechaIncorp ? (formatDateDisplay(titularFechaIncorp) || titularFechaIncorp) : '';
+          const motivoRef = `${apoyoDetalle || motivoFinal} | DESDE: ${fmtDesde} HASTA: ${fmtHasta}`;
+          const obsRef = [
+            `SOLO REFERENCIA (APOYO TEMPORAL) \u00b7 RETORNA A TITULAR: ${titularRevista}${fmtIncTit ? ' (MANTIENE INCORP. ' + fmtIncTit + ')' : ''}`,
+            observacion
+          ].filter(Boolean).join(' \u00b7 ');
+
+          await registrarMovimientoEfectivo({
+            cip,
+            grado,
+            apellidos_nombres: nombres,
+            tipo_movimiento: tipoRefCompacto,
+            fecha: apoyoDesde,
+            lista_de_revista: nuevaRevista,
+            unidad_de_origen: origenAnterior,
+            unidad_anterior: titularRevista,
+            documento_referencia: docReferencia,
+            motivo: motivoRef,
+            observacion: obsRef,
+            modulo_origen: 'cambio_subunidad'
+          });
+        } else {
+          const obsCompleta = [
+            revistaAnterior ? `DE: ${revistaAnterior}` : '',
+            obsFinal
+          ].filter(Boolean).join(' | ');
+
+          await registrarMovimientoEfectivo({
+            cip,
+            grado,
+            apellidos_nombres: nombres,
+            tipo_movimiento: tipoMovimiento,
+            fecha: fechaCambio,
+            lista_de_revista: nuevaRevista,
+            unidad_de_origen: origenAnterior,
+            unidad_anterior: revistaAnterior,
+            documento_referencia: docReferencia,
+            motivo: motivoFinal,
+            observacion: obsCompleta,
+            modulo_origen: 'cambio_subunidad'
+          });
+        }
 
         // Refrescar datos visuales del modal y de la tabla principal
         document.getElementById('cs_actual_revista').textContent = nuevaRevista;
-        document.getElementById('cs_actual_fecha').textContent = formatDateDisplay(fechaCambio) || fechaCambio;
-        document.getElementById('cs_actual_documento').textContent = docReferencia;
+        if (!esApoyoTemp) {
+          document.getElementById('cs_actual_fecha').textContent = formatDateDisplay(fechaCambio) || fechaCambio;
+          document.getElementById('cs_actual_documento').textContent = docReferencia;
+        }
+        refrescarBannerApoyoActivoCs(r);
 
         await renderMiniHistorialCambioSubunidad(cip);
         render();
 
-        toast(`Cambio de subunidad guardado y registrado en Movimientos (${grado} ${nombres})`, 'success');
+        toast(
+          esApoyoTemp
+            ? `Apoyo temporal (${tipoMovimiento}) registrado; conserva Lista de Revista Titular e Incorporaci\u00f3n original (${grado} ${nombres})`
+            : `Cambio de subunidad guardado y registrado en Movimientos (${grado} ${nombres})`,
+          'success'
+        );
         return true;
       } catch (err) {
         console.error('Error guardando cambio de subunidad:', err);
@@ -16972,7 +17256,227 @@ MOTIVO: ${motivoText}`;
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = '&#128190; Guardar Cambio de Subunidad y Registrar Movimiento';
+          btn.innerHTML = '&#128190; Guardar Cambio de Subunidad';
+        }
+      }
+    }
+
+    let _currentRetornoApoyoRecord = null;
+
+    function abrirModalRetornoApoyoTemporal(idOpt) {
+      if (!canEdit()) {
+        toast('No tiene permisos de edici\u00f3n para registrar el retorno del efectivo', 'warning');
+        return;
+      }
+      const r = idOpt ? findRecordById(idOpt) : _currentCambioSubunidadRecord;
+      if (!r) {
+        toast('No se encontr\u00f3 el registro del efectivo', 'warning');
+        return;
+      }
+      const revTitular = String(r.apoyo_temp_revista_origen || '').trim();
+      if (!revTitular) {
+        toast('Este efectivo no registra un apoyo temporal activo pendiente de retorno', 'info');
+        return;
+      }
+      _currentRetornoApoyoRecord = r;
+
+      const cip = firstValue(r, ['cip', 'CIP']) || '\u2014';
+      const grado = firstValue(r, ['grado', 'GRADO']) || '';
+      const nombres = firstValue(r, ['apellidos_y_nombres', 'APELLIDOS Y NOMBRES', 'apellidos_nombres', 'apellidos_nombre']) || '';
+      const revApoyoActual = firstValue(r, ['lista_de_revista', 'LISTA DE REVISTA', 'lista_revista']) || '\u2014';
+      const tipoApoyo = String(r.apoyo_temp_tipo || 'CURSO / TRATAMIENTO').trim().toUpperCase();
+      const fIniRaw = firstValue(r, ['F. INICIO', 'f_inicio']);
+      const fIniFmt = formatDateDisplay(fIniRaw) || '\u2014';
+      const fFinRaw = firstValue(r, ['F. TERMINO', 'f_termino']);
+      const fIncOrigRaw = r.apoyo_temp_fecha_incorp_origen || firstValue(r, ['fecha_de_incorporacion', 'FECHA INCORPORACI\u00d3N', 'FECHA INCORPORACION', 'fecha_incorporacion']);
+      const fIncOrigFmt = formatDateDisplay(fIncOrigRaw) || '\u2014';
+      const docOrig = r.apoyo_temp_doc_sustenta_origen || firstValue(r, ['documento_que_sustenta', 'DOCUMENTO QUE SUSTENTA']) || '\u2014';
+
+      const rawId = (r.id !== undefined && r.id !== null && r.id !== '') ? r.id : cip;
+      document.getElementById('rat_record_id').value = rawId;
+      document.getElementById('rat_fecha_termino').value = (fFinRaw && /^\d{4}-\d{2}-\d{2}/.test(String(fFinRaw)))
+        ? String(fFinRaw).slice(0, 10)
+        : getTodayPeruYMD();
+      document.getElementById('rat_documento_retorno').value = '';
+
+      const resBox = document.getElementById('rat_resumen_box');
+      if (resBox) {
+        resBox.innerHTML = `
+          <div style="font-weight:900; font-size:13.5px; color:#06351f; margin-bottom:5px;">${esc(grado)} ${esc(nombres)} <span style="color:#64748b; font-size:11.5px;">(CIP: ${esc(cip)})</span></div>
+          <div><b>Concluye Apoyo Temporal (${esc(tipoApoyo)}):</b> ${esc(revApoyoActual)} <span style="color:#64748b;">(Desde: ${esc(fIniFmt)})</span></div>
+          <div style="margin-top:4px; padding:6px 9px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:6px; color:#065f46;">
+            <div><b>&#8617; Retorna a Lista de Revista Titular:</b> <span style="font-weight:900;">${esc(revTitular)}</span></div>
+            <div><b>&#128197; Contin&uacute;a con su Fecha de Incorporaci&oacute;n Original:</b> <span style="font-weight:800;">${esc(fIncOrigFmt)}</span> &middot; <b>Doc:</b> ${esc(docOrig)}</div>
+            <div style="font-size:10.5px; color:#047857; margin-top:2px;">* No modifica su Unidad de Origen (solo cambia con RD de la DIRREHUM).</div>
+          </div>`;
+      }
+
+      document.getElementById('retornoApoyoTemporalModal')?.classList.add('open');
+    }
+
+    function cerrarModalRetornoApoyoTemporal() {
+      document.getElementById('retornoApoyoTemporalModal')?.classList.remove('open');
+    }
+
+    async function ejecutarRetornoApoyoTemporal() {
+      if (!canEdit()) return;
+      const r = _currentRetornoApoyoRecord;
+      if (!r) return;
+
+      const revTitular = String(r.apoyo_temp_revista_origen || '').trim();
+      if (!revTitular) {
+        cerrarModalRetornoApoyoTemporal();
+        return;
+      }
+
+      const fechaTermino = String(document.getElementById('rat_fecha_termino')?.value || '').trim() || getTodayPeruYMD();
+      const docRetorno = String(document.getElementById('rat_documento_retorno')?.value || '').trim().toUpperCase();
+      const fIniRaw = firstValue(r, ['F. INICIO', 'f_inicio']);
+      const fIniYmd = (fIniRaw && /^\d{4}-\d{2}-\d{2}/.test(String(fIniRaw))) ? String(fIniRaw).slice(0, 10) : '';
+      if (fIniYmd && fechaTermino < fIniYmd) {
+        toast('La fecha de t\u00e9rmino/retorno no puede ser anterior a la fecha de inicio del apoyo (' + (formatDateDisplay(fIniYmd) || fIniYmd) + ')', 'warning');
+        return;
+      }
+
+      const cip = firstValue(r, ['cip', 'CIP']) || '';
+      const grado = firstValue(r, ['grado', 'GRADO']) || '';
+      const nombres = firstValue(r, ['apellidos_y_nombres', 'APELLIDOS Y NOMBRES', 'apellidos_nombres', 'apellidos_nombre']) || '';
+      const revApoyoSaliente = String(firstValue(r, ['lista_de_revista', 'LISTA DE REVISTA', 'lista_revista']) || '').trim();
+      const tipoApoyo = String(r.apoyo_temp_tipo || 'CURSO').trim().toUpperCase();
+      const fIncOrig = String(r.apoyo_temp_fecha_incorp_origen || '').trim();
+      const docOrig = String(r.apoyo_temp_doc_sustenta_origen || '').trim();
+
+      const btn = document.getElementById('btnConfirmarRetornoApoyo');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Restaurando subunidad titular...';
+      }
+
+      try {
+        const sample = tableSampleRows['personal'] || tableSampleRows['cambio_subunidad'] || r;
+        const kListaRevista = getDbColumnKey('LISTA DE REVISTA', sample);
+        const kFechaIncorp = getDbColumnKey('FECHA INCORPORACION', sample);
+        const kDocSustenta = getDbColumnKey('DOCUMENTO QUE SUSTENTA', sample);
+        const kSubCursoApoyo = getDbColumnKey('SUBUNIDAD DONDE SE ENCUENTRA POR CURSO O APOYO', sample);
+        const kFInicio = getDbColumnKey('F. INICIO', sample);
+        const kFTermino = getDbColumnKey('F. TERMINO', sample);
+
+        // Restaurar Lista de Revista Titular + Fecha Incorporacion original + Doc original (SIN tocar UNIDAD DE ORIGEN)
+        const patchPayload = {
+          [kListaRevista]: revTitular,
+          [kSubCursoApoyo]: null,
+          [kFInicio]: null,
+          [kFTermino]: null,
+          apoyo_temp_tipo: null,
+          apoyo_temp_revista_origen: null,
+          apoyo_temp_fecha_incorp_origen: null,
+          apoyo_temp_doc_sustenta_origen: null
+        };
+        if (fIncOrig) patchPayload[kFechaIncorp] = fIncOrig;
+        if (docOrig) patchPayload[kDocSustenta] = docOrig;
+
+        const hasValidId = (r.id !== undefined && r.id !== null && r.id !== '');
+        const filterUrl = hasValidId
+          ? `${API_PERSONAL}?id=eq.${encodeURIComponent(r.id)}`
+          : `${API_PERSONAL}?CIP=eq.${encodeURIComponent(cip)}`;
+
+        await req(filterUrl, {
+          method: 'PATCH',
+          body: JSON.stringify(patchPayload)
+        });
+
+        Object.assign(r, patchPayload);
+        r['LISTA DE REVISTA'] = revTitular;
+        r['lista_de_revista'] = revTitular;
+        if (fIncOrig) {
+          r['FECHA INCORPORACI\u00d3N'] = fIncOrig;
+          r['FECHA INCORPORACION'] = fIncOrig;
+          r['fecha_de_incorporacion'] = fIncOrig;
+        }
+        if (docOrig) {
+          r['DOCUMENTO QUE SUSTENTA'] = docOrig;
+          r['documento_que_sustenta'] = docOrig;
+        }
+        r['SUBUNIDAD DONDE SE ENCUENTRA POR CURSO O APOYO'] = null;
+        r['F. INICIO'] = null;
+        r['F. TERMINO'] = null;
+        _preindexRow(r);
+
+        // Actualizar la referencia corta en Historial de Movimientos con el rango DESDE - HASTA concluido
+        const fmtDesde = formatDateDisplay(fIniRaw) || fIniYmd || '\u2014';
+        const fmtHasta = formatDateDisplay(fechaTermino) || fechaTermino;
+        const fmtIncOrig = fIncOrig ? (formatDateDisplay(fIncOrig) || fIncOrig) : '';
+        const movs = await fetchMovimientosSupabase(cip);
+        const targetMov = (movs || []).find(m => {
+          const tm = String(m.tipo_movimiento || '').toUpperCase();
+          const mot = String(m.motivo || '').toUpperCase();
+          return (tm.startsWith('REF.') || tm === 'CURSO' || tm === 'REFERIDO' || tm.includes('TRATAMIENTO')) && !mot.includes('CONCLUIDO');
+        });
+
+        if (targetMov) {
+          const baseDetalle = String(targetMov.motivo || tipoApoyo).split('|')[0].trim() || tipoApoyo;
+          const nuevoMotivo = `${baseDetalle} | DESDE: ${fmtDesde} HASTA: ${fmtHasta} (CONCLUIDO)`;
+          const nuevaObs = `SOLO REFERENCIA \u00b7 RETORN\u00d3 A SUBUNIDAD TITULAR: ${revTitular}${fmtIncOrig ? ' (CONTIN\u00daA INCORP. ' + fmtIncOrig + ')' : ''}${docRetorno ? ' \u00b7 DOC. RETORNO: ' + docRetorno : ''}`;
+          const updMovPayload = {
+            motivo: nuevoMotivo,
+            observacion: nuevaObs
+          };
+          let listLocal = getMovimientosStorage();
+          const idxLocal = listLocal.findIndex(x => String(x.id) === String(targetMov.id));
+          if (idxLocal !== -1) {
+            listLocal[idxLocal] = { ...listLocal[idxLocal], ...updMovPayload };
+            saveMovimientosStorage(listLocal);
+          }
+          if (!isNaN(targetMov.id)) {
+            try {
+              await req(API_HISTORIAL_MOVIMIENTOS + '?id=eq.' + encodeURIComponent(targetMov.id), {
+                method: 'PATCH',
+                body: JSON.stringify(updMovPayload)
+              });
+            } catch (eSup) {
+              console.warn('Error actualizando referencia en Supabase:', eSup);
+            }
+          }
+        } else {
+          const esCurso = normalizeText(tipoApoyo).toUpperCase() === 'CURSO';
+          await registrarMovimientoEfectivo({
+            cip,
+            grado,
+            apellidos_nombres: nombres,
+            tipo_movimiento: esCurso ? 'REF. CURSO' : 'REF. TRAT. M\u00c9DICO',
+            fecha: fIniYmd || fechaTermino,
+            lista_de_revista: revApoyoSaliente || revTitular,
+            unidad_de_origen: String(firstValue(r, ['unidad_de_origen', 'UNIDAD DE ORIGEN']) || '').trim(),
+            unidad_anterior: revTitular,
+            documento_referencia: docRetorno || 'RETORNO DE APOYO TEMPORAL',
+            motivo: `${tipoApoyo} | DESDE: ${fmtDesde} HASTA: ${fmtHasta} (CONCLUIDO)`,
+            observacion: `SOLO REFERENCIA \u00b7 RETORN\u00d3 A SUBUNIDAD TITULAR: ${revTitular}${fmtIncOrig ? ' (CONTIN\u00daA INCORP. ' + fmtIncOrig + ')' : ''}`,
+            modulo_origen: 'cambio_subunidad'
+          });
+        }
+
+        cerrarModalRetornoApoyoTemporal();
+
+        if (document.getElementById('cambioSubunidadModal')?.classList.contains('open') && _currentCambioSubunidadRecord === r) {
+          document.getElementById('cs_actual_revista').textContent = revTitular;
+          const tTrans = fIncOrig ? tiempoTranscurrido(fIncOrig) : '';
+          if (fIncOrig) {
+            document.getElementById('cs_actual_fecha').textContent = (formatDateDisplay(fIncOrig) || fIncOrig) + (tTrans ? ` (${tTrans})` : '');
+          }
+          if (docOrig) document.getElementById('cs_actual_documento').textContent = docOrig;
+          refrescarBannerApoyoActivoCs(r);
+          await renderMiniHistorialCambioSubunidad(cip);
+        }
+
+        render();
+        toast(`${grado} ${nombres} retorn\u00f3 a su Lista de Revista Titular (${revTitular}) conservando su Fecha de Incorporaci\u00f3n original`, 'success');
+      } catch (err) {
+        console.error('Error al retornar a subunidad titular:', err);
+        toast('Error al registrar el retorno: ' + (err.message || err), 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '&#10004; Confirmar Retorno a Subunidad Titular';
         }
       }
     }
@@ -17118,12 +17622,23 @@ MOTIVO: ${motivoText}`;
         if (ofadIdx >= 0) sel.value = String(ofadIdx);
       }
 
+      const esApoyoTempOcs = esTipoApoyoTemporalCs(tipoMovimientoVal);
+      const apoyoDesdeOcs = esApoyoTempOcs ? (String(document.getElementById('cs_apoyo_desde')?.value || '').trim() || fechaCambio) : fechaCambio;
+      const apoyoHastaOcs = esApoyoTempOcs ? String(document.getElementById('cs_apoyo_hasta')?.value || '').trim() : '';
+      if (esApoyoTempOcs && apoyoHastaOcs && apoyoDesdeOcs && apoyoHastaOcs < apoyoDesdeOcs) {
+        toast('La fecha HASTA del apoyo temporal no puede ser anterior a la fecha DESDE', 'warning');
+        document.getElementById('cs_apoyo_hasta')?.focus();
+        return;
+      }
+      const revTitularOcs = String(r.apoyo_temp_revista_origen || procedencia || '\u2014').trim();
+
       document.getElementById('ocs_resumen').innerHTML = `
         <div style="font-weight:800; font-size:13.5px; margin-bottom:4px;">${esc(_csOrdenData.claseNombre)}</div>
-        <div><b>De:</b> ${esc(procedencia || '\u2014')}</div>
-        <div><b>A:</b> ${esc(nuevaRevista)}</div>
-        <div><b>Fecha:</b> ${esc(_csFechaCorta(fechaCambio))} &nbsp;&middot;&nbsp; <b>Motivo:</b> ${esc(motivoFinal)}</div>
-        <div><b>Documento:</b> ${esc(docReferencia)}</div>`;
+        <div><b>De (Lista de Revista):</b> ${esc(procedencia || '\u2014')}</div>
+        <div><b>A (${esApoyoTempOcs ? 'Apoyo Temporal' : 'Nueva Lista de Revista'}):</b> ${esc(nuevaRevista)}</div>
+        <div><b>Fecha:</b> ${esc(_csFechaCorta(apoyoDesdeOcs))}${esApoyoTempOcs ? ` &nbsp;&middot;&nbsp; <b>Hasta:</b> ${esc(apoyoHastaOcs ? _csFechaCorta(apoyoHastaOcs) : 'EN CURSO')}` : ''} &nbsp;&middot;&nbsp; <b>Motivo:</b> ${esc(motivoFinal)}</div>
+        <div><b>Documento:</b> ${esc(docReferencia)}</div>
+        ${esApoyoTempOcs ? `<div style="margin-top:6px; padding:5px 9px; background:#eff6ff; border:1px solid #93c5fd; border-radius:6px; color:#0c4a6e; font-size:11.5px; font-weight:700;">&#128204; Apoyo Temporal (${esc(tipoMovimientoVal)}): Conserva su Lista de Revista Titular (<b>${esc(revTitularOcs)}</b>) y su Fecha de Incorporaci&oacute;n original (no modifica Unidad de Origen).</div>` : ''}`;
 
       document.getElementById('opcionesGuardarCambioSubunidadModal').classList.add('open');
       setTimeout(() => { document.getElementById('ocs_nro')?.focus(); }, 150);
