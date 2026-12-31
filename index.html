@@ -9757,7 +9757,7 @@
       } else if (currentTable === 'disponibilidad_retiro') {
         headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>LISTA REVISTA</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>FECHA SITUACIÓN</th><th>OBSERVACIÓN</th>`;
       } else if (currentTable === 'sometido_ley') {
-        headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>LISTA REVISTA</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>DOCUMENTO REFERENCIA</th><th>FECHA EXCLUSIÓN</th><th>OBSERVACIÓN</th>`;
+        headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>LISTA REVISTA</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>DOCUMENTO REFERENCIA</th><th>FECHA EXCLUSIÓN</th><th>FECHA REINCORP.</th><th>DOC. RETORNO</th><th>OBSERVACIÓN</th>`;
       } else if (currentTable === 'detenidos_sin_sentencia') {
         headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD ORIGEN</th><th>LISTA REVISTA</th><th>FECHA INCORP.</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>DOC. REFERENCIA</th><th>FECHA DOCUMENTO</th><th>FECHA REINCORP.</th><th>DOC. REINCORP.</th><th>N° INCLUSIÓN</th><th>FECHA INCLUSIÓN</th><th>DESTINO</th><th>OBSERVACIÓN</th>`;
       } else if (currentTable === 'abandono_cargo') {
@@ -13565,6 +13565,9 @@
           const docRef = esc(firstValue(r, ['documento_referencia', 'DOCUMENTO DE REFERENCIA', 'documento_que_sustenta', 'documento']) || '—');
           const fechaExclusionRaw = firstValue(r, ['fecha_exclusion', 'FECHA EXCLUSION', 'fecha_de_exclusion']);
           const fechaExclusion = esc(formatDateDisplay(fechaExclusionRaw));
+          const fechaReincRaw = firstValue(r, ['fecha_reincorporacion', 'FECHA REINCORPORACIÓN', 'fecha_documento']);
+          const fechaReinc = esc(formatDateDisplay(fechaReincRaw));
+          const docRetorno = esc(firstValue(r, ['documento_pone_disposicion', 'documento', 'DOC PONE DISPOSICION']) || '—');
 
           return `
             <tr class="data-row" onclick="openForm('${id}')">
@@ -13576,6 +13579,8 @@
               <td>${renderSituacionBadge(situacion, false, rawCip)}</td>
               <td>${docRef}</td>
               <td>${fechaExclusion}</td>
+              <td>${fechaReinc}</td>
+              <td>${docRetorno}</td>
               <td>${observacionButton(obs)}</td>
             </tr>`;
         }
@@ -25000,6 +25005,7 @@ MOTIVO: ${d.motivo || 'CAMBIO DE COLOCACIÓN'}`;
         const somPatch = {
           situacion_actual: 'PRESENTE',
           fecha_reincorporacion: fechaCambio,
+          documento: docRef,
           documento_pone_disposicion: docRef,
           fecha_documento: fechaCambio,
           observacion: combinedObs || null
@@ -25046,7 +25052,7 @@ MOTIVO: ${d.motivo || 'CAMBIO DE COLOCACIÓN'}`;
             obsExtra
           ].filter(Boolean).join(' · ');
 
-          registrarMovimientoEfectivo({
+          await registrarMovimientoEfectivo({
             cip: cipRaw,
             grado: grado,
             apellidos_nombres: nombres,
