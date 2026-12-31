@@ -4638,6 +4638,79 @@
     </div>
   </div>
 
+  <!-- Modal Flotante: Retorno / Cambio a Situación PRESENTE desde SOMETIDO A LEY -->
+  <div id="sometidoLeyRetornoModal" class="modal" style="z-index: 165;">
+    <div class="dialog" style="max-width: 680px; border-top: 5px solid #059669; box-shadow: 0 25px 60px rgba(0,0,0,0.45);">
+      <header style="background: linear-gradient(90deg, #ffffff 0%, #d1fae5 100%);">
+        <div>
+          <h1 style="color: #065f46; font-size: 17px; display:flex; align-items:center; gap:8px;">
+            <span>✅</span> Cambio a Situación PRESENTE (Sometido a Ley)
+          </h1>
+          <div class="sub">Actualiza la situación a <b>PRESENTE</b> en <b>sometido_ley</b> y actualiza los datos en <b>personal_policial</b></div>
+        </div>
+        <button class="close-btn" onclick="closeSometidoLeyRetornoModal(event)" title="Cerrar">×</button>
+      </header>
+      <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; max-height: calc(85vh - 130px); overflow-y: auto;">
+        <!-- Banner de datos del efectivo -->
+        <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #065f46;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+            <div style="font-weight: bold; font-size: 13px;" id="somRetEfNombres">—</div>
+            <span id="somRetPersonalStatus" class="pill" style="background:#059669; color:#fff; font-size:11px;">Cargando personal_policial...</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;">
+            <div><b>CIP:</b> <span id="somRetEfCip">—</span></div>
+            <div><b>Grado:</b> <span id="somRetEfGrado">—</span></div>
+            <div style="grid-column: span 2;"><b>Unidad de origen:</b> <span id="somRetEfUnidad">—</span></div>
+            <div style="grid-column: span 2;"><b>Lista Revista:</b> <span id="somRetEfListaRevista">—</span></div>
+            <div style="grid-column: span 2;"><b>Situación destino:</b> <span class="pill" style="background:#059669;color:#fff;">PRESENTE</span></div>
+          </div>
+        </div>
+
+        <!-- Datos del cambio de situación -->
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+          <div class="field">
+            <label for="som_ret_fecha_cambio">FECHA DE CAMBIO DE SITUACIÓN *</label>
+            <input id="som_ret_fecha_cambio" type="date" required />
+          </div>
+          <div class="field">
+            <label for="som_ret_documento_referencia">DOCUMENTO DE REFERENCIA *</label>
+            <input id="som_ret_documento_referencia" type="text" placeholder="Ej. OFICIO / RESOLUCIÓN / ACTA..." />
+          </div>
+        </div>
+
+        <!-- Campos cargados desde personal_policial para actualizar -->
+        <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 12px 14px;">
+          <div style="font-size: 11.5px; font-weight: 800; color: #0f766e; text-transform: uppercase; margin-bottom: 10px;">
+            📋 Datos actuales en personal_policial (editable para actualizar)
+          </div>
+          <div style="display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 10px;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="som_ret_aptitud_psicosomatico">APTITUD PSICOSOMÁTICO</label>
+              <select id="som_ret_aptitud_psicosomatico"></select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="som_ret_f_inicio">F. INICIO</label>
+              <input id="som_ret_f_inicio" type="date" />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="som_ret_f_termino">F. TÉRMINO</label>
+              <input id="som_ret_f_termino" type="date" />
+            </div>
+          </div>
+        </div>
+
+        <div class="field wide" style="margin-bottom:0;">
+          <label for="som_ret_observacion">OBSERVACIÓN (OPCIONAL)</label>
+          <textarea id="som_ret_observacion" placeholder="Detalles u observaciones adicionales del cambio a PRESENTE"></textarea>
+        </div>
+      </div>
+      <div class="footer">
+        <button class="secondary" onclick="closeSometidoLeyRetornoModal(event)">Cancelar</button>
+        <button id="somRetSaveBtn" class="primary" style="background: linear-gradient(135deg, #059669, #065f46);" onclick="saveSometidoLeyRetorno(event)">💾 Guardar y Actualizar a PRESENTE</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Flotante: Registro de Pase a DISPONIBILIDAD / RETIRO -->
   <div id="disponibilidadFloatingModal" class="modal" style="z-index: 160;">
     <div class="dialog" style="max-width: 640px; border-top: 5px solid #6b21a8; box-shadow: 0 25px 60px rgba(0,0,0,0.45);">
@@ -9385,6 +9458,7 @@
       if (currentTable === 'sometido_ley') {
         select.innerHTML = `
           <option value="SOMETIDO A LEY">SOMETIDO A LEY</option>
+          <option value="PRESENTE">PRESENTE</option>
           <option value="">TODOS</option>
         `;
         select.value = 'SOMETIDO A LEY';
@@ -13758,6 +13832,7 @@
           }
           if (currentTable === 'sometido_ley') {
             if (moduloFiltro === 'SOMETIDO A LEY') return sitActual.includes('sometid') || sitActual.includes('ley');
+            if (moduloFiltro === 'PRESENTE') return sitActual.includes('present');
             return true;
           }
           if (currentTable === 'detenidos_sin_sentencia') {
@@ -13861,6 +13936,9 @@
             const sitActual = normalizeText(firstValue(r, ['situacion_actual', 'SITUACIÓN ACTUAL', 'SITUACION ACTUAL']) || '');
             if (moduloFiltro === 'SOMETIDO A LEY') {
               return matchesSearch && (sitActual.includes('sometid') || sitActual.includes('ley'));
+            }
+            if (moduloFiltro === 'PRESENTE') {
+              return matchesSearch && sitActual.includes('present');
             }
             return matchesSearch;
           }
@@ -20542,6 +20620,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
                   <label for="${k}">${meta.label}</label>
                   <select id="${k}">
                     <option value="SOMETIDO A LEY">SOMETIDO A LEY</option>
+                    <option value="PRESENTE">PRESENTE</option>
                   </select>
                 </div>`;
             }
@@ -20803,6 +20882,13 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
         } else if (currentTable === 'destacados') {
           sitEl.addEventListener('change', checkDestacadoRetornoVisibility);
           sitEl.addEventListener('input', checkDestacadoRetornoVisibility);
+        } else if (currentTable === 'sometido_ley') {
+          sitEl.addEventListener('change', function() {
+            const val = String(this.value || '').trim().toUpperCase();
+            if (val === 'PRESENTE') {
+              openSometidoLeyRetornoModal();
+            }
+          });
         } else if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
           sitEl.addEventListener('change', function() {
             const val = String(this.value || '').trim().toUpperCase();
@@ -24771,6 +24857,221 @@ MOTIVO: ${d.motivo || 'CAMBIO DE COLOCACIÓN'}`;
         await loadData();
       } catch (err) {
         toast('Error al guardar pase a Sometido a Ley: ' + err.message, 'error');
+      }
+    }
+
+    let lastSituacionBeforeSomRetorno = 'SOMETIDO A LEY';
+    let _somRetPersonalRecord = null;
+
+    async function openSometidoLeyRetornoModal() {
+      lastSituacionBeforeSomRetorno = current ? String(firstValue(current, ['situacion_actual', 'SITUACIÓN ACTUAL']) || 'SOMETIDO A LEY') : 'SOMETIDO A LEY';
+      _somRetPersonalRecord = null;
+
+      const cipRaw = onlyDigits(document.getElementById('cip')?.value || (current ? firstValue(current, ['cip', 'CIP']) : ''));
+      const grado = document.getElementById('grado')?.value || (current ? firstValue(current, ['grado', 'GRADO']) : '') || '—';
+      const nombres = document.getElementById('apellidos_nombres')?.value || document.getElementById('apellidos_y_nombres')?.value || (current ? firstValue(current, ['apellidos_nombres', 'APELLIDOS Y NOMBRES']) : '') || '—';
+      const unidad = document.getElementById('unidad_origen')?.value || document.getElementById('unidad_de_origen')?.value || (current ? firstValue(current, ['unidad_origen', 'UNIDAD DE ORIGEN']) : '') || '—';
+      const listaRevista = document.getElementById('lista_revista')?.value || document.getElementById('lista_de_revista')?.value || (current ? firstValue(current, ['lista_revista', 'LISTA DE REVISTA']) : '') || '—';
+
+      document.getElementById('somRetEfNombres').textContent = `${grado} ${nombres}`;
+      document.getElementById('somRetEfCip').textContent = cipRaw || '—';
+      document.getElementById('somRetEfGrado').textContent = grado;
+      document.getElementById('somRetEfUnidad').textContent = unidad;
+      document.getElementById('somRetEfListaRevista').textContent = listaRevista;
+
+      const statusEl = document.getElementById('somRetPersonalStatus');
+      if (statusEl) {
+        statusEl.textContent = 'Cargando personal_policial...';
+        statusEl.style.background = '#0284c7';
+      }
+
+      document.getElementById('som_ret_fecha_cambio').value = (typeof getTodayPeruYMD === 'function') ? getTodayPeruYMD() : new Date().toISOString().slice(0, 10);
+      document.getElementById('som_ret_documento_referencia').value = '';
+      document.getElementById('som_ret_observacion').value = '';
+
+      // Poblar catálogo de APTITUD PSICOSOMÁTICO
+      const aptSelect = document.getElementById('som_ret_aptitud_psicosomatico');
+      const aptOpts = (catalogos['aptitud_psicosomatico'] && catalogos['aptitud_psicosomatico'].length)
+        ? [...catalogos['aptitud_psicosomatico']]
+        : ['APTO CODIGO 0', 'APTO CON OBSERVACION CODIGO 1', 'APTO CON OBSERVACION CODIGO 2', 'INAPTO'];
+      if (aptSelect) {
+        aptSelect.innerHTML = aptOpts.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+      }
+      document.getElementById('som_ret_f_inicio').value = '';
+      document.getElementById('som_ret_f_termino').value = '';
+
+      document.getElementById('sometidoLeyRetornoModal').classList.add('open');
+
+      // Cargar datos actuales guardados en personal_policial por CIP
+      if (cipRaw) {
+        try {
+          const res = await req(API_PERSONAL + '?CIP=eq.' + encodeURIComponent(cipRaw) + '&select=*');
+          const pRec = Array.isArray(res) && res.length ? res[0] : null;
+          if (pRec) {
+            _somRetPersonalRecord = pRec;
+            const curApt = String(firstValue(pRec, ['APTITUD PSICOSOMÁTICO', 'aptitud_psicosomatico', 'APTITUD PSICOSOMATICO']) || 'APTO CODIGO 0').trim();
+            const curFInicio = formatDateForInput(firstValue(pRec, ['F. INICIO', 'f_inicio', 'F.INICIO']));
+            const curFTermino = formatDateForInput(firstValue(pRec, ['F. TERMINO', 'F. TÉRMINO', 'f_termino', 'F.TERMINO']));
+
+            if (aptSelect && curApt) {
+              if (!Array.from(aptSelect.options).some(opt => opt.value.toUpperCase() === curApt.toUpperCase())) {
+                const opt = document.createElement('option');
+                opt.value = curApt;
+                opt.textContent = curApt;
+                aptSelect.appendChild(opt);
+              }
+              const matchedOpt = Array.from(aptSelect.options).find(opt => opt.value.toUpperCase() === curApt.toUpperCase());
+              aptSelect.value = matchedOpt ? matchedOpt.value : curApt;
+            }
+            document.getElementById('som_ret_f_inicio').value = curFInicio || '';
+            document.getElementById('som_ret_f_termino').value = curFTermino || '';
+
+            if (statusEl) {
+              statusEl.textContent = '✓ Datos cargados de personal_policial';
+              statusEl.style.background = '#059669';
+            }
+          } else if (statusEl) {
+            statusEl.textContent = '⚠ No registrado en personal_policial';
+            statusEl.style.background = '#d97706';
+          }
+        } catch (err) {
+          console.warn('Error cargando datos de personal_policial:', err);
+          if (statusEl) {
+            statusEl.textContent = '⚠ Error al consultar personal_policial';
+            statusEl.style.background = '#dc2626';
+          }
+        }
+      }
+    }
+
+    function closeSometidoLeyRetornoModal(e) {
+      if (e) e.preventDefault();
+      const sitEl = document.getElementById('situacion_actual');
+      if (sitEl && sitEl.value === 'PRESENTE' && lastSituacionBeforeSomRetorno) {
+        sitEl.value = lastSituacionBeforeSomRetorno;
+      }
+      document.getElementById('sometidoLeyRetornoModal').classList.remove('open');
+    }
+
+    async function saveSometidoLeyRetorno(e) {
+      if (e) e.preventDefault();
+      if (!canEdit()) return;
+
+      const cipRaw = onlyDigits(document.getElementById('cip')?.value || (current ? firstValue(current, ['cip', 'CIP']) : ''));
+      if (!cipRaw || cipRaw.length < 6) {
+        toast('El efectivo no cuenta con un CIP válido para actualizar a PRESENTE', 'warning');
+        return;
+      }
+
+      const fechaCambio = document.getElementById('som_ret_fecha_cambio')?.value || '';
+      const docRef = document.getElementById('som_ret_documento_referencia')?.value.trim() || '';
+      if (!fechaCambio) {
+        toast('Debe ingresar la Fecha de Cambio de Situación', 'warning');
+        document.getElementById('som_ret_fecha_cambio')?.focus();
+        return;
+      }
+      if (!docRef) {
+        toast('Debe ingresar el Documento de Referencia', 'warning');
+        document.getElementById('som_ret_documento_referencia')?.focus();
+        return;
+      }
+
+      const aptitudVal = document.getElementById('som_ret_aptitud_psicosomatico')?.value || 'APTO CODIGO 0';
+      const fInicioVal = document.getElementById('som_ret_f_inicio')?.value || null;
+      const fTerminoVal = document.getElementById('som_ret_f_termino')?.value || null;
+      const obsExtra = document.getElementById('som_ret_observacion')?.value.trim() || '';
+
+      const grado = document.getElementById('grado')?.value || (current ? firstValue(current, ['grado', 'GRADO']) : '') || null;
+      const nombres = document.getElementById('apellidos_nombres')?.value || document.getElementById('apellidos_y_nombres')?.value || (current ? firstValue(current, ['apellidos_nombres', 'APELLIDOS Y NOMBRES']) : '') || null;
+      const unidad = document.getElementById('unidad_origen')?.value || document.getElementById('unidad_de_origen')?.value || (current ? firstValue(current, ['unidad_origen', 'UNIDAD DE ORIGEN']) : '') || null;
+      const listaRevista = document.getElementById('lista_revista')?.value || document.getElementById('lista_de_revista')?.value || (current ? firstValue(current, ['lista_revista', 'LISTA DE REVISTA']) : '') || null;
+
+      const btn = document.getElementById('somRetSaveBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Guardando cambios...';
+      }
+
+      try {
+        // 1. Actualizar el registro en sometido_ley
+        const prevObs = String(document.getElementById('observacion')?.value || (current ? firstValue(current, ['observacion', 'OBSERVACION']) : '') || '').trim();
+        const combinedObs = obsExtra ? (prevObs ? `${prevObs} | CAMBIO A PRESENTE (${formatDateDisplay(fechaCambio)}): ${obsExtra}` : obsExtra) : prevObs;
+
+        const somPatch = {
+          situacion_actual: 'PRESENTE',
+          fecha_reincorporacion: fechaCambio,
+          documento_pone_disposicion: docRef,
+          fecha_documento: fechaCambio,
+          observacion: combinedObs || null
+        };
+
+        if (current?.id) {
+          await req(API_SOMETIDO_LEY + '?id=eq.' + encodeURIComponent(current.id), {
+            method: 'PATCH',
+            body: JSON.stringify(somPatch)
+          });
+        } else {
+          await req(API_SOMETIDO_LEY + '?cip=eq.' + encodeURIComponent(cipRaw), {
+            method: 'PATCH',
+            body: JSON.stringify(somPatch)
+          });
+        }
+
+        // 2. Actualizar en personal_policial (SITUACIÓN ACTUAL + APTITUD PSICOSOMÁTICO + F. INICIO + F. TERMINO)
+        const personalPatch = {
+          'SITUACIÓN ACTUAL': 'PRESENTE',
+          'APTITUD PSICOSOMÁTICO': aptitudVal,
+          'F. INICIO': fInicioVal || null,
+          'F. TERMINO': fTerminoVal || null
+        };
+
+        if (_somRetPersonalRecord?.id) {
+          await req(API_PERSONAL + '?id=eq.' + encodeURIComponent(_somRetPersonalRecord.id), {
+            method: 'PATCH',
+            body: JSON.stringify(personalPatch)
+          });
+        } else {
+          await req(API_PERSONAL + '?CIP=eq.' + encodeURIComponent(cipRaw), {
+            method: 'PATCH',
+            body: JSON.stringify(personalPatch)
+          });
+        }
+
+        // 3. Registrar en historial de movimientos
+        try {
+          const detalleApt = [
+            `APTITUD: ${aptitudVal}`,
+            fInicioVal ? `F. INICIO: ${formatDateDisplay(fInicioVal)}` : '',
+            fTerminoVal ? `F. TÉRMINO: ${formatDateDisplay(fTerminoVal)}` : '',
+            obsExtra
+          ].filter(Boolean).join(' · ');
+
+          registrarMovimientoEfectivo({
+            cip: cipRaw,
+            grado: grado,
+            apellidos_nombres: nombres,
+            tipo_movimiento: 'RETORNO',
+            fecha: fechaCambio,
+            lista_de_revista: listaRevista,
+            unidad_de_origen: unidad,
+            documento_referencia: docRef,
+            motivo: 'CAMBIO DE SOMETIDO A LEY A PRESENTE',
+            observacion: detalleApt,
+            modulo_origen: 'sometido_ley'
+          });
+        } catch (_) {}
+
+        toast('¡Situación actualizada a PRESENTE en Sometido a Ley y Personal Policial!', 'success');
+        document.getElementById('sometidoLeyRetornoModal').classList.remove('open');
+        closeForm();
+        await loadData();
+      } catch (err) {
+        toast('Error al actualizar situación a PRESENTE: ' + err.message, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '💾 Guardar y Actualizar a PRESENTE';
+        }
       }
     }
 
