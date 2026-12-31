@@ -3802,6 +3802,7 @@
         <button class="secondary" onclick="closeForm(event)">Cancelar sin guardar</button>
         <div style="display:flex; gap:8px; align-items:center;">
           <button id="deletePermanentBtn" class="danger admin-only" onclick="deletePermanentCurrent(event)" style="display:none;">🗑️ Eliminar permanente</button>
+          <button id="formCambioSubunidadBtn" type="button" class="secondary" onclick="openCambioSubunidadFromForm(event)" style="background:#ecfdf5; color:#047857; border: 1.5px solid #059669; font-weight:700; display:none;">🔀 Cambio Subunidad</button>
           <button id="formMovimientosBtn" type="button" class="secondary" onclick="openMovimientosFromCurrent(event)" style="background:#f0f9ff; color:#0284c7; border: 1.5px solid #0284c7; font-weight:700; display:none;">🔄 Movimientos</button>
           <button id="formFichaBtn" type="button" class="secondary" onclick="openFichaFromForm(event)" style="display:none;">📄 Ver Ficha</button>
           <button id="btnVerOrdenFromForm" type="button" class="secondary" onclick="verOrdenFromForm(event)" style="background:#e8f2ec; color:#0b5a3c; border: 1.5px solid #0b5a3c; font-weight:700; display:none;">👁️ Ver Orden</button>
@@ -17049,6 +17050,19 @@ MOTIVO: ${motivoText}`;
       banner.style.display = 'block';
     }
 
+    async function openCambioSubunidadFromForm(e) {
+      if (e) e.preventDefault();
+      if (!current) {
+        toast('Guarde primero el registro para realizar un Cambio de Subunidad', 'warning');
+        return;
+      }
+      const rawId = (current.id !== undefined && current.id !== null && current.id !== '')
+        ? current.id
+        : firstValue(current, ['CIP', 'cip']);
+      closeForm();
+      await openCambioSubunidadModal(rawId);
+    }
+
     async function openCambioSubunidadModal(id) {
       const r = findRecordById(id);
       if (!r) {
@@ -26832,6 +26846,9 @@ REGLAS CRÍTICAS:
 
       const fichaBtn = document.getElementById('formFichaBtn');
       if (fichaBtn) fichaBtn.style.display = current ? 'inline-block' : 'none';
+
+      const csFormBtn = document.getElementById('formCambioSubunidadBtn');
+      if (csFormBtn) csFormBtn.style.display = (current && canEdit() && (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte')) ? 'inline-block' : 'none';
 
       const movBtn = document.getElementById('formMovimientosBtn');
       if (movBtn) movBtn.style.display = current ? 'inline-block' : 'none';
