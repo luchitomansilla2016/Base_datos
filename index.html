@@ -16283,7 +16283,8 @@ MOTIVO: ${motivoText}`;
           "FECHA_DOC_RETORNO": fFDoc || fFechaRetorno || todayYMD
         };
 
-        const refFilter = buildReferidosTargetFilter(current);
+        const targetRefRec = (currentTable === 'referidos') ? current : _retornoReferidoTargetRecord;
+      const refFilter = targetRefRec ? buildReferidosTargetFilter(targetRefRec) : '';
         if (refFilter) {
           await req(API_REFERIDOS + refFilter, { method: 'PATCH', body: JSON.stringify(referidosPayload) });
         } else if (cipVal) {
@@ -19396,8 +19397,56 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       nDocEl.value = `${tipo} N°${coreNum}${suffix}`;
     }
 
+    let _retornoReferidoTargetRecord = null;
+    let _retornoReferidoOpenedFromPersonal = false;
+
+    async function openRetornoReferidoDesdePersonal() {
+      _retornoReferidoTargetRecord = null;
+      _retornoReferidoOpenedFromPersonal = true;
+      const cipClean = onlyDigits(document.getElementById('cip')?.value || (current ? firstValue(current, ['CIP', 'cip']) : ''));
+      const today = (typeof getTodayPeruYMD === 'function') ? getTodayPeruYMD() : new Date().toISOString().slice(0, 10);
+
+      // Limpiar campos del modal antes de precargar
+      ['f_fecha_de_retorno', 'f_documento_de_retorno', 'f_constancia_de_inclusion', 'f_fecha_de_inclusion', 'f_n_de_doc', 'f_f_doc'].forEach(fid => {
+        const el = document.getElementById(fid);
+        if (el) el.value = '';
+      });
+
+      if (cipClean) {
+        try {
+          const res = await req(API_REFERIDOS + '?CIP=eq.' + encodeURIComponent(cipClean) + '&select=*');
+          if (Array.isArray(res) && res.length) {
+            const activo = res.find(x => String(firstValue(x, ['SITUACION ACTUAL', 'SITUACIÓN ACTUAL', 'situacion_actual']) || '').toUpperCase().includes('REFERID'));
+            _retornoReferidoTargetRecord = activo || res[res.length - 1];
+            const rec = _retornoReferidoTargetRecord;
+            const setF = (id, val, isDate = false) => {
+              const el = document.getElementById(id);
+              if (!el) return;
+              el.value = isDate ? (formatDateForInput(val) || '') : (val || '');
+            };
+            setF('f_fecha_de_retorno', firstValue(rec, ['FECHA DOC RETORNO', 'fecha_de_retorno']), true);
+            setF('f_documento_de_retorno', firstValue(rec, ['DOC RETORNO', 'documento_de_retorno']));
+            setF('f_constancia_de_inclusion', firstValue(rec, ['NRO INCLUSION', 'constancia_de_inclusion']));
+            setF('f_fecha_de_inclusion', firstValue(rec, ['FECHA INCLUSION', 'fecha_de_inclusion']), true);
+            setF('f_n_de_doc', firstValue(rec, ['NRO DOC', 'n_de_doc']));
+            setF('f_f_doc', firstValue(rec, ['FECHA_DOC_RETORNO', 'f_doc']), true);
+          }
+        } catch (err) {
+          console.warn('No se pudo precargar registro de referidos por CIP:', err);
+        }
+      }
+
+      const fRetorno = document.getElementById('f_fecha_de_retorno');
+      if (fRetorno && !fRetorno.value) fRetorno.value = today;
+      const fDocRetornoDate = document.getElementById('f_f_doc');
+      if (fDocRetornoDate && !fDocRetornoDate.value) fDocRetornoDate.value = today;
+
+      document.getElementById('retornoFloatingModal').classList.add('open');
+    }
+
     function openRetornoFloatingModal(e) {
       if (e) e.preventDefault();
+      _retornoReferidoOpenedFromPersonal = false;
       retornoModalFields.forEach(k => {
         const mainEl = document.getElementById(k);
         const floatEl = document.getElementById('f_' + k);
@@ -19422,6 +19471,13 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
 
     function closeRetornoFloatingModal(e) {
       if (e) e.preventDefault();
+      if (_retornoReferidoOpenedFromPersonal) {
+        const sitEl = document.getElementById('situacion_actual');
+        if (sitEl && sitEl.value === 'PRESENTE') {
+          sitEl.value = 'REFERIDO';
+        }
+        _retornoReferidoOpenedFromPersonal = false;
+      }
       document.getElementById('retornoFloatingModal').classList.remove('open');
     }
 
@@ -19439,7 +19495,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       const grado = document.getElementById('grado')?.value || (current ? firstValue(current, ['GRADO', 'grado']) : '') || '—';
       const nombres = document.getElementById('apellidos_y_nombres')?.value || (current ? firstValue(current, ['APELLIDOS Y NOMBRES', 'apellidos_nombres']) : '') || '—';
       const unidad = document.getElementById('lista_de_revista')?.value || (current ? firstValue(current, ['LISTA DE REVISTA', 'lista_revista', 'UNIDAD DE ORIGEN', 'unidad_origen']) : '') || '—';
-      const diag = (current ? firstValue(current, ['DIAGNOSTICO', 'DIAGNÓSTICO', 'diagnostico']) : '') || document.getElementById('ref_diagnostico')?.value || 'REINCORPORACION AL TERMINO DE SUS ATENCIONES MEDICAS';
+      const diag = (_retornoReferidoTargetRecord ? firstValue(_retornoReferidoTargetRecord, ['DIAGNOSTICO', 'DIAGNÓSTICO', 'diagnostico']) : '') || (current ? firstValue(current, ['DIAGNOSTICO', 'DIAGNÓSTICO', 'diagnostico']) : '') || document.getElementById('ref_diagnostico')?.value || 'REINCORPORACION AL TERMINO DE SUS ATENCIONES MEDICAS';
       const fechaRetorno = document.getElementById('f_fecha_de_retorno')?.value || new Date().toISOString().slice(0, 10);
 
       const elNom = document.getElementById('genDocRefRetEfNombres');
@@ -19510,7 +19566,8 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
         "OBSERVACION": observacion || null
       };
 
-      const refFilter = buildReferidosTargetFilter(current);
+      const targetRefRec = (currentTable === 'referidos') ? current : _retornoReferidoTargetRecord;
+      const refFilter = targetRefRec ? buildReferidosTargetFilter(targetRefRec) : '';
       if (refFilter) {
         try {
           await req(API_REFERIDOS + refFilter, { method: 'PATCH', body: JSON.stringify(updateReferidoPayload) });
@@ -19854,8 +19911,59 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       el.value = `CONSTANCIA DE INCLUSION N°${coreNum}${suffix}`;
     }
 
+    let _retornoCursoTargetRecord = null;
+    let _retornoCursoOpenedFromPersonal = false;
+
+    async function openRetornoCursoDesdePersonal() {
+      _retornoCursoTargetRecord = null;
+      _retornoCursoOpenedFromPersonal = true;
+      const cipClean = onlyDigits(document.getElementById('cip')?.value || (current ? firstValue(current, ['CIP', 'cip']) : ''));
+      const today = (typeof getTodayPeruYMD === 'function') ? getTodayPeruYMD() : new Date().toISOString().slice(0, 10);
+
+      ['f_cur_fecha_de_retorno', 'f_cur_documento_referencia_retorno', 'f_cur_n_inclusion', 'f_cur_fecha_inclusion', 'f_cur_fecha_de_inclusion', 'f_cur_doc_pone_disposicion_subunidad', 'f_cur_fecha_doc', 'f_cur_observacion'].forEach(fid => {
+        const el = document.getElementById(fid);
+        if (el) el.value = '';
+      });
+
+      if (cipClean) {
+        try {
+          const res = await req(API_EN_CURSO + '?cip=eq.' + encodeURIComponent(cipClean) + '&select=*');
+          if (Array.isArray(res) && res.length) {
+            const activo = res.find(x => String(firstValue(x, ['situacion_actual', 'SITUACIÓN ACTUAL', 'SITUACION ACTUAL']) || '').toUpperCase().includes('CURSO'));
+            _retornoCursoTargetRecord = activo || res[res.length - 1];
+            const rec = _retornoCursoTargetRecord;
+            const setF = (id, val, isDate = false) => {
+              const el = document.getElementById(id);
+              if (!el) return;
+              el.value = isDate ? (formatDateForInput(val) || '') : (val || '');
+            };
+            setF('f_cur_fecha_de_retorno', firstValue(rec, ['fecha_de_retorno', 'FECHA DE RETORNO']), true);
+            setF('f_cur_documento_referencia_retorno', firstValue(rec, ['documento_referencia_retorno']));
+            setF('f_cur_n_inclusion', firstValue(rec, ['n°_inclusion', 'n_inclusion_curso', 'numero_inclusion']));
+            setF('f_cur_fecha_inclusion', firstValue(rec, ['fecha_de_inclusion', 'fecha_inclusion']), true);
+            setF('f_cur_fecha_de_inclusion', firstValue(rec, ['fecha_de_inclusion', 'fecha_inclusion']), true);
+            setF('f_cur_doc_pone_disposicion_subunidad', firstValue(rec, ['doc_pone_disposicion_subunidad']));
+            setF('f_cur_fecha_doc', firstValue(rec, ['fecha_doc']), true);
+            setF('f_cur_observacion', firstValue(rec, ['observacion', 'OBSERVACION']));
+          }
+        } catch (err) {
+          console.warn('No se pudo precargar registro de en_curso por CIP:', err);
+        }
+      }
+
+      const fRetorno = document.getElementById('f_cur_fecha_de_retorno');
+      if (fRetorno && !fRetorno.value) fRetorno.value = today;
+      const fFechaInc = document.getElementById('f_cur_fecha_inclusion') || document.getElementById('f_cur_fecha_de_inclusion');
+      if (fFechaInc && !fFechaInc.value) fFechaInc.value = today;
+      const fFechaDoc = document.getElementById('f_cur_fecha_doc');
+      if (fFechaDoc && !fFechaDoc.value) fFechaDoc.value = today;
+
+      document.getElementById('retornoCursoFloatingModal').classList.add('open');
+    }
+
     function openRetornoCursoFloatingModal(e) {
       if (e) e.preventDefault();
+      _retornoCursoOpenedFromPersonal = false;
       const today = new Date().toISOString().slice(0, 10);
 
       retornoCursoModalFields.forEach(k => {
@@ -19892,11 +20000,16 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       if (e) e.preventDefault();
       const sitEl = document.getElementById('situacion_actual');
       if (sitEl && sitEl.value === 'PRESENTE') {
-        const fRetVal = document.getElementById('fecha_de_retorno')?.value;
-        const fDocRetVal = document.getElementById('documento_referencia_retorno')?.value;
-        if (!fRetVal && !fDocRetVal) {
+        if (_retornoCursoOpenedFromPersonal) {
           sitEl.value = 'CURSO';
-          checkSituacionRetornoCursoVisibility(false);
+          _retornoCursoOpenedFromPersonal = false;
+        } else {
+          const fRetVal = document.getElementById('fecha_de_retorno')?.value;
+          const fDocRetVal = document.getElementById('documento_referencia_retorno')?.value;
+          if (!fRetVal && !fDocRetVal) {
+            sitEl.value = 'CURSO';
+            checkSituacionRetornoCursoVisibility(false);
+          }
         }
       }
       document.getElementById('retornoCursoFloatingModal').classList.remove('open');
@@ -19937,7 +20050,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
       const cipVal = document.getElementById('cip')?.value || (current ? firstValue(current, ['CIP', 'cip']) : '') || '—';
       const gradoVal = document.getElementById('grado')?.value || (current ? firstValue(current, ['GRADO', 'grado']) : '') || '—';
       const nombresVal = document.getElementById('apellidos_y_nombres')?.value || document.getElementById('apellidos_nombres')?.value || (current ? firstValue(current, ['APELLIDOS Y NOMBRES', 'apellidos_nombres', 'apellidos_y_nombres']) : '') || '—';
-      const cursoVal = document.getElementById('descripcion_del_curso')?.value || (current ? firstValue(current, ['descripcion_del_curso', 'descripcion_curso']) : '') || 'CURSO INSTITUCIONAL';
+      const cursoVal = (_retornoCursoTargetRecord ? firstValue(_retornoCursoTargetRecord, ['descripcion_del_curso', 'descripcion_curso']) : '') || document.getElementById('descripcion_del_curso')?.value || (current ? firstValue(current, ['descripcion_del_curso', 'descripcion_curso']) : '') || 'CURSO INSTITUCIONAL';
       const unidadVal = document.getElementById('lista_de_revista')?.value || document.getElementById('unidad_de_origen')?.value || (current ? firstValue(current, ['LISTA DE REVISTA', 'lista_de_revista', 'UNIDAD DE ORIGEN', 'unidad_de_origen']) : '') || '—';
       const fRetVal = document.getElementById('fecha_de_retorno')?.value || document.getElementById('f_cur_fecha_de_retorno')?.value || new Date().toISOString().slice(0, 10);
 
@@ -20007,13 +20120,14 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
         "observacion": observacion || null
       };
 
-      if (current?.id !== undefined && current.id !== null && current.id !== '') {
+      const targetCursoRec = (currentTable === 'en_curso') ? current : _retornoCursoTargetRecord;
+      if (targetCursoRec?.id !== undefined && targetCursoRec.id !== null && targetCursoRec.id !== '') {
         try {
-          await req(API_EN_CURSO + '?id=eq.' + encodeURIComponent(current.id), { method: 'PATCH', body: JSON.stringify(updateCursoPayload) });
+          await req(API_EN_CURSO + '?id=eq.' + encodeURIComponent(targetCursoRec.id), { method: 'PATCH', body: JSON.stringify(updateCursoPayload) });
         } catch (ePatch) {
           // Fallback mínimo si alguna columna opcional no existe en el esquema de en_curso
           console.warn('Error en primer intento de actualización en_curso, reintentando con payload esencial:', ePatch);
-          await req(API_EN_CURSO + '?id=eq.' + encodeURIComponent(current.id), {
+          await req(API_EN_CURSO + '?id=eq.' + encodeURIComponent(targetCursoRec.id), {
             method: 'PATCH',
             body: JSON.stringify({
               "situacion_actual": "PRESENTE",
@@ -20897,7 +21011,12 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
         } else if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte') {
           sitEl.addEventListener('change', function() {
             const val = String(this.value || '').trim().toUpperCase();
-            if (val === 'REFERIDO') {
+            const origSit = current ? String(firstValue(current, ['SITUACIÓN ACTUAL', 'situacion_actual', 'SITUACION ACTUAL']) || '').trim().toUpperCase() : '';
+            if (val === 'PRESENTE' && origSit.includes('CURSO')) {
+              openRetornoCursoDesdePersonal();
+            } else if (val === 'PRESENTE' && origSit.includes('REFERID')) {
+              openRetornoReferidoDesdePersonal();
+            } else if (val === 'REFERIDO') {
               openReferidoModal();
             } else if (val === 'CURSO') {
               openCursoModal();
@@ -26902,7 +27021,8 @@ REGLAS CRÍTICAS:
             if (current.id !== undefined && current.id !== null && current.id !== '') {
               return await req(API + '?id=eq.' + encodeURIComponent(current.id), { method: 'PATCH', body: JSON.stringify(payload) });
             } else if (currentTable === 'referidos') {
-              const refFilter = buildReferidosTargetFilter(current);
+              const targetRefRec = (currentTable === 'referidos') ? current : _retornoReferidoTargetRecord;
+      const refFilter = targetRefRec ? buildReferidosTargetFilter(targetRefRec) : '';
               return await req(API + refFilter, { method: 'PATCH', body: JSON.stringify(payload) });
             } else if (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte' || currentTable === 'cambio_subunidad') {
               const cipKey = firstValue(current, ['CIP', 'cip']);
