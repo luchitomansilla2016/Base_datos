@@ -3596,6 +3596,7 @@
         <button id="menuDisponibilidadRetiro" class="side-btn" onclick="switchTable('disponibilidad_retiro')">▣ Dispo-retiro</button>
         <button id="menuSometidoLey" class="side-btn" onclick="switchTable('sometido_ley')">▣ Sometido a ley</button>
         <button id="menuDetenidos" class="side-btn" onclick="switchTable('detenidos_sin_sentencia')">▣ Detenidos</button>
+        <button id="menuAbandonoCargo" class="side-btn" onclick="switchTable('abandono_cargo')">▣ Abandono de cargo</button>
         <button id="menuIncorporados" class="side-btn" onclick="toggleIncorporadosMenu(event)">
           <span>▣ Incorporados</span>
           <span id="incorpArrow" class="arrow-indicator">▼</span>
@@ -4817,6 +4818,60 @@
     </div>
   </div>
 
+  <!-- Modal Flotante: Registro de Pase a ABANDONO DE CARGO -->
+  <div id="abandonoCargoFloatingModal" class="modal" style="z-index: 160;">
+    <div class="dialog" style="max-width: 640px; border-top: 5px solid #c2410c; box-shadow: 0 25px 60px rgba(0,0,0,0.45);">
+      <header style="background: linear-gradient(90deg, #ffffff 0%, #ffedd5 100%);">
+        <div>
+          <h1 style="color: #9a3412; font-size: 17px; display:flex; align-items:center; gap:8px;">
+            <span>⚠️</span> <span id="abanModalTitleText">Pase a Situación ABANDONO DE CARGO</span>
+          </h1>
+          <div id="abandonoCargoModalSub" class="sub">Se registrará en la tabla <b>abandono_cargo</b> y actualizará la situación en personal</div>
+        </div>
+        <button class="close-btn" onclick="closeAbandonoCargoModal(event)" title="Cerrar">×</button>
+      </header>
+      <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; max-height: calc(85vh - 130px); overflow-y: auto;">
+        <!-- Banner de datos del administrado -->
+        <div style="background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #9a3412;">
+          <div style="font-weight: bold; font-size: 13px; margin-bottom: 4px;" id="abanEfNombres">—</div>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;">
+            <div><b>CIP:</b> <span id="abanEfCip">—</span></div>
+            <div><b>DNI:</b> <span id="abanEfDni">—</span></div>
+            <div><b>Grado:</b> <span id="abanEfGrado">—</span></div>
+            <div><b>Condición:</b> <span id="abanEfCondicion">—</span></div>
+            <div style="grid-column: span 2;"><b>Unidad de origen:</b> <span id="abanEfUnidad">—</span></div>
+            <div style="grid-column: span 2;"><b>Lista Revista:</b> <span id="abanEfListaRevista">—</span></div>
+            <div style="grid-column: span 2;"><b>Situación destino:</b> <span class="pill" style="background:#c2410c;color:#fff;">ABANDONO DE CARGO</span></div>
+          </div>
+        </div>
+
+        <!-- Campos del formulario de Abandono de Cargo -->
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+          <div class="field">
+            <label for="aban_situacion">SITUACIÓN</label>
+            <input id="aban_situacion" type="text" value="ABANDONO DE CARGO" readonly style="background-color:#fff7ed; color:#9a3412; font-weight:700; cursor:default;" />
+          </div>
+          <div class="field">
+            <label for="aban_fecha_situacion">FECHA DE LA SITUACIÓN (DESDE CUÁNDO)</label>
+            <input id="aban_fecha_situacion" type="date" required />
+          </div>
+          <div class="field wide" style="grid-column: span 2;">
+            <label for="aban_documento_referencia">DOCUMENTO DE REFERENCIA (OPCIONAL)</label>
+            <input id="aban_documento_referencia" type="text" placeholder="Ej. INFORME / OFICIO / ACTA DE CONSTATACIÓN..." />
+          </div>
+          <div class="field wide" style="grid-column: span 2;">
+            <label for="aban_observacion">OBSERVACIÓN (OPCIONAL)</label>
+            <textarea id="aban_observacion" placeholder="Detalles u observaciones adicionales"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <button class="secondary" onclick="closeAbandonoCargoModal(event)">Cancelar</button>
+        <button id="abanSaveBtn" class="primary" style="background: linear-gradient(135deg, #c2410c, #9a3412);" onclick="saveAbandonoCargoPase(event)">💾 Guardar Registro de Abandono de Cargo</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Detalle de Efectivos por Subunidad (desde el módulo PARTE) -->
   <div id="parteDetalleModal" class="modal" style="z-index: 98;" onclick="if(event.target===this) closeParteUnidadModal(event)">
     <div class="dialog" style="max-width: 1020px; border-top: 5px solid #0b5a3c;">
@@ -4934,6 +4989,7 @@
                 <option value="DISPONIBILIDAD">DISPONIBILIDAD</option>
                 <option value="RETIRO">RETIRO</option>
                 <option value="DETENIDO">DETENIDO</option>
+                <option value="ABANDONO DE CARGO">ABANDONO DE CARGO</option>
                 <option value="OTRO">OTRO MOVIMIENTO</option>
               </select>
             </div>
@@ -7513,6 +7569,7 @@
     const API_DISPONIBILIDAD_RETIRO = SUPABASE_URL + '/rest/v1/disponibilidad_retiro';
     const API_SOMETIDO_LEY = SUPABASE_URL + '/rest/v1/sometido_ley';
     const API_DETENIDOS = SUPABASE_URL + '/rest/v1/detenidos_sin_sentencia';
+    const API_ABANDONO_CARGO = SUPABASE_URL + '/rest/v1/abandono_cargo';
     const API_INCORPORADOS_REASIGNADOS = SUPABASE_URL + '/rest/v1/incorporados_reasignados';
     const API_INCORPORADOS_DESTACADOS = SUPABASE_URL + '/rest/v1/incorporados_destacados';
     const API_UNIDADES = SUPABASE_URL + '/rest/v1/unidades';
@@ -7794,6 +7851,7 @@
       disponibilidad_retiro: { title: 'DISPO-RETIRO', api: API_DISPONIBILIDAD_RETIRO, menu: 'menuDisponibilidadRetiro', fallbackApi: API_PERSONAL, optValue: '', optLabel: 'DISPO-RETIRO' },
       sometido_ley: { title: 'SOMETIDO A LEY', api: API_SOMETIDO_LEY, menu: 'menuSometidoLey', fallbackApi: API_PERSONAL, optValue: 'SOMETID', optLabel: 'SOMETIDO A LEY' },
       detenidos_sin_sentencia: { title: 'DETENIDOS', api: API_DETENIDOS, menu: 'menuDetenidos', fallbackApi: API_PERSONAL, optValue: 'DETENID', optLabel: 'DETENIDOS' },
+      abandono_cargo: { title: 'ABANDONO DE CARGO', api: API_ABANDONO_CARGO, menu: 'menuAbandonoCargo', fallbackApi: API_PERSONAL, optValue: 'ABANDONO', optLabel: 'ABANDONO DE CARGO' },
       incorporados_reasignados: { title: 'INCORP. POR REASIGNACIÓN', api: API_INCORPORADOS_REASIGNADOS, menu: 'menuIncorpReasignados', optValue: '', optLabel: 'INCORP. REASIGNACIÓN' },
       incorporados_destacados: { title: 'INCORP. POR DESTAQUE', api: API_INCORPORADOS_DESTACADOS, menu: 'menuIncorpDestacados', optValue: 'PRESENTE', optLabel: 'PRESENTES' },
       unidades: { title: 'UNIDADES POR DIVISI\u00d3N', api: API_UNIDADES, menu: 'menuUnidades', optValue: '', optLabel: 'TODAS LAS DIVISIONES' },
@@ -8581,6 +8639,12 @@
         { title: 'Detalles de Detención y Documentos', fields: ['documento_referencia','fecha_documento','fecha_reincorporacion','documento_reincorporacion','numero_inclusion','fecha_inclusion','destino'] },
         { title: 'Observaciones', fields: ['observacion'] }
       ],
+      abandono_cargo: [
+        { title: 'Datos del Efectivo', fields: ['cip','dni','grado','apellidos_nombres'] },
+        { title: 'Unidad y Situación', fields: ['unidad_origen','lista_revista','condicion','fecha_incorporacion','situacion_actual','fecha_situacion'] },
+        { title: 'Documentos de Sustento', fields: ['documento_referencia'] },
+        { title: 'Observaciones', fields: ['observacion'] }
+      ],
       incorporados_reasignados: [
         { title: 'Datos del Efectivo', fields: ['cip','grado','apellidos_nombres'] },
         { title: 'Datos de Incorporación', fields: ['lista_revista_anterior','situacion','fecha_incorporacion_regpol','tipo_incorporacion','motivo','documento_referencia','a_merito'] },
@@ -8795,8 +8859,8 @@
         catalogos['especialidad'] = baseEspecialidades;
 
         catalogos['condicion'] = condiciones.length ? condiciones : ['NATO', 'DESTACADO', 'APOYO'];
-        catalogos['situacion_actual'] = situaciones.length ? situaciones : ['PRESENTE', 'REFERIDO', 'CURSO', 'DESTACADO', 'SOMETIDO A LEY', 'DISPONIBILIDAD', 'RETIRO', 'REASIGNADO', 'DETENIDO'];
-        ['PRESENTE', 'REFERIDO', 'CURSO', 'DESTACADO', 'SOMETIDO A LEY', 'DISPONIBILIDAD', 'RETIRO', 'REASIGNADO', 'DETENIDO'].forEach(s => {
+        catalogos['situacion_actual'] = situaciones.length ? situaciones : ['PRESENTE', 'REFERIDO', 'CURSO', 'DESTACADO', 'SOMETIDO A LEY', 'DISPONIBILIDAD', 'RETIRO', 'REASIGNADO', 'DETENIDO', 'ABANDONO DE CARGO'];
+        ['PRESENTE', 'REFERIDO', 'CURSO', 'DESTACADO', 'SOMETIDO A LEY', 'DISPONIBILIDAD', 'RETIRO', 'REASIGNADO', 'DETENIDO', 'ABANDONO DE CARGO'].forEach(s => {
           if (!catalogos['situacion_actual'].includes(s)) catalogos['situacion_actual'].push(s);
         });
         catalogos['cargo'] = cargos.length ? cargos : ['OPERATIVO', 'ADMINISTRATIVO', 'JEFE', 'COMISARIO', 'SECRETARIO', 'OFAD'];
@@ -8874,7 +8938,7 @@
         catalogos['especialidad'] = especialidades;
         catalogos['condicion'] = condiciones;
         catalogos['situacion_actual'] = situaciones;
-        ['PRESENTE', 'REFERIDO', 'CURSO', 'DESTACADO', 'SOMETIDO A LEY', 'DISPONIBILIDAD', 'RETIRO', 'REASIGNADO', 'DETENIDO'].forEach(s => {
+        ['PRESENTE', 'REFERIDO', 'CURSO', 'DESTACADO', 'SOMETIDO A LEY', 'DISPONIBILIDAD', 'RETIRO', 'REASIGNADO', 'DETENIDO', 'ABANDONO DE CARGO'].forEach(s => {
           if (!catalogos['situacion_actual'].includes(s)) catalogos['situacion_actual'].push(s);
         });
         catalogos['cargo'] = cargos.length ? cargos : ['OPERATIVO', 'ADMINISTRATIVO', 'JEFE', 'COMISARIO', 'SECRETARIO', 'OFAD'];
@@ -9332,6 +9396,15 @@
         return;
       }
 
+      if (currentTable === 'abandono_cargo') {
+        select.innerHTML = `
+          <option value="ABANDONO DE CARGO">ABANDONO DE CARGO</option>
+          <option value="">TODOS</option>
+        `;
+        select.value = 'ABANDONO DE CARGO';
+        return;
+      }
+
       if (currentTable === 'incorporados_destacados') {
         select.innerHTML = `
           <option value="PRESENTE">PRESENTES</option>
@@ -9609,6 +9682,8 @@
         headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>LISTA REVISTA</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>DOCUMENTO REFERENCIA</th><th>FECHA EXCLUSIÓN</th><th>OBSERVACIÓN</th>`;
       } else if (currentTable === 'detenidos_sin_sentencia') {
         headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD ORIGEN</th><th>LISTA REVISTA</th><th>FECHA INCORP.</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>DOC. REFERENCIA</th><th>FECHA DOCUMENTO</th><th>FECHA REINCORP.</th><th>DOC. REINCORP.</th><th>N° INCLUSIÓN</th><th>FECHA INCLUSIÓN</th><th>DESTINO</th><th>OBSERVACIÓN</th>`;
+      } else if (currentTable === 'abandono_cargo') {
+        headRow.innerHTML = `<th>CIP</th><th>DNI</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>UNIDAD ORIGEN</th><th>LISTA REVISTA</th><th>CONDICIÓN</th><th>SITUACIÓN ACTUAL</th><th>FECHA SITUACIÓN</th><th>DOC. REFERENCIA</th><th>OBSERVACIÓN</th>`;
       } else if (currentTable === 'incorporados_reasignados') {
         headRow.innerHTML = `<th>CIP</th><th>GRADO</th><th>APELLIDOS Y NOMBRES</th><th>LISTA REVISTA ANT.</th><th>SITUACIÓN</th><th>F. INCORP REGPOL</th><th>TIPO INCORP</th><th>MOTIVO</th><th>DOC. REFERENCIA</th><th>A MÉRITO</th><th>UNIDAD ORIGEN ACTUAL</th><th>LISTA REVISTA NUEVA</th><th>N° INCLUSIÓN</th><th>F. INCLUSIÓN</th><th>DOC. PONE DISP.</th><th>F. DOC</th><th>OBSERVACIÓN</th>`;
       } else if (currentTable === 'cambio_subunidad') {
@@ -13427,6 +13502,31 @@
             </tr>`;
         }
 
+        if (currentTable === 'abandono_cargo') {
+          const dniVal = esc(firstValue(r, ['dni', 'DNI']) || '—');
+          const uOrigen = esc(firstValue(r, ['unidad_origen', 'unidad_de_origen', 'UNIDAD DE ORIGEN']) || '—');
+          const listaRevista = esc(firstValue(r, ['lista_revista', 'LISTA DE REVISTA', 'lista_de_revista']) || '—');
+          const condicion = esc(firstValue(r, ['condicion', 'CONDICIÓN']) || '—');
+          const fechaSituacionRaw = firstValue(r, ['fecha_situacion', 'FECHA SITUACION', 'fecha']);
+          const fechaSituacion = esc(formatDateDisplay(fechaSituacionRaw));
+          const docRef = esc(firstValue(r, ['documento_referencia', 'DOCUMENTO DE REFERENCIA', 'documento_que_sustenta', 'documento']) || '—');
+
+          return `
+            <tr class="data-row" onclick="openForm('${id}')">
+              <td>${cip}</td>
+              <td>${dniVal}</td>
+              <td><span class="pill">${grado}</span></td>
+              <td><b>${nombres}</b></td>
+              <td>${uOrigen}</td>
+              <td>${listaRevista}</td>
+              <td>${condicion}</td>
+              <td>${renderSituacionBadge(situacion || 'ABANDONO DE CARGO', false, rawCip)}</td>
+              <td><b>${fechaSituacion}</b></td>
+              <td>${docRef}</td>
+              <td>${observacionButton(obs)}</td>
+            </tr>`;
+        }
+
         if (currentTable === 'detenidos_sin_sentencia') {
           const uOrigen = esc(firstValue(r, ['unidad_origen', 'unidad_de_origen', 'UNIDAD DE ORIGEN']) || '—');
           const listaRevista = esc(firstValue(r, ['lista_revista', 'LISTA DE REVISTA', 'lista_de_revista']) || '—');
@@ -13660,6 +13760,10 @@
             if (moduloFiltro === 'DETENIDO') return sitActual.includes('detenid');
             return true;
           }
+          if (currentTable === 'abandono_cargo') {
+            if (moduloFiltro === 'ABANDONO DE CARGO') return sitActual.includes('abandono');
+            return true;
+          }
           if (currentTable === 'oficiales') {
             const rScore = getGradoRankScore(firstValue(r, ['grado', 'GRADO']));
             const isOficial = rScore <= 7;
@@ -13765,6 +13869,14 @@
             return matchesSearch;
           }
 
+          if (currentTable === 'abandono_cargo') {
+            const sitActual = normalizeText(firstValue(r, ['situacion_actual', 'SITUACIÓN ACTUAL', 'SITUACION ACTUAL']) || '');
+            if (moduloFiltro === 'ABANDONO DE CARGO') {
+              return matchesSearch && sitActual.includes('abandono');
+            }
+            return matchesSearch;
+          }
+
           if (currentTable === 'incorporados_destacados') {
             const sitActual = normalizeText(firstValue(r, ['situacion_actual', 'SITUACIÓN ACTUAL', 'SITUACION ACTUAL']) || '');
             if (moduloFiltro === 'PRESENTE') {
@@ -13829,7 +13941,8 @@
             DISPONIBILIDAD: 0,
             RETIRO: 0,
             REASIGNADO: 0,
-            DETENIDO: 0
+            DETENIDO: 0,
+            'ABANDONO DE CARGO': 0
           };
           const otherCounts = {};
           filtered.forEach(r => {
@@ -13842,6 +13955,7 @@
             else if (sitRaw.includes('RETIR')) counts.RETIRO++;
             else if (sitRaw.includes('REASIGNAD')) counts.REASIGNADO++;
             else if (sitRaw.includes('DETENID')) counts.DETENIDO++;
+            else if (sitRaw.includes('ABANDONO')) counts['ABANDONO DE CARGO']++;
             else if (sitRaw.includes('PRESENT') || !sitRaw) counts.PRESENTE++;
             else otherCounts[sitRaw] = (otherCounts[sitRaw] || 0) + 1;
           });
@@ -13855,7 +13969,8 @@
             ['DISPONIBILIDAD', 'DISPONIBILIDAD', '#854d0e', '#fef9c3', '#fef08a'],
             ['RETIRO', 'RETIRO', '#475569', '#f1f5f9', '#e2e8f0'],
             ['SOMETIDO A LEY', 'SOMETIDO A LEY', '#991b1b', '#fee2e2', '#fecaca'],
-            ['DETENIDO', 'DETENIDOS', '#7f1d1d', '#fecaca', '#fca5a5']
+            ['DETENIDO', 'DETENIDOS', '#7f1d1d', '#fecaca', '#fca5a5'],
+            ['ABANDONO DE CARGO', 'ABANDONO DE CARGO', '#9a3412', '#ffedd5', '#fed7aa']
           ];
 
           const pillsHtml = labelsMap
@@ -14313,6 +14428,12 @@
         { section: 'Datos del Efectivo' }, ['cip', 'CIP'], ['grado', 'Grado'], ['apellidos_nombres', 'Apellidos y nombres', 'full'],
         { section: 'Unidad y Situación' }, ['unidad_origen', 'Unidad de origen', 'full'], ['lista_revista', 'Lista de revista', 'full'], ['fecha_incorporacion', 'Fecha incorporación'], ['condicion', 'Condición'], ['situacion_actual', 'Situación actual'],
         { section: 'Detalles de Detención y Documentos' }, ['documento_referencia', 'Doc. Referencia / Mandato', 'full'], ['fecha_documento', 'Fecha documento'], ['fecha_reincorporacion', 'Fecha reincorporación'], ['documento_reincorporacion', 'Doc. Reincorporación', 'full'], ['numero_inclusion', 'N° Inclusión'], ['fecha_inclusion', 'Fecha inclusión'], ['destino', 'Destino / Penal', 'full'],
+        { section: 'Observaciones' }, ['observacion', 'Observaciones', 'full']
+      ],
+      abandono_cargo: [
+        { section: 'Datos del Efectivo' }, ['cip', 'CIP'], ['dni', 'DNI'], ['grado', 'Grado'], ['apellidos_nombres', 'Apellidos y nombres', 'full'],
+        { section: 'Unidad y Situación' }, ['unidad_origen', 'Unidad de origen', 'full'], ['lista_revista', 'Lista de revista', 'full'], ['condicion', 'Condición'], ['fecha_incorporacion', 'Fecha incorporación'], ['situacion_actual', 'Situación actual'], ['fecha_situacion', 'Fecha de situación'],
+        { section: 'Documentos de Sustento' }, ['documento_referencia', 'Doc. Referencia', 'full'],
         { section: 'Observaciones' }, ['observacion', 'Observaciones', 'full']
       ],
       incorporados_reasignados: [
@@ -16532,6 +16653,8 @@ MOTIVO: ${motivoText}`;
           mod.value = 'SOMETIDO A LEY';
         } else if (currentTable === 'detenidos_sin_sentencia') {
           mod.value = 'DETENIDO';
+        } else if (currentTable === 'abandono_cargo') {
+          mod.value = 'ABANDONO DE CARGO';
         } else {
           mod.value = tableConfig().optValue;
         }
@@ -20412,6 +20535,16 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
                   </select>
                 </div>`;
             }
+
+            if (currentTable === 'abandono_cargo') {
+              return `
+                <div class="field ${meta.cls || ''}">
+                  <label for="${k}">${meta.label}</label>
+                  <select id="${k}">
+                    <option value="ABANDONO DE CARGO">ABANDONO DE CARGO</option>
+                  </select>
+                </div>`;
+            }
           }
 
           if (k === 'condicion' && currentTable === 'destacados') {
@@ -20669,6 +20802,8 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
               openReasignadoModal();
             } else if (val === 'DETENIDO') {
               openDetenidoModal();
+            } else if (val === 'ABANDONO DE CARGO') {
+              openAbandonoCargoModal();
             }
           });
         }
@@ -24978,6 +25113,127 @@ MOTIVO: ${d.motivo || 'CAMBIO DE COLOCACIÓN'}`;
       }
     }
 
+    let lastSituacionBeforeAbandonoCargo = '';
+
+    function openAbandonoCargoModal() {
+      lastSituacionBeforeAbandonoCargo = current ? String(firstValue(current, ['SITUACIÓN ACTUAL', 'situacion_actual']) || 'PRESENTE') : 'PRESENTE';
+
+      const cip = document.getElementById('cip')?.value || (current ? firstValue(current, ['CIP', 'cip']) : '') || '—';
+      const dni = document.getElementById('dni')?.value || (current ? firstValue(current, ['DNI', 'dni']) : '') || '—';
+      const grado = document.getElementById('grado')?.value || (current ? firstValue(current, ['GRADO', 'grado']) : '') || '—';
+      const nombres = document.getElementById('apellidos_y_nombres')?.value || (current ? firstValue(current, ['APELLIDOS Y NOMBRES', 'apellidos_nombres']) : '') || '—';
+      const unidad = document.getElementById('unidad_de_origen')?.value || (current ? firstValue(current, ['UNIDAD DE ORIGEN', 'unidad_origen']) : '') || '—';
+      const listaRevista = document.getElementById('lista_de_revista')?.value || (current ? firstValue(current, ['LISTA DE REVISTA', 'lista_revista']) : '') || '—';
+      const condicion = document.getElementById('condicion')?.value || (current ? firstValue(current, ['CONDICIÓN', 'condicion']) : '') || 'NATO';
+
+      document.getElementById('abanEfNombres').textContent = `${grado} ${nombres}`;
+      document.getElementById('abanEfCip').textContent = cip;
+      document.getElementById('abanEfDni').textContent = dni;
+      document.getElementById('abanEfGrado').textContent = grado;
+      document.getElementById('abanEfUnidad').textContent = unidad;
+      document.getElementById('abanEfListaRevista').textContent = listaRevista;
+      document.getElementById('abanEfCondicion').textContent = condicion;
+
+      document.getElementById('aban_situacion').value = 'ABANDONO DE CARGO';
+      document.getElementById('aban_fecha_situacion').value = (typeof getTodayPeruYMD === 'function') ? getTodayPeruYMD() : new Date().toISOString().slice(0, 10);
+      document.getElementById('aban_documento_referencia').value = '';
+      document.getElementById('aban_observacion').value = '';
+
+      document.getElementById('abandonoCargoFloatingModal').classList.add('open');
+    }
+
+    function closeAbandonoCargoModal(e) {
+      if (e) e.preventDefault();
+      const sitEl = document.getElementById('situacion_actual');
+      if (sitEl && sitEl.value === 'ABANDONO DE CARGO' && lastSituacionBeforeAbandonoCargo) {
+        sitEl.value = lastSituacionBeforeAbandonoCargo;
+      }
+      document.getElementById('abandonoCargoFloatingModal').classList.remove('open');
+    }
+
+    async function saveAbandonoCargoPase(e) {
+      if (e) e.preventDefault();
+      if (!canEdit()) return;
+
+      const cipRaw = onlyDigits(document.getElementById('cip')?.value || (current ? firstValue(current, ['CIP', 'cip']) : ''));
+      if (!cipRaw || cipRaw.length < 6) {
+        toast('El efectivo no cuenta con un CIP válido para registrar en Abandono de Cargo', 'warning');
+        return;
+      }
+
+      const fechaSituacion = document.getElementById('aban_fecha_situacion')?.value || '';
+      if (!fechaSituacion) {
+        toast('Debe ingresar la fecha de la situación (desde cuándo hizo abandono de cargo)', 'warning');
+        document.getElementById('aban_fecha_situacion')?.focus();
+        return;
+      }
+
+      const dni = onlyDigits(document.getElementById('dni')?.value || (current ? firstValue(current, ['DNI', 'dni']) : '')) || null;
+      const grado = document.getElementById('grado')?.value || (current ? firstValue(current, ['GRADO', 'grado']) : '') || null;
+      const nombres = document.getElementById('apellidos_y_nombres')?.value || (current ? firstValue(current, ['APELLIDOS Y NOMBRES', 'apellidos_nombres']) : '') || null;
+      const unidad = document.getElementById('unidad_de_origen')?.value || (current ? firstValue(current, ['UNIDAD DE ORIGEN', 'unidad_origen']) : '') || null;
+      const listaRevista = document.getElementById('lista_de_revista')?.value || (current ? firstValue(current, ['LISTA DE REVISTA', 'lista_revista']) : '') || null;
+      const condicion = document.getElementById('condicion')?.value || (current ? firstValue(current, ['CONDICIÓN', 'condicion']) : '') || 'NATO';
+      const fechaIncorp = document.getElementById('fecha_de_incorporacion')?.value || (current ? firstValue(current, ['FECHA INCORPORACIÓN', 'fecha_de_incorporacion']) : null) || null;
+      const docRef = document.getElementById('aban_documento_referencia')?.value.trim() || null;
+      const obs = document.getElementById('aban_observacion')?.value.trim() || null;
+
+      const abandonoObj = {
+        "cip": cipRaw,
+        "dni": dni,
+        "grado": grado,
+        "apellidos_nombres": nombres,
+        "unidad_origen": unidad,
+        "lista_revista": listaRevista,
+        "condicion": condicion,
+        "fecha_incorporacion": fechaIncorp,
+        "situacion_actual": "ABANDONO DE CARGO",
+        "fecha_situacion": fechaSituacion,
+        "documento_referencia": docRef,
+        "observacion": obs
+      };
+
+      try {
+        await req(API_ABANDONO_CARGO, { method: 'POST', body: JSON.stringify(abandonoObj) });
+
+        if (current?.id) {
+          await req(API_PERSONAL + '?id=eq.' + encodeURIComponent(current.id), {
+            method: 'PATCH',
+            body: JSON.stringify({ 'SITUACIÓN ACTUAL': 'ABANDONO DE CARGO' })
+          });
+        } else {
+          await req(API_PERSONAL + '?CIP=eq.' + encodeURIComponent(cipRaw), {
+            method: 'PATCH',
+            body: JSON.stringify({ 'SITUACIÓN ACTUAL': 'ABANDONO DE CARGO' })
+          });
+        }
+
+        // Registrar movimiento del efectivo a ABANDONO DE CARGO
+        try {
+          registrarMovimientoEfectivo({
+            cip: cipRaw,
+            grado: grado,
+            apellidos_nombres: nombres,
+            tipo_movimiento: 'ABANDONO DE CARGO',
+            fecha: fechaSituacion || getTodayPeruYMD(),
+            lista_de_revista: listaRevista,
+            unidad_de_origen: unidad,
+            documento_referencia: docRef,
+            motivo: 'PASE A SITUACIÓN ABANDONO DE CARGO',
+            observacion: obs,
+            modulo_origen: 'abandono_cargo'
+          });
+        } catch (_) {}
+
+        toast('¡Registro guardado en Abandono de Cargo y situación actualizada en Personal!', 'success');
+        document.getElementById('abandonoCargoFloatingModal').classList.remove('open');
+        closeForm();
+        await loadData();
+      } catch (err) {
+        toast('Error al guardar registro de Abandono de Cargo: ' + err.message, 'error');
+      }
+    }
+
     // ==========================================
     // ASISTENTE DE IA DE VISIÓN (AUTOPRUEBA Y LECTURA)
     // ==========================================
@@ -27132,6 +27388,14 @@ REGLAS CRÍTICAS:
           ['documento_reincorporacion', 'Doc. Reincorporación'], ['numero_inclusion', 'N° Inclusión'],
           ['fecha_inclusion', 'Fecha inclusión'], ['destino', 'Destino'],
           ['observacion', 'Observaciones']
+        ];
+      } else if (currentTable === 'abandono_cargo') {
+        fieldList = [
+          ['cip', 'CIP'], ['dni', 'DNI'], ['grado', 'Grado'], ['apellidos_nombres', 'Apellidos y nombres'],
+          ['unidad_origen', 'Unidad de origen'], ['lista_revista', 'Lista revista'],
+          ['condicion', 'Condición'], ['fecha_incorporacion', 'Fecha incorporación'],
+          ['situacion_actual', 'Situación actual'], ['fecha_situacion', 'Fecha de situación'],
+          ['documento_referencia', 'Doc. Referencia'], ['observacion', 'Observaciones']
         ];
       } else if (currentTable === 'incorporados_reasignados') {
         fieldList = [
