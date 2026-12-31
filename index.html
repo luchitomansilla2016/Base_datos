@@ -4983,7 +4983,10 @@
                 <option value="TRATAMIENTO MÉDICO">TRATAMIENTO MÉDICO</option>
                 <option value="REF. CURSO">REF. CURSO (SOLO REFERENCIA)</option>
                 <option value="REF. TRAT. MÉDICO">REF. TRAT. MÉDICO (SOLO REFERENCIA)</option>
+                <option value="SUSP.TEMP.SERV">SUSP.TEMP.SERV (SUSPENSIÓN TEMPORAL DEL SERVICIO)</option>
+                <option value="REF. SUSP.TEMP.SERV">REF. SUSP.TEMP.SERV (SOLO REFERENCIA)</option>
                 <option value="LICENCIA POR GRAVIDEZ">LICENCIA POR GRAVIDEZ</option>
+                <option value="REF. LIC. GRAVIDEZ">REF. LIC. GRAVIDEZ (SOLO REFERENCIA)</option>
                 <option value="REASIGNADO">REASIGNADO</option>
                 <option value="SOMETIDO A LEY">SOMETIDO A LEY</option>
                 <option value="DISPONIBILIDAD">DISPONIBILIDAD</option>
@@ -6849,16 +6852,17 @@
                 <option value="CURSO">CURSO (APOYO TEMPORAL EN REGI&Oacute;N)</option>
                 <option value="REFERIDO">REFERENCIA M&Eacute;DICA (APOYO TEMPORAL)</option>
                 <option value="TRATAMIENTO M&Eacute;DICO">TRATAMIENTO M&Eacute;DICO (APOYO TEMPORAL)</option>
-                <option value="LICENCIA POR GRAVIDEZ">LICENCIA POR GRAVIDEZ</option>
+                <option value="SUSP.TEMP.SERV">SUSP.TEMP.SERV (SUSPENSI&Oacute;N TEMPORAL DEL SERVICIO)</option>
+                <option value="LICENCIA POR GRAVIDEZ">LICENCIA POR GRAVIDEZ (APOYO TEMPORAL)</option>
                 <option value="REASIGNADO">REASIGNADO</option>
                 <option value="OTRO">OTRO MOVIMIENTO</option>
               </select>
             </div>
 
-            <!-- BLOQUE EXCLUSIVO PARA CURSO / REFERENCIA O TRATAMIENTO MEDICO (APOYO TEMPORAL CON RETORNO A LISTA DE REVISTA TITULAR) -->
+            <!-- BLOQUE EXCLUSIVO PARA APOYO TEMPORAL (CURSO / TRATAMIENTO MEDICO / SUSP.TEMP.SERV / LICENCIA POR GRAVIDEZ) -->
             <div id="cs_apoyo_temporal_box" style="display:none; grid-column: span 12; background:#eff6ff; border:1.5px solid #93c5fd; border-left:5px solid #0284c7; border-radius:8px; padding:10px 14px;">
               <div style="font-size:11.5px; font-weight:800; color:#0c4a6e; margin-bottom:8px; line-height:1.35;">
-                &#128204; APOYO TEMPORAL CON RETORNO A SUBUNIDAD TITULAR: Cambia temporalmente su <b>Lista de Revista</b> durante el curso o tratamiento m&eacute;dico, conservando intacta su <b>Lista de Revista Titular</b> y su <b>Fecha de Incorporaci&oacute;n original</b> para cuando concluya (<b>no modifica Unidad de Origen</b>). En Movimientos se consigna solo como referencia corta (DESDE &ndash; HASTA).
+                &#128204; APOYO TEMPORAL CON RETORNO A SUBUNIDAD TITULAR: Cambia temporalmente su <b>Lista de Revista</b> durante el curso, tratamiento m&eacute;dico, suspensi&oacute;n temporal del servicio (<b>SUSP.TEMP.SERV</b>) o <b>licencia por gravidez</b>, conservando intacta su <b>Lista de Revista Titular</b> y su <b>Fecha de Incorporaci&oacute;n original</b> para cuando concluya (<b>no modifica Unidad de Origen</b>). En Movimientos se consigna solo como referencia corta (DESDE &ndash; HASTA).
               </div>
               <div style="display:grid; grid-template-columns: repeat(12, 1fr); gap:10px;">
                 <div class="field" style="grid-column: span 3; margin-bottom:0;">
@@ -6870,8 +6874,8 @@
                   <input id="cs_apoyo_hasta" type="date" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #7dd3fc;" />
                 </div>
                 <div class="field" style="grid-column: span 6; margin-bottom:0;">
-                  <label for="cs_apoyo_detalle" style="color:#0c4a6e; font-weight:800;">REFERENCIA BREVE (CURSO O TRATAMIENTO M&Eacute;DICO)</label>
-                  <input id="cs_apoyo_detalle" type="text" placeholder="Ej. CURSO DE CAPACITACI&Oacute;N... / TRATAMIENTO M&Eacute;DICO SANIDAD..." style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #7dd3fc;" />
+                  <label for="cs_apoyo_detalle" style="color:#0c4a6e; font-weight:800;">REFERENCIA BREVE (CURSO / TRAT. M&Eacute;DICO / SUSP.TEMP.SERV / GRAVIDEZ)</label>
+                  <input id="cs_apoyo_detalle" type="text" placeholder="Ej. CURSO... / TRATAMIENTO M&Eacute;DICO... / SUSP.TEMP.SERV... / LICENCIA POR GRAVIDEZ..." style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #7dd3fc;" />
                 </div>
               </div>
             </div>
@@ -16793,7 +16797,25 @@ MOTIVO: ${motivoText}`;
 
     function esTipoApoyoTemporalCs(tipo) {
       const t = normalizeText(String(tipo || '')).toUpperCase();
-      return t === 'CURSO' || t === 'REFERIDO' || t === 'TRATAMIENTO MEDICO' || t.startsWith('REF. ');
+      return (
+        t === 'CURSO' ||
+        t === 'REFERIDO' ||
+        t === 'TRATAMIENTO MEDICO' ||
+        t === 'SUSP.TEMP.SERV' ||
+        t.includes('SUSP.TEMP') ||
+        t.includes('SUSPENSION TEMPORAL') ||
+        t === 'LICENCIA POR GRAVIDEZ' ||
+        t.includes('GRAVIDEZ') ||
+        t.startsWith('REF. ')
+      );
+    }
+
+    function getTipoRefCompactoApoyo(tipo) {
+      const t = normalizeText(String(tipo || '')).toUpperCase();
+      if (t === 'CURSO' || t === 'REF. CURSO') return 'REF. CURSO';
+      if (t === 'SUSP.TEMP.SERV' || t.includes('SUSP.TEMP') || t.includes('SUSPENSION TEMPORAL')) return 'REF. SUSP.TEMP.SERV';
+      if (t === 'LICENCIA POR GRAVIDEZ' || t.includes('GRAVIDEZ')) return 'REF. LIC. GRAVIDEZ';
+      return 'REF. TRAT. M\u00c9DICO';
     }
 
     function syncCsFechaApoyoDesde(val) {
@@ -17307,8 +17329,7 @@ MOTIVO: ${motivoText}`;
         const obsFinal = obsModal || observacion;
 
         if (esApoyoTemp) {
-          const esCurso = normalizeText(tipoMovimiento).toUpperCase() === 'CURSO';
-          const tipoRefCompacto = esCurso ? 'REF. CURSO' : 'REF. TRAT. M\u00c9DICO';
+          const tipoRefCompacto = getTipoRefCompactoApoyo(tipoMovimiento);
           const fmtDesde = formatDateDisplay(apoyoDesde) || apoyoDesde;
           const fmtHasta = apoyoHasta ? (formatDateDisplay(apoyoHasta) || apoyoHasta) : 'EN CURSO';
           const fmtIncTit = titularFechaIncorp ? (formatDateDisplay(titularFechaIncorp) || titularFechaIncorp) : '';
@@ -17533,7 +17554,7 @@ MOTIVO: ${motivoText}`;
         const targetMov = (movs || []).find(m => {
           const tm = String(m.tipo_movimiento || '').toUpperCase();
           const mot = String(m.motivo || '').toUpperCase();
-          return (tm.startsWith('REF.') || tm === 'CURSO' || tm === 'REFERIDO' || tm.includes('TRATAMIENTO')) && !mot.includes('CONCLUIDO');
+          return (tm.startsWith('REF.') || tm === 'CURSO' || tm === 'REFERIDO' || tm.includes('TRATAMIENTO') || tm.includes('SUSP') || tm.includes('GRAVIDEZ')) && !mot.includes('CONCLUIDO');
         });
 
         if (targetMov) {
@@ -17561,12 +17582,11 @@ MOTIVO: ${motivoText}`;
             }
           }
         } else {
-          const esCurso = normalizeText(tipoApoyo).toUpperCase() === 'CURSO';
           await registrarMovimientoEfectivo({
             cip,
             grado,
             apellidos_nombres: nombres,
-            tipo_movimiento: esCurso ? 'REF. CURSO' : 'REF. TRAT. M\u00c9DICO',
+            tipo_movimiento: getTipoRefCompactoApoyo(tipoApoyo),
             fecha: fIniYmd || fechaTermino,
             lista_de_revista: revApoyoSaliente || revTitular,
             unidad_de_origen: String(firstValue(r, ['unidad_de_origen', 'UNIDAD DE ORIGEN']) || '').trim(),
