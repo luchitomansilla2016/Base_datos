@@ -7838,8 +7838,58 @@
       };
     }
 
+    const TEST_DEMO_CIP = '99999999';
+    const TEST_DEMO_PERSONAL_ID = '3006';
+    const TEST_DEMO_NAME = 'PRUEBA VALIDACION SISTEMA DEMO';
+    let _lastTestDemoToastTs = 0;
+
+    function _isTestDemoWrite(url, options = {}) {
+      const method = String(options.method || 'GET').toUpperCase();
+      if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(method)) return false;
+      const u = String(url || '');
+      const b = typeof options.body === 'string' ? options.body : '';
+      const uUp = u.toUpperCase();
+      const bUp = b.toUpperCase();
+      if (
+        uUp.includes(`CIP=EQ.${TEST_DEMO_CIP}`) ||
+        (u.includes('/personal_policial') && u.includes(`id=eq.${TEST_DEMO_PERSONAL_ID}`)) ||
+        bUp.includes(TEST_DEMO_CIP) ||
+        bUp.includes(TEST_DEMO_NAME)
+      ) {
+        return true;
+      }
+      try {
+        const curCip = (typeof current !== 'undefined' && current) ? String(current.CIP || current.cip || '').trim() : '';
+        const csCip = (typeof _currentCambioSubunidadRecord !== 'undefined' && _currentCambioSubunidadRecord) ? String(_currentCambioSubunidadRecord.CIP || _currentCambioSubunidadRecord.cip || '').trim() : '';
+        const ordCip = (typeof _csOrdenData !== 'undefined' && _csOrdenData) ? String(_csOrdenData.cip || '').trim() : '';
+        if (curCip === TEST_DEMO_CIP || csCip === TEST_DEMO_CIP || ordCip === TEST_DEMO_CIP) {
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    function _notifyTestDemoBlocked(url, options = {}) {
+      const now = Date.now();
+      if (now - _lastTestDemoToastTs > 2500) {
+        _lastTestDemoToastTs = now;
+        try {
+          toast('🧪 MODO PRUEBA (PRUEBA VALIDACION SISTEMA DEMO): Validación simulada — no se guardó nada en la base de datos.', 'info');
+        } catch (_) {}
+      }
+      try {
+        const parsed = options.body ? JSON.parse(options.body) : {};
+        return [Object.assign({ id: 999999 }, (parsed && typeof parsed === 'object') ? parsed : {})];
+      } catch (_) {
+        return [{ id: 999999 }];
+      }
+    }
+
     const _missingDocTables = new Set();
     async function docReq(url, options = {}) {
+      if (_isTestDemoWrite(url, options)) {
+        return _notifyTestDemoBlocked(url, options);
+      }
       const lookupCip = _extractLookupCip(url);
       const headers = Object.assign({
         'apikey': DOCS_KEY,
@@ -8365,6 +8415,9 @@
     }
 
     async function req(url, options = {}) {
+      if (_isTestDemoWrite(url, options)) {
+        return _notifyTestDemoBlocked(url, options);
+      }
       if (url && url.includes('/personal_policial') && options.body && (options.method === 'POST' || options.method === 'PATCH' || options.method === 'PUT')) {
         try {
           const parsed = JSON.parse(options.body);

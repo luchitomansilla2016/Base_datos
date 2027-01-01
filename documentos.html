@@ -5926,7 +5926,32 @@
         ...(lookupCip ? { 'x-pnp-lookup-cip': lookupCip } : {})
       }, extra || {});
     }
+    let _lastDocDemoToastTs = 0;
+    function _isDocDemoWrite(endpoint, options = {}) {
+      const method = String(options.method || 'GET').toUpperCase();
+      if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(method)) return false;
+      const epUp = String(endpoint || '').toUpperCase();
+      const bodyUp = (typeof options.body === 'string' ? options.body : '').toUpperCase();
+      return epUp.includes('99999999') || bodyUp.includes('99999999') || bodyUp.includes('PRUEBA VALIDACION SISTEMA DEMO');
+    }
+
     async function apiRequest(endpoint, options = {}) {
+      if (_isDocDemoWrite(endpoint, options)) {
+        const now = Date.now();
+        if (now - _lastDocDemoToastTs > 2500) {
+          _lastDocDemoToastTs = now;
+          try {
+            if (typeof showToast === 'function') showToast('🧪 MODO PRUEBA (PRUEBA VALIDACION SISTEMA DEMO): Validación simulada — no se guardó nada en el sistema.', 'info');
+            else if (typeof toast === 'function') toast('🧪 MODO PRUEBA (PRUEBA VALIDACION SISTEMA DEMO): Validación simulada — no se guardó nada en el sistema.', 'info');
+          } catch (_) {}
+        }
+        try {
+          const parsed = options.body ? JSON.parse(options.body) : {};
+          return [Object.assign({ id: 999999 }, (parsed && typeof parsed === 'object') ? parsed : {})];
+        } catch (_) {
+          return [{ id: 999999 }];
+        }
+      }
       const headers = buildDocSecurityHeaders(options.headers || {}, endpoint);
 
       const method = (options.method || 'GET').toUpperCase();
