@@ -3802,6 +3802,8 @@
         <button class="secondary" onclick="closeForm(event)">Cancelar sin guardar</button>
         <div style="display:flex; gap:8px; align-items:center;">
           <button id="deletePermanentBtn" class="danger admin-only" onclick="deletePermanentCurrent(event)" style="display:none;">🗑️ Eliminar permanente</button>
+          <button id="formOrdIncorpBtn" type="button" class="secondary" onclick="openOrdenDirectaFromForm('INCORPORACION', event)" style="background:#f0fdf4; color:#166534; border: 1.5px solid #16a34a; font-weight:700; display:none;">📑 Ord. Incorporación</button>
+          <button id="formOrdReincorpBtn" type="button" class="secondary" onclick="openOrdenDirectaFromForm('REINCORPORACION', event)" style="background:#fefce8; color:#854d0e; border: 1.5px solid #ca8a04; font-weight:700; display:none;">🔄 Ord. Reincorporación</button>
           <button id="formCambioSubunidadBtn" type="button" class="secondary" onclick="openCambioSubunidadFromForm(event)" style="background:#ecfdf5; color:#047857; border: 1.5px solid #059669; font-weight:700; display:none;">🔀 Cambio Subunidad</button>
           <button id="formMovimientosBtn" type="button" class="secondary" onclick="openMovimientosFromCurrent(event)" style="background:#f0f9ff; color:#0284c7; border: 1.5px solid #0284c7; font-weight:700; display:none;">🔄 Movimientos</button>
           <button id="formFichaBtn" type="button" class="secondary" onclick="openFichaFromForm(event)" style="display:none;">📄 Ver Ficha</button>
@@ -5007,6 +5009,77 @@
       <div class="footer">
         <button class="secondary" onclick="closeRetornoPersonalModal(event)">Cancelar</button>
         <button id="retPersSaveBtn" class="primary" style="background: linear-gradient(135deg, #0f766e, #115e59);" onclick="saveRetornoPersonalPase(event)">💾 Guardar Retorno y Derivar a Reasignados</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Flotante: Generador Directo de Orden de Incorporación / Reincorporación (Permiso, Vacaciones, Comisión, Licencia, etc.) -->
+  <div id="ordenDirectaPersonalModal" class="modal" style="z-index: 175;">
+    <div class="dialog" style="max-width: 720px; border-top: 5px solid #0b5a3c; box-shadow: 0 25px 60px rgba(0,0,0,0.45);">
+      <header style="background: linear-gradient(90deg, #ffffff 0%, #ecfdf5 100%);">
+        <div>
+          <h1 id="odpModalTitle" style="color: #065f46; font-size: 17px; display:flex; align-items:center; gap:8px;">
+            <span>📑</span> Generar Orden de Incorporación
+          </h1>
+          <div id="odpModalSub" class="sub">Complete los datos para generar el formato oficial (2 copias en 1 hoja A4)</div>
+        </div>
+        <button class="close-btn" onclick="closeOrdenDirectaModal(event)" title="Cerrar">×</button>
+      </header>
+      <div style="padding: 14px 20px; display: flex; flex-direction: column; gap: 10px; max-height: calc(85vh - 125px); overflow-y: auto;">
+        <div id="odpResumenEf" style="background:#f1f8f3; border:1px solid #c8e6c9; border-radius:8px; padding:10px 14px; font-size:12.5px; color:#1b5e20; line-height:1.45;"></div>
+
+        <div style="display:grid; grid-template-columns: repeat(6, 1fr); gap:10px;">
+          <div class="field" style="grid-column: span 2;">
+            <label for="odp_nro" style="font-weight:900; color:#06351f;">NRO. DE ORDEN <span style="color:#dc2626;">*</span></label>
+            <input id="odp_nro" type="text" autocomplete="off" placeholder="Ej. 001" onblur="formatOcsNroOrden(this)" onchange="formatOcsNroOrden(this)" style="border:2px solid #059669; font-weight:800; color:#064e3b; background:#f0fdf4;" />
+            <div id="odp_drive_status" style="font-size:10px; font-weight:700; color:#047857; margin-top:2px; min-height:12px;"></div>
+          </div>
+          <div class="field" style="grid-column: span 4;">
+            <label for="odp_siglas">SIGLAS</label>
+            <input id="odp_siglas" type="text" />
+          </div>
+          <div class="field" style="grid-column: span 2;">
+            <label for="odp_fecha">FECHA</label>
+            <input id="odp_fecha" type="date" />
+          </div>
+          <div class="field" style="grid-column: span 1;">
+            <label for="odp_hora">HORA</label>
+            <input id="odp_hora" type="text" placeholder="08:00" />
+          </div>
+          <div class="field" style="grid-column: span 3;">
+            <label for="odp_vacaciones">VACACIONES</label>
+            <input id="odp_vacaciones" type="text" placeholder="Ej. NO REGISTRA / PENDIENTE 2027" />
+          </div>
+          <div class="field" style="grid-column: span 6;">
+            <label for="odp_procedencia">UNIDAD DE PROCEDENCIA</label>
+            <input id="odp_procedencia" type="text" style="text-transform:uppercase;" />
+          </div>
+          <div class="field" style="grid-column: span 6;">
+            <label for="odp_destino">UNIDAD DE DESTINO</label>
+            <input id="odp_destino" type="text" style="text-transform:uppercase;" />
+          </div>
+          <div class="field" style="grid-column: span 6;">
+            <label for="odp_doc_ref">DOC. DE REFERENCIA</label>
+            <input id="odp_doc_ref" type="text" placeholder="Ej. PAPELETA DE VACACIONES / PERMISO / MEMORÁNDUM N°..." style="text-transform:uppercase;" />
+          </div>
+          <div class="field" style="grid-column: span 6;">
+            <label for="odp_motivo_select">MOTIVO</label>
+            <select id="odp_motivo_select" onchange="onChangeOdpMotivo(this.value)" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1;"></select>
+            <input id="odp_motivo_otro" type="text" placeholder="Escriba el motivo específico..." style="display:none; margin-top:6px; font-weight:700; text-transform:uppercase; border:1px solid #0284c7;" />
+          </div>
+          <div class="field" style="grid-column: span 6;">
+            <label for="odp_observaciones">OBSERVACIONES</label>
+            <textarea id="odp_observaciones" rows="3" style="font-size:12px; font-weight:600; text-transform:uppercase;"></textarea>
+          </div>
+          <div class="field" style="grid-column: span 6;">
+            <label for="odp_firmante">QUIÉN FIRMA</label>
+            <select id="odp_firmante"></select>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <button class="secondary" onclick="closeOrdenDirectaModal(event)">Cancelar</button>
+        <button id="odpGenerarBtn" class="primary" style="background: linear-gradient(135deg, #0b5a3c, #0a6370);" onclick="generarOrdenDirectaDesdePersonal(event)">📑 Generar Orden (1 Hoja A4)</button>
       </div>
     </div>
   </div>
@@ -17145,6 +17218,249 @@ MOTIVO: ${motivoText}`;
       banner.style.display = 'block';
     }
 
+    let _ordenDirectaModo = 'INCORPORACION'; // 'INCORPORACION' | 'REINCORPORACION'
+    let _ordenDirectaRecord = null;
+
+    function onChangeOdpMotivo(val) {
+      const otroEl = document.getElementById('odp_motivo_otro');
+      if (!otroEl) return;
+      if (val === '__OTRO__') {
+        otroEl.style.display = 'block';
+        otroEl.focus();
+      } else {
+        otroEl.style.display = 'none';
+        otroEl.value = '';
+      }
+    }
+
+    async function openOrdenDirectaFromForm(modo = 'INCORPORACION', e) {
+      if (e) e.preventDefault();
+      if (!current) {
+        toast('Abra primero un registro de personal para generar la orden', 'warning');
+        return;
+      }
+      _ordenDirectaModo = (modo === 'REINCORPORACION') ? 'REINCORPORACION' : 'INCORPORACION';
+      _ordenDirectaRecord = current;
+
+      const isReinc = (_ordenDirectaModo === 'REINCORPORACION');
+      const cip = String(firstValue(current, ['CIP', 'cip']) || '').trim();
+      const dni = String(firstValue(current, ['DNI', 'dni']) || '').trim();
+      const grado = String(firstValue(current, ['GRADO', 'grado']) || '').trim();
+      const nombres = String(firstValue(current, ['APELLIDOS Y NOMBRES', 'apellidos_y_nombres', 'apellidos_nombres']) || '').trim();
+      const listaRev = String(firstValue(current, ['LISTA DE REVISTA', 'lista_de_revista', 'lista_revista']) || '').trim();
+      const todayYmd = (typeof getTodayPeruYMD === 'function') ? getTodayPeruYMD() : new Date().toISOString().slice(0, 10);
+      const now = new Date();
+      const horaNow = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      const titEl = document.getElementById('odpModalTitle');
+      if (titEl) {
+        titEl.innerHTML = isReinc
+          ? '<span>🔄</span> Generar Orden de Reincorporación'
+          : '<span>📑</span> Generar Orden de Incorporación';
+        titEl.style.color = isReinc ? '#854d0e' : '#065f46';
+      }
+      const subEl = document.getElementById('odpModalSub');
+      if (subEl) {
+        subEl.textContent = isReinc
+          ? 'Para retorno de Permiso, Vacaciones, Comisión, Licencia, Descanso Médico, etc. (2 copias en 1 hoja A4)'
+          : 'Sincronizada con el Numerador Drive ORD. INCORPORACIÓN (2 copias en 1 hoja A4)';
+      }
+
+      document.getElementById('odpResumenEf').innerHTML = `
+        <div style="font-weight:800; font-size:13.5px;">${esc(grado)} ${esc(nombres)} <small style="color:#0369a1;">(CIP: ${esc(cip || '—')} · DNI: ${esc(dni || '—')})</small></div>
+        <div style="margin-top:2px;"><b>Lista de Revista actual:</b> ${esc(listaRev || '—')}</div>
+      `;
+
+      document.getElementById('odp_nro').value = '';
+      document.getElementById('odp_drive_status').textContent = '';
+      document.getElementById('odp_siglas').value = `${todayYmd.slice(0, 4)}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
+      document.getElementById('odp_fecha').value = todayYmd;
+      document.getElementById('odp_hora').value = horaNow;
+      document.getElementById('odp_vacaciones').value = '';
+      document.getElementById('odp_procedencia').value = isReinc ? 'COMOPPOL DIRNOS REGPOL HUANUCO EM OFAD' : (listaRev || 'COMOPPOL DIRNOS REGPOL HUANUCO EM OFAD');
+      document.getElementById('odp_destino').value = listaRev || '';
+      document.getElementById('odp_doc_ref').value = '';
+
+      const motSel = document.getElementById('odp_motivo_select');
+      const motOpts = isReinc
+        ? [
+            'TÉRMINO DE VACACIONES',
+            'TÉRMINO DE PERMISO',
+            'TÉRMINO DE COMISIÓN DEL SERVICIO',
+            'TÉRMINO DE LICENCIA POR GRAVIDEZ',
+            'TÉRMINO DE LICENCIA POR PATERNIDAD',
+            'TÉRMINO DE LICENCIA',
+            'TÉRMINO DE DESCANSO MÉDICO',
+            'TÉRMINO DE TRATAMIENTO MÉDICO',
+            'TÉRMINO DE CURSO'
+          ]
+        : [
+            'APOYO POR NECESIDAD DEL SERVICIO HASTA NUEVA ORDEN',
+            'APOYO A SU SOLICITUD HASTA NUEVA ORDEN',
+            'REASIGNACION NECESIDAD DEL SERVICIO',
+            'REASIGNACION A SU SOLICITUD',
+            'REASIGNADO POR UNION CONYUGAL',
+            'DESTAQUE POR NECESIDAD DEL SERVICIO',
+            'DESTAQUE A SU SOLICITUD',
+            'ASIGNACION DE CARGOS 2027'
+          ];
+      if (motSel) {
+        motSel.innerHTML = motOpts.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('') +
+          '<option value="__OTRO__">OTRO MOTIVO (ESCRIBIR)...</option>';
+      }
+      const motOtro = document.getElementById('odp_motivo_otro');
+      if (motOtro) { motOtro.style.display = 'none'; motOtro.value = ''; }
+
+      document.getElementById('odp_observaciones').value = isReinc
+        ? 'SE PONE A DISPOSICIÓN AL ADMINISTRADO CONFORME AL MOTIVO ANTES INDICADO; CUYA REINCORPORACIÓN DEBERÁ SER COMUNICADA AL JEFE DE DIVISIÓN, JEFE DE DEPARTAMENTO (SI FUERA EL CASO) Y AL ÁREA DE RECURSOS HUMANOS DE LA REGPOL HCO, CON EL DOCUMENTO CORRESPONDIENTE AL CORREO ELECTRÓNICO rphuanuco.arerehum@policia.gob.pe; SIN PERJUICIO DE FORMULAR DOCUMENTACIÓN SOBRE ALGUNA NOVEDAD QUE PUDIERA SUSCITARSE.'
+        : OCS_OBS_TEXTS.OPCION_1;
+
+      const firmSel = document.getElementById('odp_firmante');
+      if (firmSel) {
+        firmSel.innerHTML = (jefesList || []).map((j, idx) => {
+          const nom = j['APELLIDOS Y NOMBRES'] || j.apellidos_y_nombres || '';
+          const grd = j.GRADO || j.grado || '';
+          const crg = j.CARGO || j.cargo || '';
+          return `<option value="${idx}">${esc(grd)} ${esc(nom)} - ${esc(crg)}</option>`;
+        }).join('') || '<option value="-1">(Sin firmantes registrados)</option>';
+        const ofadIdx = (jefesList || []).findIndex(j => String(j.CARGO || j.cargo || '').toUpperCase().includes('OFAD'));
+        if (ofadIdx >= 0) firmSel.value = String(ofadIdx);
+      }
+
+      document.getElementById('ordenDirectaPersonalModal').classList.add('open');
+
+      if (!isReinc && getDriveOrdIncorpWebAppUrl()) {
+        const stEl = document.getElementById('odp_drive_status');
+        if (stEl) { stEl.style.color = '#0369a1'; stEl.textContent = '⏳ Consultando Drive...'; }
+        try {
+          const url = getDriveOrdIncorpWebAppUrl();
+          const sep = url.includes('?') ? '&' : '?';
+          const resp = await fetch(`${url}${sep}action=next&_t=${Date.now()}`, { cache: 'no-store' });
+          const data = await resp.json();
+          if (data && data.ok && data.nextPadded) {
+            const fmt = formatOcsNroOrden(data.nextPadded);
+            document.getElementById('odp_nro').value = fmt;
+            if (stEl) { stEl.style.color = '#047857'; stEl.textContent = `✓ Drive en vivo: siguiente N° ${fmt}`; }
+          }
+        } catch (_) {
+          if (stEl) { stEl.style.color = '#b45309'; stEl.textContent = '⚠ Drive no respondió (manual)'; }
+        }
+      }
+    }
+
+    function closeOrdenDirectaModal(e) {
+      if (e) e.preventDefault();
+      document.getElementById('ordenDirectaPersonalModal').classList.remove('open');
+    }
+
+    async function generarOrdenDirectaDesdePersonal(e) {
+      if (e) e.preventDefault();
+      const r = _ordenDirectaRecord || current;
+      if (!r) return;
+
+      const isReinc = (_ordenDirectaModo === 'REINCORPORACION');
+      let nroVal = formatOcsNroOrden(document.getElementById('odp_nro'));
+      const tieneDriveSync = !isReinc && Boolean(getDriveOrdIncorpWebAppUrl());
+      if (!nroVal && !tieneDriveSync) {
+        toast('Por favor ingrese el NRO. DE ORDEN (Ej. 001)', 'warning');
+        document.getElementById('odp_nro')?.focus();
+        return;
+      }
+
+      const cip = String(firstValue(r, ['CIP', 'cip']) || '').trim();
+      const dni = String(firstValue(r, ['DNI', 'dni']) || '').trim();
+      const grado = String(firstValue(r, ['GRADO', 'grado']) || '').trim();
+      const nombres = String(firstValue(r, ['APELLIDOS Y NOMBRES', 'apellidos_y_nombres', 'apellidos_nombres']) || '').trim();
+      const siglas = String(document.getElementById('odp_siglas')?.value || '').trim().toUpperCase();
+      const fechaYmd = String(document.getElementById('odp_fecha')?.value || '').trim() || getTodayPeruYMD();
+      const hora = String(document.getElementById('odp_hora')?.value || '').trim();
+      const vacaciones = String(document.getElementById('odp_vacaciones')?.value || '').trim().toUpperCase();
+      const procedencia = String(document.getElementById('odp_procedencia')?.value || '').trim().toUpperCase();
+      const destino = String(document.getElementById('odp_destino')?.value || '').trim().toUpperCase();
+      const docRef = String(document.getElementById('odp_doc_ref')?.value || '').trim().toUpperCase();
+      const motSelVal = document.getElementById('odp_motivo_select')?.value || '';
+      const motivo = (motSelVal === '__OTRO__')
+        ? String(document.getElementById('odp_motivo_otro')?.value || '').trim().toUpperCase()
+        : String(motSelVal).trim().toUpperCase();
+      const observaciones = String(document.getElementById('odp_observaciones')?.value || '').trim().toUpperCase();
+
+      const firmIdx = parseInt(document.getElementById('odp_firmante')?.value, 10);
+      const j = (jefesList || [])[firmIdx] || null;
+      const firmante = j ? {
+        cip: String(j.CIP || j.cip || '').trim(),
+        oa: String(j.OA || j.oa || j.CIP || j.cip || '340850').trim(),
+        nombre: formatNombrePostFirma(j['APELLIDOS Y NOMBRES'] || j.apellidos_y_nombres || ''),
+        grado: j.GRADO || j.grado || '',
+        cargo: j.CARGO || j.cargo || ''
+      } : null;
+
+      _csOrdenData = {
+        tituloOrden: isReinc ? 'ORDEN DE REINCORPORACIÓN' : 'ORDEN DE INCORPORACIÓN',
+        cip,
+        dni,
+        grado,
+        nombres,
+        claseNombre: [grado, nombres].filter(Boolean).join(' '),
+        procedencia,
+        destino,
+        fechaYmd,
+        docReferencia: docRef || '---',
+        hora,
+        vacaciones,
+        motivo: motivo || (isReinc ? 'REINCORPORACIÓN' : 'INCORPORACIÓN'),
+        observaciones,
+        carnet: [cip ? `CIP N° ${cip}` : '', dni ? `DNI N° ${dni}` : ''].filter(Boolean).join(' / '),
+        nro: nroVal || '001',
+        siglas,
+        firmante
+      };
+
+      const btn = document.getElementById('odpGenerarBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Generando orden...'; }
+
+      try {
+        if (tieneDriveSync) {
+          try {
+            const driveRes = await registrarOrdIncorpEnDrive(_csOrdenData);
+            if (driveRes && driveRes.numPadded) {
+              nroVal = formatOcsNroOrden(driveRes.numPadded);
+              _csOrdenData.nro = nroVal;
+              document.getElementById('odp_nro').value = nroVal;
+              toast(`✓ Registrado en Drive (ORD. INCORPORACIÓN) con N° ${nroVal}`, 'success');
+            }
+          } catch (errDrive) {
+            toast('No se pudo sincronizar con Drive: ' + (errDrive.message || errDrive), 'warning');
+          }
+        }
+
+        // Registrar documento en Supabase (Modo Prueba 99999999 queda protegido automáticamente por docReq)
+        try {
+          const apiTarget = isReinc ? API_ORDEN_REINCORPORACION : API_ORDEN_INCORPORACION;
+          const nroDocFull = `${_csOrdenData.tituloOrden} N°${_csOrdenData.nro} - ${_csOrdenData.siglas}`;
+          const quienOrdena = firmante ? `${firmante.grado} ${firmante.nombre} - ${firmante.cargo}` : 'JEFE OFAD REGPOL HUANUCO';
+          await docReq(apiTarget, {
+            method: 'POST',
+            body: JSON.stringify({
+              numero_documento: nroDocFull,
+              fecha_documento: fechaYmd,
+              descripcion: `${_csOrdenData.claseNombre} - ${_csOrdenData.motivo}`.trim(),
+              documento_referencia: docRef || '---',
+              destino: destino,
+              quien_ordena: quienOrdena,
+              usuario_registra: sessionStorage.getItem('pnp_user_fullname') || 'ST2 PNP MANSILLA SANTA MARIA JOSE LUIS'
+            })
+          });
+        } catch (eDoc) {
+          console.warn('Registro de orden directa:', eDoc);
+        }
+
+        closeOrdenDirectaModal();
+        regenerarOrdenCambioSubunidad(true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '📑 Generar Orden (1 Hoja A4)'; }
+      }
+    }
+
     async function openCambioSubunidadFromForm(e) {
       if (e) e.preventDefault();
       if (!current) {
@@ -18835,7 +19151,7 @@ MOTIVO: ${motivoText}`;
               <img src="sello_cargo_regpol.png" style="width:105px; max-width:112px; height:auto; display:block;" alt="CARGO" onerror="this.style.display='none'" />
             </div>` : '<div></div>'}
           </div>
-          <p style="text-align:center; margin:3px 0 6px 0; font-family:Impact, 'Arial Narrow', sans-serif; font-size:13.5pt; font-weight:normal; text-decoration:underline; letter-spacing:0.4px; line-height:1.12;">ORDEN DE INCORPORACI&Oacute;N N&deg; ${nroVal} - ${siglasVal}</p>
+          <p style="text-align:center; margin:3px 0 6px 0; font-family:Impact, 'Arial Narrow', sans-serif; font-size:13.5pt; font-weight:normal; text-decoration:underline; letter-spacing:0.4px; line-height:1.12;">${e(d.tituloOrden || 'ORDEN DE INCORPORACIÓN')} N&deg; ${nroVal} - ${siglasVal}</p>
           <table style="width:calc(100% - 1.875cm); margin-left:1.875cm; margin-right:0; border-collapse:collapse; margin-bottom:4px;">
             ${row('GRADO, APELLIDOS Y NOMBRES', d.claseNombre)}
             ${row('UNIDAD DE PROCEDENCIA', d.procedencia)}
@@ -27212,8 +27528,13 @@ REGLAS CRÍTICAS:
       const fichaBtn = document.getElementById('formFichaBtn');
       if (fichaBtn) fichaBtn.style.display = current ? 'inline-block' : 'none';
 
+      const showPersonalQuick = Boolean(current && canEdit() && (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte'));
+      const ordIncBtn = document.getElementById('formOrdIncorpBtn');
+      if (ordIncBtn) ordIncBtn.style.display = showPersonalQuick ? 'inline-block' : 'none';
+      const ordReincBtn = document.getElementById('formOrdReincorpBtn');
+      if (ordReincBtn) ordReincBtn.style.display = showPersonalQuick ? 'inline-block' : 'none';
       const csFormBtn = document.getElementById('formCambioSubunidadBtn');
-      if (csFormBtn) csFormBtn.style.display = (current && canEdit() && (currentTable === 'personal' || currentTable === 'oficiales' || currentTable === 'parte')) ? 'inline-block' : 'none';
+      if (csFormBtn) csFormBtn.style.display = showPersonalQuick ? 'inline-block' : 'none';
 
       const movBtn = document.getElementById('formMovimientosBtn');
       if (movBtn) movBtn.style.display = current ? 'inline-block' : 'none';
