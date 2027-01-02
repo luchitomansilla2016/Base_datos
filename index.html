@@ -15121,6 +15121,39 @@
       }
     }
 
+    async function capturarPantallaCursosIA(e) {
+      if (e) e.preventDefault();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        toast('Su navegador no permite captura directa de pantalla. Use Win+Shift+S y Pegar Captura.', 'warning');
+        return;
+      }
+      let stream = null;
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: 'never' }, audio: false });
+        const video = document.createElement('video');
+        video.srcObject = stream;
+        video.muted = true;
+        await video.play();
+        await new Promise(r => setTimeout(r, 250));
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth || 1280;
+        canvas.height = video.videoHeight || 720;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (blob) {
+          await procesarImagenCursosConIA(blob);
+        }
+      } catch (err) {
+        if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (_) {} }
+        if (err && err.name !== 'NotAllowedError') {
+          toast('Error al capturar pantalla: ' + (err.message || err), 'error');
+        }
+      }
+    }
+
     async function handleCrAiFileChange(e) {
       const file = e.target?.files?.[0];
       if (!file) return;
@@ -22593,6 +22626,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
               <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                 <button type="button" onclick="pegarCapturaCursosDesdePortapapeles(event)" style="background:#ffffff; color:#0369a1; border:1px solid #7dd3fc; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">&#128203; Pegar Captura (Ctrl + V)</button>
                 <button type="button" onclick="document.getElementById('crAiFileInput')?.click()" style="background:#ffffff; color:#047857; border:1px solid #6ee7b7; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">&#128193; Subir Imagen</button>
+                <button type="button" onclick="capturarPantallaCursosIA(event)" style="background:#ffffff; color:#7c3aed; border:1px solid #ddd6fe; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">&#128247; Capturar Pantalla</button>
                 <input type="file" id="crAiFileInput" accept="image/*" style="display:none;" onchange="handleCrAiFileChange(event)" />
               </div>
               <div id="cr_ai_status" style="width:100%; font-size:11.5px; font-weight:700; color:#0369a1; display:none;"></div>
