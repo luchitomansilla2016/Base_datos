@@ -3609,7 +3609,7 @@
         <button id="menuParte" class="side-btn" onclick="switchTable('parte')">&#128202; Parte</button>
         <button id="menuCap" class="side-btn" onclick="switchTable('cap')">&#128203; C.A.P</button>
         <button id="menuVacaciones" class="side-btn" onclick="switchTable('vacaciones')">&#127958;&#65039; Vacaciones</button>
-        <button id="menuBuscadorCursos" class="side-btn" onclick="openBuscadorCursosModal()">&#127891; Buscador de Cursos</button>
+        <button id="menuBuscadorCursos" class="side-btn" onclick="openBuscadorCursosModal()">&#127891; Cursos</button>
         <button id="menuCambioSubunidad" class="side-btn" onclick="switchTable('cambio_subunidad')">&#9635; Cambio de subunidad</button>
         <button id="menuAuditoria" class="side-btn admin-only" onclick="openAuditPanel()" style="display:none">&#9635; Auditor&iacute;a</button>
       </div>
@@ -3972,9 +3972,9 @@
       <header style="background: linear-gradient(90deg, #ffffff 0%, #edf6ef 100%);">
         <div>
           <h1 style="color: #0b5a3c; font-size: 17px; display:flex; align-items:center; gap:8px;">
-            <span>🎓</span> Buscador de Cursos Realizados por Efectivo
+            <span>🎓</span> Cursos — Buscador e Importación por Efectivo
           </h1>
-          <div class="sub">Busca al instante por CIP, Apellidos y Nombres o por coincidencia del Nombre del Curso</div>
+          <div class="sub">Consulta rápida por CIP, Apellidos y Nombres o coincidencia del Nombre del Curso (carga bajo demanda)</div>
         </div>
         <button class="close-btn" onclick="closeBuscadorCursosModal()" title="Cerrar">×</button>
       </header>
@@ -3982,25 +3982,25 @@
         <!-- Barra de búsqueda y filtros -->
         <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:10px;">
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <input type="text" id="bc_search_input" placeholder="🔍 Escribe CIP, Apellidos y Nombres o parte del Nombre del Curso (ej. 31390176, MANSILLA, PATRULLAJE, DISCIPLINARIO)..." oninput="onBuscadorCursosInput()" style="flex:1; min-width:260px; height:38px; padding:6px 12px; border-radius:8px; border:1.5px solid #0b5a3c; font-size:13px; font-weight:700; background:#ffffff; box-sizing:border-box;" />
-            <select id="bc_search_mode" onchange="filtrarBuscadorCursos()" style="height:38px; padding:4px 10px; border-radius:8px; border:1px solid #94a3b8; font-size:12px; font-weight:700; background:#ffffff;">
+            <input type="text" id="bc_search_input" placeholder="🔍 Escribe CIP, Apellidos y Nombres o parte del Nombre del Curso (ej. 31390176, MANSILLA, PATRULLAJE, DISCIPLINARIO)..." oninput="onBuscadorCursosInput()" onkeydown="if(event.key==='Enter'){event.preventDefault(); buscarCursosEnServidor();}" style="flex:1; min-width:260px; height:38px; padding:6px 12px; border-radius:8px; border:1.5px solid #0b5a3c; font-size:13px; font-weight:700; background:#ffffff; box-sizing:border-box;" />
+            <select id="bc_search_mode" onchange="buscarCursosEnServidor()" style="height:38px; padding:4px 10px; border-radius:8px; border:1px solid #94a3b8; font-size:12px; font-weight:700; background:#ffffff;">
               <option value="ALL">Buscar en: Todo (CIP / Nombres / Curso)</option>
               <option value="CURSO">Solo Nombre del Curso</option>
               <option value="CIP">Solo CIP</option>
               <option value="NOMBRE">Solo Apellidos y Nombres</option>
             </select>
+            <button type="button" class="primary" onclick="buscarCursosEnServidor()" style="height:38px; padding:0 14px; font-size:12px; font-weight:800; background:#0b5a3c;">🔍 Buscar</button>
             <button type="button" class="secondary" onclick="limpiarBuscadorCursos()" style="height:38px; padding:0 12px; font-size:12px; font-weight:700;">Limpiar</button>
-            <button type="button" class="secondary" onclick="cargarDatosBuscadorCursos(true)" style="height:38px; padding:0 12px; font-size:12px; font-weight:700; border-color:#0b5a3c; color:#0b5a3c;">🔄 Actualizar</button>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <select id="bc_filter_tipo" onchange="filtrarBuscadorCursos()" style="height:32px; padding:2px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:11.5px; font-weight:700; background:#ffffff;">
+              <select id="bc_filter_tipo" onchange="buscarCursosEnServidor()" style="height:32px; padding:2px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:11.5px; font-weight:700; background:#ffffff;">
                 <option value="">Tipo: Todos</option>
                 <option value="INSTITUCIONAL">INSTITUCIONAL</option>
                 <option value="AFIN">AFIN</option>
                 <option value="EXTERNO">EXTERNO</option>
               </select>
-              <select id="bc_filter_situacion" onchange="filtrarBuscadorCursos()" style="height:32px; padding:2px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:11.5px; font-weight:700; background:#ffffff;">
+              <select id="bc_filter_situacion" onchange="buscarCursosEnServidor()" style="height:32px; padding:2px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:11.5px; font-weight:700; background:#ffffff;">
                 <option value="">Situación: Todas</option>
                 <option value="CAPACITACION">CAPACITACION</option>
                 <option value="ESPECIALIZACION">ESPECIALIZACION</option>
@@ -4011,7 +4011,7 @@
                 <option value="MAESTRIA">MAESTRIA</option>
                 <option value="OTRO">OTRO</option>
               </select>
-              <select id="bc_filter_anio" onchange="filtrarBuscadorCursos()" style="height:32px; padding:2px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:11.5px; font-weight:700; background:#ffffff;">
+              <select id="bc_filter_anio" onchange="buscarCursosEnServidor()" style="height:32px; padding:2px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:11.5px; font-weight:700; background:#ffffff;">
                 <option value="">Año: Todos</option>
               </select>
             </div>
@@ -4022,13 +4022,32 @@
           </div>
         </div>
 
-        <!-- Resumen rápido -->
-        <div id="bc_stats_bar" style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; background:#edf6ef; border:1px solid #cde4d3; border-radius:8px; padding:8px 12px; font-size:12px; color:#18372b; font-weight:700;">
-          <span>Cargando cursos realizados...</span>
+        <!-- Barra IA para Pegar Captura / Subir Imagen / Capturar Pantalla directamente en Cursos -->
+        <div id="bc_ai_paste_zone" class="role-editor" tabindex="0" onpaste="handleBcAiPasteEvent(event)" style="background:linear-gradient(135deg, #ecfeff 0%, #f0fdf4 100%); border:1.5px dashed #0284c7; border-radius:10px; padding:9px 12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; outline:none;">
+          <div style="font-size:11.5px; color:#0c4a6e; font-weight:700;">
+            ✨ <b>Importar Cursos desde Captura (IA en Bloque):</b> Haz clic aquí y presiona <b>Ctrl + V</b> o usa los botones:
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <button type="button" onclick="pegarCapturaCursosEnBuscador(event)" style="background:#ffffff; color:#0369a1; border:1px solid #7dd3fc; border-radius:6px; padding:5px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">📋 Pegar Captura (Ctrl + V)</button>
+            <button type="button" onclick="document.getElementById('bcAiFileInput')?.click()" style="background:#ffffff; color:#047857; border:1px solid #6ee7b7; border-radius:6px; padding:5px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">📁 Subir Imagen</button>
+            <button type="button" onclick="capturarPantallaCursosEnBuscador(event)" style="background:#ffffff; color:#7c3aed; border:1px solid #ddd6fe; border-radius:6px; padding:5px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">📷 Capturar Pantalla</button>
+            <button type="button" onclick="openAiKeyConfigModal()" style="background:#ffffff; color:#b45309; border:1px solid #fde68a; border-radius:6px; padding:5px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">🔑 Clave Gemini</button>
+            <input type="file" id="bcAiFileInput" accept="image/*" style="display:none;" onchange="handleBcAiFileChange(event)" />
+          </div>
+          <div id="bc_ai_status" style="width:100%; font-size:11.5px; font-weight:700; color:#0369a1; display:none;"></div>
+          <div id="bc_ai_preview_box" style="width:100%; display:none; margin-top:4px; background:#ffffff; border:1px solid #bae6fd; border-radius:8px; padding:8px 10px;"></div>
         </div>
 
-        <!-- Tabla de resultados -->
-        <div style="border:1px solid #cbd5e1; border-radius:9px; overflow:auto; max-height:430px; background:#ffffff;">
+        <!-- Estado inicial vacío (sin cargar la tabla hasta que se busque) -->
+        <div id="bc_empty_prompt" style="border:1px dashed #cbd5e1; border-radius:9px; padding:26px 18px; text-align:center; background:#ffffff; color:#475569; font-size:12.5px;">
+          🔍 <b>Escribe un CIP, Apellidos y Nombres o parte del Nombre del Curso</b> (o selecciona un filtro de Tipo / Situación / Año) para mostrar las coincidencias.
+        </div>
+
+        <!-- Resumen rápido (oculto hasta buscar) -->
+        <div id="bc_stats_bar" style="display:none; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; background:#edf6ef; border:1px solid #cde4d3; border-radius:8px; padding:8px 12px; font-size:12px; color:#18372b; font-weight:700;"></div>
+
+        <!-- Tabla de resultados (oculta hasta buscar) -->
+        <div id="bc_results_wrap" style="display:none; border:1px solid #cbd5e1; border-radius:9px; overflow:auto; max-height:400px; background:#ffffff;">
           <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
             <thead>
               <tr style="background:#0b5a3c; color:#ffffff; position:sticky; top:0; z-index:2;">
@@ -4043,11 +4062,10 @@
                 <th style="padding:7px 8px; text-align:left; white-space:nowrap;">F. INICIO</th>
                 <th style="padding:7px 8px; text-align:left; white-space:nowrap;">F. TÉRMINO</th>
                 <th style="padding:7px 8px; text-align:left;">PAÍS</th>
+                <th id="bc_th_acc" style="padding:7px 6px; text-align:center; width:40px;">ACC.</th>
               </tr>
             </thead>
-            <tbody id="bc_results_tbody">
-              <tr><td colspan="11" style="padding:18px; text-align:center; color:#64748b;">Cargando registros...</td></tr>
-            </tbody>
+            <tbody id="bc_results_tbody"></tbody>
           </table>
         </div>
       </div>
@@ -16121,10 +16139,10 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
           await loadCursosRealizadosForCip(formCip);
         }
 
-        // Invalidar caché del buscador de cursos para que muestre los nuevos al instante
-        _buscadorCursosCache = null;
+        // Si el buscador de cursos está abierto y tiene una búsqueda activa, refrescar resultados
         if (document.getElementById('buscadorCursosModal')?.classList.contains('open')) {
-          cargarDatosBuscadorCursos(true);
+          const hasFilter = !!(document.getElementById('bc_search_input')?.value?.trim() || document.getElementById('bc_filter_tipo')?.value || document.getElementById('bc_filter_situacion')?.value || document.getElementById('bc_filter_anio')?.value);
+          if (hasFilter) buscarCursosEnServidor();
         }
 
         limpiarCursosMasivosModal();
@@ -16138,11 +16156,12 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
     }
 
     // ========================================================
-    // BUSCADOR DE CURSOS REALIZADOS POR EFECTIVO (SIDEBAR)
+    // MÓDULO CURSOS — BUSCADOR BAJO DEMANDA + IMPORTACIÓN IA
     // ========================================================
-    let _buscadorCursosCache = null;
     let _buscadorCursosFiltered = [];
     let _bcSearchTimer = null;
+    let _bcQuerySeq = 0;
+    let _bcAiBatchDetected = null;
 
     function normCursoSearch(str) {
       return String(str || '')
@@ -16152,13 +16171,39 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
         .trim();
     }
 
+    function toAccentTolerantIlike(token) {
+      // Convierte terminaciones comunes con tilde en español (ION -> I_N) y tildes a _ para ILIKE en PostgREST
+      return String(token || '')
+        .replace(/[%*,()]/g, '')
+        .replace(/[ÁÉÍÓÚÑáéíóúñ]/g, '_')
+        .replace(/ION$/i, 'I_N');
+    }
+
+    function populateBuscadorCursosAnios() {
+      const anioSel = document.getElementById('bc_filter_anio');
+      if (!anioSel || anioSel.options.length > 1) return;
+      const curYear = new Date().getFullYear();
+      let opts = '<option value="">Año: Todos</option>';
+      for (let y = curYear; y >= 1995; y--) {
+        opts += `<option value="${y}">${y}</option>`;
+      }
+      anioSel.innerHTML = opts;
+    }
+
     function openBuscadorCursosModal() {
       const modal = document.getElementById('buscadorCursosModal');
       if (!modal) return;
-      modal.classList.add('open');
+      populateBuscadorCursosAnios();
       const btnMass = document.getElementById('bc_btn_carga_masiva');
       if (btnMass) btnMass.style.display = canEdit() ? 'inline-flex' : 'none';
-      cargarDatosBuscadorCursos(false);
+      const aiZone = document.getElementById('bc_ai_paste_zone');
+      if (aiZone) aiZone.style.display = canEdit() ? 'flex' : 'none';
+      const thAcc = document.getElementById('bc_th_acc');
+      if (thAcc) thAcc.style.display = canEdit() ? '' : 'none';
+
+      // Al aperturar NO cargar la tabla (ultra rápido)
+      resetBuscadorCursosVistaVacia();
+      modal.classList.add('open');
       setTimeout(() => document.getElementById('bc_search_input')?.focus(), 100);
     }
 
@@ -16166,9 +16211,21 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
       document.getElementById('buscadorCursosModal')?.classList.remove('open');
     }
 
+    function resetBuscadorCursosVistaVacia() {
+      _buscadorCursosFiltered = [];
+      const emptyEl = document.getElementById('bc_empty_prompt');
+      const stats = document.getElementById('bc_stats_bar');
+      const wrap = document.getElementById('bc_results_wrap');
+      const tbody = document.getElementById('bc_results_tbody');
+      if (emptyEl) emptyEl.style.display = 'block';
+      if (stats) stats.style.display = 'none';
+      if (wrap) wrap.style.display = 'none';
+      if (tbody) tbody.innerHTML = '';
+    }
+
     function onBuscadorCursosInput() {
       clearTimeout(_bcSearchTimer);
-      _bcSearchTimer = setTimeout(() => filtrarBuscadorCursos(), 130);
+      _bcSearchTimer = setTimeout(() => buscarCursosEnServidor(), 260);
     }
 
     function limpiarBuscadorCursos() {
@@ -16182,7 +16239,7 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
       if (sit) sit.value = '';
       const anio = document.getElementById('bc_filter_anio');
       if (anio) anio.value = '';
-      filtrarBuscadorCursos();
+      resetBuscadorCursosVistaVacia();
       if (q) q.focus();
     }
 
@@ -16191,60 +16248,7 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
       const mode = document.getElementById('bc_search_mode');
       if (q) q.value = onlyDigits(cip || '');
       if (mode) mode.value = 'CIP';
-      filtrarBuscadorCursos();
-    }
-
-    async function cargarDatosBuscadorCursos(forceReload = false) {
-      const tbody = document.getElementById('bc_results_tbody');
-      const stats = document.getElementById('bc_stats_bar');
-      if (!forceReload && Array.isArray(_buscadorCursosCache)) {
-        filtrarBuscadorCursos();
-        return;
-      }
-      if (tbody) tbody.innerHTML = '<tr><td colspan="11" style="padding:20px; text-align:center; color:#0369a1; font-weight:700;">⏳ Cargando cursos realizados desde la base de datos...</td></tr>';
-      if (stats) stats.innerHTML = '<span>⏳ Consultando tabla cursos_realizados...</span>';
-
-      try {
-        // Traer todos los registros paginando en bloques de 1000 si hubiera muchos
-        let all = [];
-        let offset = 0;
-        const pageSize = 1000;
-        while (true) {
-          const chunk = await req(`${API_CURSOS_REALIZADOS}?select=*&order=fecha_inicio.desc.nullslast,anio_realizado.desc.nullslast,id.desc&limit=${pageSize}&offset=${offset}`);
-          if (!Array.isArray(chunk) || chunk.length === 0) break;
-          all = all.concat(chunk);
-          if (chunk.length < pageSize) break;
-          offset += pageSize;
-          if (offset >= 20000) break;
-        }
-
-        // Pre-indexar texto normalizado para búsqueda instantánea
-        _buscadorCursosCache = all.map(r => ({
-          ...r,
-          _cip: onlyDigits(r.cip || ''),
-          _nom: normCursoSearch(r.apellidos_nombres || ''),
-          _cur: normCursoSearch(r.nombre_curso || ''),
-          _cen: normCursoSearch(r.centro_estudio || ''),
-          _tip: normCursoSearch(r.tipo || ''),
-          _sit: normCursoSearch(r.situacion || ''),
-          _anio: String(r.anio_realizado || (r.fecha_termino ? String(r.fecha_termino).slice(0, 4) : (r.fecha_inicio ? String(r.fecha_inicio).slice(0, 4) : '')))
-        }));
-
-        // Poblar selector de años
-        const anioSel = document.getElementById('bc_filter_anio');
-        if (anioSel) {
-          const prevVal = anioSel.value;
-          const anios = [...new Set(_buscadorCursosCache.map(x => x._anio).filter(a => /^\d{4}$/.test(a)))].sort((a, b) => b.localeCompare(a));
-          anioSel.innerHTML = '<option value="">Año: Todos</option>' + anios.map(a => `<option value="${a}">${a}</option>`).join('');
-          if (prevVal && anios.includes(prevVal)) anioSel.value = prevVal;
-        }
-
-        filtrarBuscadorCursos();
-      } catch (err) {
-        console.error('Error cargando buscador de cursos:', err);
-        if (tbody) tbody.innerHTML = `<tr><td colspan="11" style="padding:20px; text-align:center; color:#b91c1c; font-weight:700;">❌ Error al cargar cursos: ${esc(err.message || err)}</td></tr>`;
-        if (stats) stats.innerHTML = `<span style="color:#b91c1c;">❌ No se pudo cargar la tabla cursos_realizados.</span>`;
-      }
+      buscarCursosEnServidor();
     }
 
     function highlightBuscadorText(text, tokens) {
@@ -16261,92 +16265,411 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
       return res;
     }
 
-    function filtrarBuscadorCursos() {
-      const tbody = document.getElementById('bc_results_tbody');
-      const stats = document.getElementById('bc_stats_bar');
-      if (!Array.isArray(_buscadorCursosCache)) return;
-
+    async function buscarCursosEnServidor() {
       const rawQ = String(document.getElementById('bc_search_input')?.value || '').trim();
       const normQ = normCursoSearch(rawQ);
       const tokens = normQ ? normQ.split(/\s+/).filter(Boolean) : [];
       const mode = document.getElementById('bc_search_mode')?.value || 'ALL';
-      const tipoF = normCursoSearch(document.getElementById('bc_filter_tipo')?.value || '');
-      const sitF = normCursoSearch(document.getElementById('bc_filter_situacion')?.value || '');
+      const tipoF = String(document.getElementById('bc_filter_tipo')?.value || '').trim();
+      const sitF = String(document.getElementById('bc_filter_situacion')?.value || '').trim();
       const anioF = String(document.getElementById('bc_filter_anio')?.value || '').trim();
 
-      const filtered = _buscadorCursosCache.filter(r => {
-        if (tipoF && r._tip !== tipoF) return false;
-        if (sitF && r._sit !== sitF) return false;
-        if (anioF && r._anio !== anioF) return false;
-        if (!tokens.length) return true;
-
-        if (mode === 'CIP') {
-          const dig = onlyDigits(rawQ);
-          return dig ? r._cip.includes(dig) : r._cip.includes(normQ);
-        }
-        if (mode === 'NOMBRE') {
-          return tokens.every(t => r._nom.includes(t));
-        }
-        if (mode === 'CURSO') {
-          return tokens.every(t => r._cur.includes(t) || r._cen.includes(t));
-        }
-        // ALL: coincidencia por CIP, Apellidos y Nombres o Nombre del Curso (todas las palabras presentes en alguno de esos campos)
-        const combined = `${r._cip} ${r._nom} ${r._cur} ${r._cen}`;
-        return tokens.every(t => combined.includes(t));
-      });
-
-      _buscadorCursosFiltered = filtered;
-
-      const distinctCips = new Set(filtered.map(r => r._cip).filter(Boolean)).size;
-      const distinctCursos = new Set(filtered.map(r => r._cur).filter(Boolean)).size;
-
-      if (stats) {
-        stats.innerHTML = `
-          <div style="display:flex; flex-wrap:wrap; gap:14px;">
-            <span>📚 Registros encontrados: <b style="color:#0b5a3c; font-size:13px;">${filtered.length}</b> <span style="color:#64748b; font-weight:600;">(de ${_buscadorCursosCache.length} totales)</span></span>
-            <span>👮 Efectivos distintos: <b style="color:#0369a1; font-size:13px;">${distinctCips}</b></span>
-            <span>🎓 Cursos distintos: <b style="color:#7c3aed; font-size:13px;">${distinctCursos}</b></span>
-          </div>
-          <span style="font-size:11px; color:#475569; font-weight:600;">💡 Haz clic en un CIP para ver todos los cursos de ese efectivo</span>
-        `;
-      }
-
-      if (!tbody) return;
-      if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="11" style="padding:24px; text-align:center; color:#64748b;">No se encontraron cursos que coincidan con la búsqueda.</td></tr>';
+      // Si no hay texto ni filtros activos, mantener la tabla oculta
+      if (!tokens.length && !tipoF && !sitF && !anioF) {
+        resetBuscadorCursosVistaVacia();
         return;
       }
 
-      const maxRender = 400;
-      const slice = filtered.slice(0, maxRender);
-      let html = slice.map((r, idx) => `
-        <tr style="border-top:1px solid #e2e8f0; background:${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
-          <td style="padding:6px 8px; text-align:center; color:#64748b;">${idx + 1}</td>
-          <td style="padding:6px 8px; font-family:monospace; font-weight:800; white-space:nowrap;">
-            <a href="javascript:void(0)" onclick="verTodosCursosDeCipEnBuscador('${esc(r._cip)}')" title="Ver todos los cursos de este efectivo" style="color:#0369a1; text-decoration:underline;">${highlightBuscadorText(r._cip || r.cip || '—', tokens)}</a>
-          </td>
-          <td style="padding:6px 8px; font-weight:700; white-space:nowrap;">${esc(r.grado || '—')}</td>
-          <td style="padding:6px 8px; font-weight:700;">${highlightBuscadorText(r.apellidos_nombres || '—', tokens)}</td>
-          <td style="padding:6px 8px; font-weight:800; color:#0b5a3c;">${highlightBuscadorText(r.nombre_curso || '—', tokens)}</td>
-          <td style="padding:6px 8px;">${esc(r.tipo || '—')}</td>
-          <td style="padding:6px 8px;">${highlightBuscadorText(r.centro_estudio || '—', tokens)}</td>
-          <td style="padding:6px 8px;">${esc(r.situacion || '—')}</td>
-          <td style="padding:6px 8px; white-space:nowrap;">${esc(formatDateDisplay(r.fecha_inicio) || '—')}</td>
-          <td style="padding:6px 8px; white-space:nowrap;">${esc(formatDateDisplay(r.fecha_termino) || '—')}</td>
-          <td style="padding:6px 8px;">${esc(r.pais || 'PERU')}</td>
-        </tr>
-      `).join('');
+      const seq = ++_bcQuerySeq;
+      const emptyEl = document.getElementById('bc_empty_prompt');
+      const stats = document.getElementById('bc_stats_bar');
+      const wrap = document.getElementById('bc_results_wrap');
+      const tbody = document.getElementById('bc_results_tbody');
 
-      if (filtered.length > maxRender) {
-        html += `<tr><td colspan="11" style="padding:10px; text-align:center; background:#fffbeb; color:#92400e; font-weight:700;">Mostrando los primeros ${maxRender} de ${filtered.length} resultados. Escribe más texto para filtrar o usa "Exportar Excel" para descargar los ${filtered.length} registros completos.</td></tr>`;
+      if (emptyEl) emptyEl.style.display = 'none';
+      if (stats) {
+        stats.style.display = 'flex';
+        stats.innerHTML = '<span>⏳ Buscando coincidencias en la base de datos...</span>';
       }
-      tbody.innerHTML = html;
+      if (wrap) wrap.style.display = 'block';
+      const colSpan = canEdit() ? 12 : 11;
+      if (tbody) tbody.innerHTML = `<tr><td colspan="${colSpan}" style="padding:18px; text-align:center; color:#0369a1; font-weight:700;">⏳ Buscando coincidencias...</td></tr>`;
+
+      try {
+        const params = ['select=*', 'order=fecha_inicio.desc.nullslast,anio_realizado.desc.nullslast,id.desc', 'limit=500'];
+        if (tipoF) params.push(`tipo=eq.${encodeURIComponent(tipoF)}`);
+        if (sitF) params.push(`situacion=eq.${encodeURIComponent(sitF)}`);
+        if (anioF) params.push(`anio_realizado=eq.${encodeURIComponent(anioF)}`);
+
+        if (tokens.length) {
+          // Usar el token más largo/específico para filtrar rápido en Postgres, y luego refinar todos los tokens en cliente (sin tildes)
+          const mainToken = [...tokens].sort((a, b) => b.length - a.length)[0];
+          const pat = toAccentTolerantIlike(mainToken);
+          const dig = onlyDigits(rawQ);
+          if (mode === 'CIP') {
+            params.push(`cip=ilike.${encodeURIComponent('*' + (dig || pat) + '*')}`);
+          } else if (mode === 'NOMBRE') {
+            params.push(`apellidos_nombres=ilike.${encodeURIComponent('*' + pat + '*')}`);
+          } else if (mode === 'CURSO') {
+            params.push(`or=(${encodeURIComponent(`nombre_curso.ilike.*${pat}*,centro_estudio.ilike.*${pat}*`)})`);
+          } else {
+            params.push(`or=(${encodeURIComponent(`cip.ilike.*${pat}*,apellidos_nombres.ilike.*${pat}*,nombre_curso.ilike.*${pat}*,centro_estudio.ilike.*${pat}*`)})`);
+          }
+        }
+
+        const data = await req(`${API_CURSOS_REALIZADOS}?${params.join('&')}`);
+        if (seq !== _bcQuerySeq) return; // descartar respuestas obsoletas
+
+        const list = Array.isArray(data) ? data : [];
+        // Refinar en cliente para coincidencia exacta multi-palabra y sin tildes
+        const filtered = list.filter(r => {
+          if (!tokens.length) return true;
+          const _cip = onlyDigits(r.cip || '');
+          const _nom = normCursoSearch(r.apellidos_nombres || '');
+          const _cur = normCursoSearch(r.nombre_curso || '');
+          const _cen = normCursoSearch(r.centro_estudio || '');
+          if (mode === 'CIP') {
+            const dig = onlyDigits(rawQ);
+            return dig ? _cip.includes(dig) : _cip.includes(normQ);
+          }
+          if (mode === 'NOMBRE') return tokens.every(t => _nom.includes(t));
+          if (mode === 'CURSO') return tokens.every(t => _cur.includes(t) || _cen.includes(t));
+          const combined = `${_cip} ${_nom} ${_cur} ${_cen}`;
+          return tokens.every(t => combined.includes(t));
+        });
+
+        _buscadorCursosFiltered = filtered;
+        const distinctCips = new Set(filtered.map(r => onlyDigits(r.cip || '')).filter(Boolean)).size;
+        const distinctCursos = new Set(filtered.map(r => normCursoSearch(r.nombre_curso || '')).filter(Boolean)).size;
+
+        if (stats) {
+          stats.innerHTML = `
+            <div style="display:flex; flex-wrap:wrap; gap:14px;">
+              <span>📚 Coincidencias: <b style="color:#0b5a3c; font-size:13px;">${filtered.length}</b></span>
+              <span>👮 Efectivos distintos: <b style="color:#0369a1; font-size:13px;">${distinctCips}</b></span>
+              <span>🎓 Cursos distintos: <b style="color:#7c3aed; font-size:13px;">${distinctCursos}</b></span>
+            </div>
+            <span style="font-size:11px; color:#475569; font-weight:600;">💡 Haz clic en un CIP para ver todos los cursos de ese efectivo</span>
+          `;
+        }
+
+        if (!tbody) return;
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="${colSpan}" style="padding:22px; text-align:center; color:#64748b;">No se encontraron cursos que coincidan con la búsqueda.</td></tr>`;
+          return;
+        }
+
+        const editable = canEdit();
+        tbody.innerHTML = filtered.map((r, idx) => {
+          const cipClean = onlyDigits(r.cip || '');
+          return `
+            <tr style="border-top:1px solid #e2e8f0; background:${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
+              <td style="padding:6px 8px; text-align:center; color:#64748b;">${idx + 1}</td>
+              <td style="padding:6px 8px; font-family:monospace; font-weight:800; white-space:nowrap;">
+                <a href="javascript:void(0)" onclick="verTodosCursosDeCipEnBuscador('${esc(cipClean)}')" title="Ver todos los cursos de este efectivo" style="color:#0369a1; text-decoration:underline;">${highlightBuscadorText(cipClean || r.cip || '—', tokens)}</a>
+              </td>
+              <td style="padding:6px 8px; font-weight:700; white-space:nowrap;">${esc(r.grado || '—')}</td>
+              <td style="padding:6px 8px; font-weight:700;">${highlightBuscadorText(r.apellidos_nombres || '—', tokens)}</td>
+              <td style="padding:6px 8px; font-weight:800; color:#0b5a3c;">${highlightBuscadorText(r.nombre_curso || '—', tokens)}</td>
+              <td style="padding:6px 8px;">${esc(r.tipo || '—')}</td>
+              <td style="padding:6px 8px;">${highlightBuscadorText(r.centro_estudio || '—', tokens)}</td>
+              <td style="padding:6px 8px;">${esc(r.situacion || '—')}</td>
+              <td style="padding:6px 8px; white-space:nowrap;">${esc(formatDateDisplay(r.fecha_inicio) || '—')}</td>
+              <td style="padding:6px 8px; white-space:nowrap;">${esc(formatDateDisplay(r.fecha_termino) || '—')}</td>
+              <td style="padding:6px 8px;">${esc(r.pais || 'PERU')}</td>
+              ${editable ? `<td style="padding:6px 6px; text-align:center;"><button type="button" onclick="eliminarCursoDesdeBuscador(${Number(r.id)}, event)" title="Eliminar curso" style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; border-radius:5px; padding:2px 6px; font-size:11px; font-weight:800; cursor:pointer;">🗑️</button></td>` : ''}
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('Error buscando cursos:', err);
+        if (tbody) tbody.innerHTML = `<tr><td colspan="${colSpan}" style="padding:18px; text-align:center; color:#b91c1c; font-weight:700;">❌ Error al buscar cursos: ${esc(err.message || err)}</td></tr>`;
+        if (stats) stats.innerHTML = `<span style="color:#b91c1c;">❌ Error en la consulta.</span>`;
+      }
+    }
+
+    async function eliminarCursoDesdeBuscador(idCurso, e) {
+      if (e) e.preventDefault();
+      if (!canEdit() || !idCurso) return;
+      if (!confirm('¿Eliminar este curso registrado?')) return;
+      try {
+        await req(`${API_CURSOS_REALIZADOS}?id=eq.${encodeURIComponent(idCurso)}`, { method: 'DELETE' });
+        toast('Curso eliminado correctamente.', 'success');
+        await buscarCursosEnServidor();
+      } catch (err) {
+        toast('Error al eliminar curso: ' + (err.message || err), 'error');
+      }
+    }
+
+    // --- Importación por Captura IA directamente dentro del modal Cursos ---
+    async function pegarCapturaCursosEnBuscador(e) {
+      if (e) e.preventDefault();
+      const st = document.getElementById('bc_ai_status');
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.read) {
+          throw new Error('Haz clic en el recuadro celeste y presiona Ctrl + V para pegar la imagen.');
+        }
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const imgType = item.types.find(t => t.startsWith('image/'));
+          if (imgType) {
+            const blob = await item.getType(imgType);
+            await procesarImagenCursosEnBuscador(blob);
+            return;
+          }
+        }
+        throw new Error('No hay ninguna imagen copiada en el portapapeles. Toma una captura con Win + Shift + S y vuelve a intentar.');
+      } catch (err) {
+        if (st) { st.style.display = 'block'; st.style.color = '#b45309'; st.textContent = '⚠️ ' + (err.message || err); }
+      }
+    }
+
+    async function handleBcAiPasteEvent(e) {
+      const items = e?.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          e.preventDefault();
+          const file = item.getAsFile();
+          if (file) await procesarImagenCursosEnBuscador(file);
+          return;
+        }
+      }
+    }
+
+    async function handleBcAiFileChange(e) {
+      const file = e?.target?.files?.[0];
+      if (!file) return;
+      await procesarImagenCursosEnBuscador(file);
+      e.target.value = '';
+    }
+
+    async function capturarPantallaCursosEnBuscador(e) {
+      if (e) e.preventDefault();
+      const st = document.getElementById('bc_ai_status');
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+          throw new Error('Tu navegador no soporta captura directa de pantalla. Usa Win + Shift + S y Pegar Captura.');
+        }
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: 'never' }, audio: false });
+        try {
+          const video = document.createElement('video');
+          video.srcObject = stream;
+          video.muted = true;
+          await video.play();
+          await new Promise(r => setTimeout(r, 250));
+          const canvas = document.createElement('canvas');
+          canvas.width = video.videoWidth || 1280;
+          canvas.height = video.videoHeight || 720;
+          canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+          if (!blob) throw new Error('No se pudo capturar la imagen de la pantalla.');
+          await procesarImagenCursosEnBuscador(blob);
+        } finally {
+          stream.getTracks().forEach(t => t.stop());
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        if (st) { st.style.display = 'block'; st.style.color = '#b91c1c'; st.textContent = '❌ ' + (err.message || err); }
+      }
+    }
+
+    async function procesarImagenCursosEnBuscador(fileOrBlob) {
+      const stEl = document.getElementById('bc_ai_status');
+      const prevEl = document.getElementById('bc_ai_preview_box');
+      if (stEl) {
+        stEl.style.display = 'block';
+        stEl.style.color = '#0369a1';
+        stEl.textContent = '⏳ Analizando captura de Datos Académicos con Gemini IA...';
+      }
+      if (prevEl) prevEl.style.display = 'none';
+
+      try {
+        const base64Full = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(fileOrBlob);
+        });
+        const mimeMatch = String(base64Full).match(/^data:([^;]+);base64,(.+)$/);
+        if (!mimeMatch) throw new Error('Formato de imagen inválido');
+
+        const parsed = await extraerCursosRealizadosConGemini(mimeMatch[2], mimeMatch[1]);
+        const cursosList = Array.isArray(parsed?.cursos) ? parsed.cursos.filter(c => c && String(c.nombre_curso || '').trim()) : [];
+        if (!cursosList.length) throw new Error('No se detectaron cursos en la imagen.');
+
+        let cipRes = onlyDigits(parsed?.cip || '');
+        let gradoRes = String(parsed?.grado || '').trim().toUpperCase();
+        let nomRes = limpiarNombreSinComa(parsed?.apellidos_nombres || '');
+
+        if (cipRes) {
+          let dbMatch = Array.isArray(rows) ? rows.find(r => onlyDigits(firstValue(r, ['CIP', 'cip']) || '') === cipRes) : null;
+          if (!dbMatch) {
+            try {
+              const found = await req(`${TABLES.personal.api}?CIP=eq.${encodeURIComponent(cipRes)}&select=CIP,GRADO,"APELLIDOS Y NOMBRES"&limit=1`);
+              if (Array.isArray(found) && found.length) dbMatch = found[0];
+            } catch (_) {}
+          }
+          if (dbMatch) {
+            gradoRes = String(firstValue(dbMatch, ['GRADO', 'grado']) || gradoRes).trim().toUpperCase();
+            nomRes = limpiarNombreSinComa(firstValue(dbMatch, ['APELLIDOS Y NOMBRES', 'apellidos_nombres']) || nomRes);
+          }
+        }
+
+        _bcAiBatchDetected = {
+          cip: cipRes,
+          grado: gradoRes,
+          apellidos_nombres: nomRes,
+          cursos: cursosList.map(c => {
+            const fIni = c.fecha_inicio && /^\d{4}-\d{2}-\d{2}$/.test(String(c.fecha_inicio)) ? String(c.fecha_inicio) : null;
+            const fTer = c.fecha_termino && /^\d{4}-\d{2}-\d{2}$/.test(String(c.fecha_termino)) ? String(c.fecha_termino) : null;
+            const anio = fTer ? parseInt(fTer.slice(0, 4), 10) : (fIni ? parseInt(fIni.slice(0, 4), 10) : new Date().getFullYear());
+            return {
+              nombre_curso: String(c.nombre_curso || '').trim().toUpperCase(),
+              tipo: String(c.tipo || 'INSTITUCIONAL').trim().toUpperCase(),
+              centro_estudio: String(c.centro_estudio || '').trim().toUpperCase() || null,
+              situacion: String(c.situacion || 'CAPACITACION').trim().toUpperCase(),
+              fecha_inicio: fIni,
+              fecha_termino: fTer,
+              pais: String(c.pais || 'PERU').trim().toUpperCase() || 'PERU',
+              anio_realizado: anio
+            };
+          })
+        };
+
+        if (stEl) {
+          stEl.style.color = '#059669';
+          stEl.textContent = `✅ IA detectó ${_bcAiBatchDetected.cursos.length} curso(s) para CIP ${_bcAiBatchDetected.cip || '—'} — ${_bcAiBatchDetected.grado} ${_bcAiBatchDetected.apellidos_nombres}. Revise y presione Guardar.`;
+        }
+        if (prevEl) {
+          prevEl.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+              <div style="font-size:11.5px; font-weight:800; color:#0f766e;">
+                CIP: <input id="bc_ai_cip_edit" type="text" value="${esc(_bcAiBatchDetected.cip)}" placeholder="CIP" style="width:95px; padding:2px 6px; border:1px solid #94a3b8; border-radius:5px; font-family:monospace; font-weight:800;" />
+                &nbsp;${esc(_bcAiBatchDetected.grado)} ${esc(_bcAiBatchDetected.apellidos_nombres)}
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" onclick="cancelarBcAiPreview()" class="secondary" style="padding:4px 10px; font-size:11px; min-height:28px;">Cancelar</button>
+                <button type="button" id="btnGuardarBcCursosBloque" onclick="guardarBcCursosEnBloque(event)" class="primary" style="padding:4px 12px; font-size:11.5px; min-height:28px; font-weight:800; background:linear-gradient(135deg, #059669, #047857);">💾 Guardar ${_bcAiBatchDetected.cursos.length} Cursos en Bloque</button>
+              </div>
+            </div>
+            <div style="max-height:190px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:6px;">
+              <table style="width:100%; border-collapse:collapse; font-size:11px;">
+                <thead>
+                  <tr style="background:#f1f5f9; color:#334155;">
+                    <th style="padding:4px 6px; width:26px; text-align:center;">✔</th>
+                    <th style="padding:4px 6px; text-align:left;">CURSO</th>
+                    <th style="padding:4px 6px; text-align:left;">TIPO</th>
+                    <th style="padding:4px 6px; text-align:left;">CENTRO</th>
+                    <th style="padding:4px 6px; text-align:left;">SITUACIÓN</th>
+                    <th style="padding:4px 6px; text-align:left;">INICIO</th>
+                    <th style="padding:4px 6px; text-align:left;">TÉRMINO</th>
+                    <th style="padding:4px 6px; text-align:left;">PAÍS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${_bcAiBatchDetected.cursos.map((c, idx) => `
+                    <tr style="border-top:1px solid #e2e8f0;">
+                      <td style="padding:4px 6px; text-align:center;"><input type="checkbox" class="bc-ai-chk" data-idx="${idx}" checked /></td>
+                      <td style="padding:4px 6px; font-weight:700;">${esc(c.nombre_curso)}</td>
+                      <td style="padding:4px 6px;">${esc(c.tipo)}</td>
+                      <td style="padding:4px 6px;">${esc(c.centro_estudio || '—')}</td>
+                      <td style="padding:4px 6px;">${esc(c.situacion)}</td>
+                      <td style="padding:4px 6px; white-space:nowrap;">${esc(formatDateDisplay(c.fecha_inicio) || '—')}</td>
+                      <td style="padding:4px 6px; white-space:nowrap;">${esc(formatDateDisplay(c.fecha_termino) || '—')}</td>
+                      <td style="padding:4px 6px;">${esc(c.pais)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+          prevEl.style.display = 'block';
+        }
+      } catch (err) {
+        console.error('Error IA cursos en buscador:', err);
+        if (stEl) { stEl.style.color = '#b91c1c'; stEl.textContent = '❌ ' + (err.message || err); }
+      }
+    }
+
+    function cancelarBcAiPreview() {
+      _bcAiBatchDetected = null;
+      const prevEl = document.getElementById('bc_ai_preview_box');
+      const stEl = document.getElementById('bc_ai_status');
+      if (prevEl) { prevEl.innerHTML = ''; prevEl.style.display = 'none'; }
+      if (stEl) { stEl.textContent = ''; stEl.style.display = 'none'; }
+    }
+
+    async function guardarBcCursosEnBloque(e) {
+      if (e) e.preventDefault();
+      if (!canEdit() || !_bcAiBatchDetected) return;
+
+      const cipEdit = onlyDigits(document.getElementById('bc_ai_cip_edit')?.value || _bcAiBatchDetected.cip || '');
+      if (!cipEdit || cipEdit.length < 6) {
+        toast('Ingrese un CIP válido (6 a 9 dígitos) antes de guardar.', 'warning');
+        document.getElementById('bc_ai_cip_edit')?.focus();
+        return;
+      }
+
+      const checkedIdx = Array.from(document.querySelectorAll('.bc-ai-chk:checked')).map(el => parseInt(el.dataset.idx, 10));
+      const seleccionados = checkedIdx.map(i => _bcAiBatchDetected.cursos[i]).filter(Boolean);
+      if (!seleccionados.length) {
+        toast('Seleccione al menos un curso para guardar.', 'warning');
+        return;
+      }
+
+      const regPor = sessionStorage.getItem('pnp_user_fullname') || sessionStorage.getItem('pnp_user_name') || null;
+      const btn = document.getElementById('btnGuardarBcCursosBloque');
+      if (btn) { btn.disabled = true; btn.textContent = 'Guardando bloque...'; }
+
+      try {
+        let existentes = [];
+        try {
+          existentes = await req(`${API_CURSOS_REALIZADOS}?cip=eq.${encodeURIComponent(cipEdit)}&select=nombre_curso,fecha_inicio`);
+        } catch (_) {}
+        const existSet = new Set((Array.isArray(existentes) ? existentes : []).map(x => `${String(x.nombre_curso || '').toUpperCase()}|${String(x.fecha_inicio || '')}`));
+
+        const payloadRows = seleccionados
+          .filter(c => !existSet.has(`${c.nombre_curso}|${c.fecha_inicio || ''}`))
+          .map(c => ({
+            cip: cipEdit,
+            grado: _bcAiBatchDetected.grado || null,
+            apellidos_nombres: limpiarNombreSinComa(_bcAiBatchDetected.apellidos_nombres || '') || null,
+            nombre_curso: c.nombre_curso,
+            tipo: c.tipo,
+            centro_estudio: c.centro_estudio,
+            situacion: c.situacion,
+            fecha_inicio: c.fecha_inicio,
+            fecha_termino: c.fecha_termino,
+            pais: c.pais,
+            anio_realizado: c.anio_realizado,
+            registrado_por: regPor
+          }));
+
+        if (!payloadRows.length) {
+          toast('Todos los cursos seleccionados ya se encuentran registrados para este efectivo.', 'info');
+          cancelarBcAiPreview();
+          return;
+        }
+
+        await req(API_CURSOS_REALIZADOS, {
+          method: 'POST',
+          body: JSON.stringify(payloadRows)
+        });
+
+        toast(`¡${payloadRows.length} curso(s) registrados en bloque para CIP ${cipEdit}!`, 'success');
+        cancelarBcAiPreview();
+        // Mostrar inmediatamente los cursos del efectivo recién importado
+        verTodosCursosDeCipEnBuscador(cipEdit);
+      } catch (err) {
+        toast('Error al guardar cursos en bloque: ' + (err.message || err), 'error');
+        if (btn) { btn.disabled = false; btn.textContent = `💾 Guardar ${seleccionados.length} Cursos en Bloque`; }
+      }
     }
 
     function exportarBuscadorCursosExcel() {
       const list = Array.isArray(_buscadorCursosFiltered) ? _buscadorCursosFiltered : [];
       if (!list.length) {
-        toast('No hay resultados para exportar.', 'warning');
+        toast('Primero realiza una búsqueda para exportar los resultados.', 'warning');
         return;
       }
       const headers = ['CIP', 'GRADO', 'APELLIDOS Y NOMBRES', 'NOMBRE DE CURSO', 'TIPO', 'CENTRO DE ESTUDIO', 'SITUACION', 'FECHA INICIO', 'FECHA TERMINO', 'PAIS', 'AÑO'];
@@ -16364,14 +16687,14 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
           formatDateDisplay(r.fecha_inicio) || '',
           formatDateDisplay(r.fecha_termino) || '',
           r.pais || 'PERU',
-          r._anio || r.anio_realizado || ''
+          r.anio_realizado || ''
         ].map(escCsv).join(','));
       }
       const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `BUSCADOR_CURSOS_REALIZADOS_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `CURSOS_REALIZADOS_${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();
