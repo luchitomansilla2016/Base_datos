@@ -5051,8 +5051,13 @@
             <input id="odp_vacaciones" type="text" placeholder="Ej. NO REGISTRA / PENDIENTE 2027" />
           </div>
           <div class="field" style="grid-column: span 6;">
-            <label for="odp_procedencia">UNIDAD DE PROCEDENCIA</label>
-            <input id="odp_procedencia" type="text" style="text-transform:uppercase;" />
+            <label for="odp_procedencia_select">UNIDAD DE PROCEDENCIA</label>
+            <select id="odp_procedencia_select" onchange="onChangeOdpProcedencia(this.value)" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1;">
+              <option value="COMOPPOL DIRNOS REGPOL HUANUCO EM OFAD">COMOPPOL DIRNOS REGPOL HUANUCO EM OFAD</option>
+              <option value="DIRREHUM PNP/DIVMCRH-DIRREHUM">DIRREHUM PNP/DIVMCRH-DIRREHUM</option>
+              <option value="__OTRO__">OTRO POR ESPECIFICAR</option>
+            </select>
+            <input id="odp_procedencia" type="text" placeholder="Escriba la unidad de procedencia..." style="display:none; margin-top:6px; font-weight:700; text-transform:uppercase; border:1px solid #0284c7;" />
           </div>
           <div class="field" style="grid-column: span 6;">
             <label for="odp_destino">UNIDAD DE DESTINO</label>
@@ -17290,6 +17295,19 @@ MOTIVO: ${motivoText}`;
       return raw;
     }
 
+    function onChangeOdpProcedencia(val) {
+      const inp = document.getElementById('odp_procedencia');
+      if (!inp) return;
+      if (val === '__OTRO__') {
+        inp.style.display = 'block';
+        inp.value = '';
+        inp.focus();
+      } else {
+        inp.style.display = 'none';
+        inp.value = val || 'COMOPPOL DIRNOS REGPOL HUANUCO EM OFAD';
+      }
+    }
+
     function onChangeOdpMotivo(val) {
       const otroEl = document.getElementById('odp_motivo_otro');
       if (otroEl) {
@@ -17352,7 +17370,13 @@ MOTIVO: ${motivoText}`;
         const vacEl = document.getElementById('odp_vacaciones');
         if (vacEl) vacEl.value = txtVac;
       });
-      document.getElementById('odp_procedencia').value = isReinc ? 'COMOPPOL DIRNOS REGPOL HUANUCO EM OFAD' : (listaRev || 'COMOPPOL DIRNOS REGPOL HUANUCO EM OFAD');
+      const procSel = document.getElementById('odp_procedencia_select');
+      const procInp = document.getElementById('odp_procedencia');
+      if (procSel) procSel.value = 'COMOPPOL DIRNOS REGPOL HUANUCO EM OFAD';
+      if (procInp) {
+        procInp.style.display = 'none';
+        procInp.value = 'COMOPPOL DIRNOS REGPOL HUANUCO EM OFAD';
+      }
       document.getElementById('odp_destino').value = listaRev || '';
       document.getElementById('odp_doc_ref').value = '';
 
@@ -17451,7 +17475,10 @@ MOTIVO: ${motivoText}`;
       const fechaYmd = String(document.getElementById('odp_fecha')?.value || '').trim() || getTodayPeruYMD();
       const hora = String(document.getElementById('odp_hora')?.value || '').trim();
       const vacaciones = String(document.getElementById('odp_vacaciones')?.value || '').trim().toUpperCase();
-      const procedencia = String(document.getElementById('odp_procedencia')?.value || '').trim().toUpperCase();
+      const procSelVal = document.getElementById('odp_procedencia_select')?.value || 'COMOPPOL DIRNOS REGPOL HUANUCO EM OFAD';
+      const procedencia = (procSelVal === '__OTRO__')
+        ? String(document.getElementById('odp_procedencia')?.value || '').trim().toUpperCase()
+        : String(procSelVal).trim().toUpperCase();
       const destino = String(document.getElementById('odp_destino')?.value || '').trim().toUpperCase();
       const docRef = formatOdpDocReferencia(document.getElementById('odp_doc_ref'));
       const motSelVal = document.getElementById('odp_motivo_select')?.value || '';
