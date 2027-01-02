@@ -5065,7 +5065,7 @@
           </div>
           <div class="field" style="grid-column: span 6;">
             <label for="odp_doc_ref">DOC. DE REFERENCIA <span style="font-size:10px; font-weight:normal; color:#0369a1;">(Ingrese solo el N° para autocompletar)</span></label>
-            <input id="odp_doc_ref" type="text" autocomplete="off" placeholder="Ej. 15 → ORDEN DE VACACIONES N°015-2027-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP" onblur="formatOdpDocReferencia(this)" onchange="formatOdpDocReferencia(this)" style="text-transform:uppercase;" />
+            <input id="odp_doc_ref" type="text" autocomplete="off" placeholder="Ej. 15 → ORDEN DE VACACIONES N°015-2027-MOARH" onblur="formatOdpDocReferencia(this)" onchange="formatOdpDocReferencia(this)" style="text-transform:uppercase;" />
           </div>
           <div class="field" style="grid-column: span 6;">
             <label for="odp_observaciones">OBSERVACIONES</label>
@@ -17268,7 +17268,7 @@ MOTIVO: ${motivoText}`;
       const motVal = (selVal === '__OTRO__') ? (document.getElementById('odp_motivo_otro')?.value || '') : selVal;
       const prefijo = _obtenerPrefijoOrdenPorMotivo(motVal);
       const anio = (document.getElementById('odp_fecha')?.value || '').slice(0, 4) || String(new Date().getFullYear());
-      docEl.placeholder = `Ej. 15 → ${prefijo} N°015-${anio}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
+      docEl.placeholder = `Ej. 15 → ${prefijo} N°015-${anio}-MOARH`;
     }
 
     function formatOdpDocReferencia(elOrVal) {
@@ -17282,7 +17282,7 @@ MOTIVO: ${motivoText}`;
         const motVal = (selVal === '__OTRO__') ? (document.getElementById('odp_motivo_otro')?.value || '') : selVal;
         const prefijo = _obtenerPrefijoOrdenPorMotivo(motVal);
         const anio = (document.getElementById('odp_fecha')?.value || '').slice(0, 4) || String(new Date().getFullYear());
-        const formatted = `${prefijo} N°${numPadded}-${anio}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
+        const formatted = `${prefijo} N°${numPadded}-${anio}-MOARH`;
         if (isEl) elOrVal.value = formatted;
         return formatted;
       }
