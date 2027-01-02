@@ -18693,7 +18693,7 @@ MOTIVO: ${motivoText}`;
       if (!_csOrdenData) return;
       const copiaSup = _csOrdenCopiaHtml(_csOrdenData, false);
       const copiaInf = _csOrdenCopiaHtml(_csOrdenData, true);
-      const corte = `<div class="ocs-corte" style="height:2.0cm;"></div>`;
+      const corte = `<div class="ocs-corte" style="height:3.6cm;"></div>`;
       document.getElementById('ocsSheet').innerHTML = copiaSup + corte + copiaInf;
       if (abrir === true) document.getElementById('ordenCambioSubunidadPreviewModal').classList.add('open');
     }
