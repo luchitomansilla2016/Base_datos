@@ -7093,7 +7093,7 @@
         <div style="border:1px solid #d5e0d8; border-radius:8px; padding:10px 14px; background:#fff;">
           <div style="font-size:11.5px; font-weight:900; color:#06351f; text-transform:uppercase; margin-bottom:8px;">&#128221; Datos complementarios para los documentos (Orden / Oficio)</div>
           <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:8px;">
-            <div class="field" style="grid-column:span 2;"><label for="ocs_nro" style="font-weight:900; color:#06351f;">NRO. DE ORDEN <span style="font-size:10px; font-weight:normal; color:#64748b;">(Solo para Orden)</span> <span style="color:#dc2626;">*</span></label><input id="ocs_nro" type="text" placeholder="Ej. 001-2026" style="border:2px solid #059669; font-weight:800; color:#064e3b; background:#f0fdf4;" /></div>
+            <div class="field" style="grid-column:span 2;"><label for="ocs_nro" style="font-weight:900; color:#06351f;">NRO. DE ORDEN <span style="font-size:10px; font-weight:normal; color:#64748b;">(Solo para Orden)</span> <span style="color:#dc2626;">*</span></label><input id="ocs_nro" type="text" autocomplete="off" placeholder="Ej. 003" onblur="formatOcsNroOrden(this)" onchange="formatOcsNroOrden(this)" style="border:2px solid #059669; font-weight:800; color:#064e3b; background:#f0fdf4;" /></div>
             <div class="field" style="grid-column:span 4;"><label for="ocs_siglas">SIGLAS</label><input id="ocs_siglas" type="text" /></div>
             <div class="field" style="grid-column:span 6;"><label for="ocs_lugar">DOC DE REFERENCIA</label><input id="ocs_lugar" type="text" placeholder="Documento de referencia o sustento" /></div>
             <div style="grid-column:span 6; background:#f0f9ff; border:1.5px solid #bae6fd; border-radius:8px; padding:8px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
@@ -7107,6 +7107,21 @@
             </div>
             <div class="field" style="grid-column:span 2;"><label for="ocs_hora">HORA</label><input id="ocs_hora" type="text" placeholder="08:00" /></div>
             <div class="field" style="grid-column:span 4;"><label for="ocs_vacaciones">VACACIONES</label><input id="ocs_vacaciones" type="text" placeholder="Ej. NO REGISTRA / PENDIENTE 2025" /></div>
+            <div class="field" style="grid-column:span 6;">
+              <label for="ocs_motivo_select">MOTIVO</label>
+              <select id="ocs_motivo_select" onchange="onChangeOcsMotivo(this.value)" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1;">
+                <option value="APOYO POR NECESIDAD DEL SERVICIO HASTA NUEVA ORDEN">APOYO POR NECESIDAD DEL SERVICIO HASTA NUEVA ORDEN</option>
+                <option value="APOYO A SU SOLICITUD HASTA NUEVA ORDEN">APOYO A SU SOLICITUD HASTA NUEVA ORDEN</option>
+                <option value="REASIGNACION NECESIDAD DEL SERVICIO">REASIGNACION NECESIDAD DEL SERVICIO</option>
+                <option value="REASIGNACION A SU SOLICITUD">REASIGNACION A SU SOLICITUD</option>
+                <option value="REASIGNADO POR UNION CONYUGAL">REASIGNADO POR UNION CONYUGAL</option>
+                <option value="DESTAQUE POR NECESIDAD DEL SERVICIO">DESTAQUE POR NECESIDAD DEL SERVICIO</option>
+                <option value="DESTAQUE A SU SOLICITUD">DESTAQUE A SU SOLICITUD</option>
+                <option value="ASIGNACION DE CARGOS 2027">ASIGNACION DE CARGOS 2027</option>
+                <option value="__OTRO__">OTRO MOTIVO (ESCRIBIR)...</option>
+              </select>
+              <input id="ocs_motivo_otro" type="text" placeholder="Escriba otro motivo..." style="display:none; margin-top:6px; font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #0284c7; text-transform:uppercase;" />
+            </div>
             <div class="field" style="grid-column:span 6;">
               <label for="ocs_obs_select">OBSERVACIONES</label>
               <select id="ocs_obs_select" onchange="onChangeOcsObservaciones(this.value)" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1; margin-bottom:4px;">
@@ -18100,6 +18115,42 @@ MOTIVO: ${motivoText}`;
       } : null;
     }
 
+    function formatOcsNroOrden(elOrVal) {
+      const isEl = elOrVal && typeof elOrVal === 'object' && 'value' in elOrVal;
+      const raw = String(isEl ? elOrVal.value : (elOrVal || '')).trim().toUpperCase();
+      if (!raw) return '';
+      let formatted = raw;
+      if (/^\d+$/.test(raw)) {
+        formatted = raw.padStart(3, '0');
+      } else {
+        const m = raw.match(/^(\d+)(-.+)$/);
+        if (m) formatted = m[1].padStart(3, '0') + m[2];
+      }
+      if (isEl) elOrVal.value = formatted;
+      return formatted;
+    }
+
+    function onChangeOcsMotivo(val) {
+      const otroEl = document.getElementById('ocs_motivo_otro');
+      if (!otroEl) return;
+      if (val === '__OTRO__') {
+        otroEl.style.display = 'block';
+        otroEl.focus();
+      } else {
+        otroEl.style.display = 'none';
+        otroEl.value = '';
+      }
+    }
+
+    function getSelectedOcsMotivo() {
+      const selEl = document.getElementById('ocs_motivo_select');
+      if (!selEl) return '';
+      if (selEl.value === '__OTRO__') {
+        return String(document.getElementById('ocs_motivo_otro')?.value || '').trim().toUpperCase();
+      }
+      return String(selEl.value || '').trim().toUpperCase();
+    }
+
     function onChangeOcsObservaciones(val) {
       const txtArea = document.getElementById('ocs_observaciones');
       if (!txtArea) return;
@@ -18198,6 +18249,10 @@ MOTIVO: ${motivoText}`;
       document.getElementById('ocs_siglas').value = `${fechaCambio.slice(0, 4)}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
       document.getElementById('ocs_lugar').value = docReferencia || '';
       document.getElementById('ocs_hora').value = `${hh}:${mi}`;
+      const selMotOcs = document.getElementById('ocs_motivo_select');
+      const otroMotOcs = document.getElementById('ocs_motivo_otro');
+      if (selMotOcs) selMotOcs.value = 'APOYO POR NECESIDAD DEL SERVICIO HASTA NUEVA ORDEN';
+      if (otroMotOcs) { otroMotOcs.style.display = 'none'; otroMotOcs.value = ''; }
       const selObs = document.getElementById('ocs_obs_select');
       if (selObs) selObs.value = 'OPCION_1';
       document.getElementById('ocs_observaciones').value = OCS_OBS_TEXTS.OPCION_1;
@@ -18352,9 +18407,9 @@ MOTIVO: ${motivoText}`;
     }
 
     async function guardarNuevoPersonalConOrden(d, generarOrden = true) {
-      const nroIngresado = String(document.getElementById('ocs_nro').value || '').trim().toUpperCase();
+      const nroIngresado = formatOcsNroOrden(document.getElementById('ocs_nro'));
       if (generarOrden && !nroIngresado) {
-        toast('Por favor ingrese el NRO. DE ORDEN (Ej. 001-2026)', 'warning');
+        toast('Por favor ingrese el NRO. DE ORDEN (Ej. 003)', 'warning');
         document.getElementById('ocs_nro')?.focus();
         return false;
       }
@@ -18364,6 +18419,8 @@ MOTIVO: ${motivoText}`;
       d.docReferencia = String(document.getElementById('ocs_lugar').value || '').trim().toUpperCase();
       d.hora = String(document.getElementById('ocs_hora').value || '').trim();
       d.vacaciones = String(document.getElementById('ocs_vacaciones').value || '').trim().toUpperCase();
+      const motOcsNuevo = getSelectedOcsMotivo();
+      if (motOcsNuevo) d.motivo = motOcsNuevo;
       d.observaciones = String(document.getElementById('ocs_observaciones').value || '').trim().toUpperCase();
 
       d.firmante = getSelectedOcsFirmante();
@@ -18524,19 +18581,21 @@ MOTIVO: ${motivoText}`;
 
     async function ejecutarGuardadoCambioSubunidad(generarOrden) {
       if (!_csOrdenData) return;
-      const nroVal = String(document.getElementById('ocs_nro').value || '').trim().toUpperCase();
+      const nroVal = formatOcsNroOrden(document.getElementById('ocs_nro'));
       if (generarOrden && !nroVal) {
-        toast('Por favor ingrese el NRO. DE ORDEN (Ej. 001-2026)', 'warning');
+        toast('Por favor ingrese el NRO. DE ORDEN (Ej. 003)', 'warning');
         document.getElementById('ocs_nro')?.focus();
         return;
       }
 
+      const motOcsSel = getSelectedOcsMotivo();
       Object.assign(_csOrdenData, {
         nro: nroVal || '',
         siglas: String(document.getElementById('ocs_siglas').value || '').trim().toUpperCase(),
         docReferencia: String(document.getElementById('ocs_lugar').value || '').trim().toUpperCase(),
         hora: String(document.getElementById('ocs_hora').value || '').trim(),
         vacaciones: String(document.getElementById('ocs_vacaciones').value || '').trim().toUpperCase(),
+        motivo: motOcsSel || _csOrdenData.motivo || 'APOYO POR NECESIDAD DEL SERVICIO HASTA NUEVA ORDEN',
         observaciones: String(document.getElementById('ocs_observaciones').value || '').trim().toUpperCase(),
         firmante: getSelectedOcsFirmante()
       });
@@ -18871,7 +18930,7 @@ p { margin:0; }
       if (chkCip) chkCip.checked = docsActuales.includes('CIP');
       if (chkDni) chkDni.checked = docsActuales.includes('DNI');
       if (chkConst) chkConst.checked = docsActuales.includes('CONST. TRAM. CIP');
-      syncCsOficioMotivoInput(currentOficioCambioSubunidadMotivo || _csOrdenData?.motivo || '');
+      syncCsOficioMotivoInput(getSelectedOcsMotivo() || currentOficioCambioSubunidadMotivo || _csOrdenData?.motivo || '');
       const inpVac = document.getElementById('csVacacionesInput');
       if (inpVac) inpVac.value = (typeof currentOficioCambioSubunidadVacaciones !== 'undefined' && currentOficioCambioSubunidadVacaciones) ? currentOficioCambioSubunidadVacaciones : 'NO';
 
