@@ -7332,6 +7332,25 @@
           </div>
         </div>
 
+        <!-- Motivo del Oficio -->
+        <div style="border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; background: #fff;">
+          <label for="csOficioMotivoSelect" style="font-size: 11px; font-weight: bold; color: #334155; display: block; margin-bottom: 4px;">
+            📌 Motivo del Oficio (Puesta a Disposición):
+          </label>
+          <select id="csOficioMotivoSelect" onchange="onChangeCsOficioMotivo(this.value)" style="width: 100%; height: 34px; padding: 2px 8px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 700; color: #0f172a; background: #ffffff; box-sizing: border-box;">
+            <option value="APOYO POR NECESIDAD DEL SERVICIO HASTA NUEVA ORDEN">APOYO POR NECESIDAD DEL SERVICIO HASTA NUEVA ORDEN</option>
+            <option value="APOYO A SU SOLICITUD HASTA NUEVA ORDEN">APOYO A SU SOLICITUD HASTA NUEVA ORDEN</option>
+            <option value="REASIGNACION NECESIDAD DEL SERVICIO">REASIGNACION NECESIDAD DEL SERVICIO</option>
+            <option value="REASIGNACION A SU SOLICITUD">REASIGNACION A SU SOLICITUD</option>
+            <option value="REASIGNADO POR UNION CONYUGAL">REASIGNADO POR UNION CONYUGAL</option>
+            <option value="DESTAQUE POR NECESIDAD DEL SERVICIO">DESTAQUE POR NECESIDAD DEL SERVICIO</option>
+            <option value="DESTAQUE A SU SOLICITUD">DESTAQUE A SU SOLICITUD</option>
+            <option value="ASIGNACION DE CARGOS 2027">ASIGNACION DE CARGOS 2027</option>
+            <option value="__OTRO__">OTRO MOTIVO (ESCRIBIR)...</option>
+          </select>
+          <input type="text" id="csOficioMotivoOtro" placeholder="Escriba otro motivo..." style="display: none; margin-top: 6px; width: 100%; height: 32px; padding: 2px 8px; border-radius: 6px; border: 1px solid #0284c7; font-size: 12px; text-transform: uppercase; font-weight: 600; box-sizing: border-box;" />
+        </div>
+
         <!-- Situación de Vacaciones -->
         <div style="border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; background: #fff;">
           <label for="csVacacionesInput" style="font-size: 11px; font-weight: bold; color: #334155; display: block; margin-bottom: 4px;">
@@ -18848,6 +18867,7 @@ p { margin:0; }
       if (chkCip) chkCip.checked = docsActuales.includes('CIP');
       if (chkDni) chkDni.checked = docsActuales.includes('DNI');
       if (chkConst) chkConst.checked = docsActuales.includes('CONST. TRAM. CIP');
+      syncCsOficioMotivoInput(currentOficioCambioSubunidadMotivo || _csOrdenData?.motivo || '');
       const inpVac = document.getElementById('csVacacionesInput');
       if (inpVac) inpVac.value = (typeof currentOficioCambioSubunidadVacaciones !== 'undefined' && currentOficioCambioSubunidadVacaciones) ? currentOficioCambioSubunidadVacaciones : 'NO';
 
@@ -18890,6 +18910,7 @@ p { margin:0; }
       if (chkCip) chkCip.checked = docsActuales.includes('CIP');
       if (chkDni) chkDni.checked = docsActuales.includes('DNI');
       if (chkConst) chkConst.checked = docsActuales.includes('CONST. TRAM. CIP');
+      syncCsOficioMotivoInput(_csOficioData?.motivo || currentOficioCambioSubunidadMotivo || '');
       const inpVac = document.getElementById('csVacacionesInput');
       if (inpVac) inpVac.value = _csOficioData?.vacaciones || currentOficioCambioSubunidadVacaciones || 'NO';
 
@@ -19020,9 +19041,14 @@ p { margin:0; }
       if (document.getElementById('csDocCip')?.checked) docsSel.push('CIP');
       if (document.getElementById('csDocDni')?.checked) docsSel.push('DNI');
       if (document.getElementById('csDocConstTramite')?.checked) docsSel.push('CONST. TRAM. CIP');
+      const motSelVal = document.getElementById('csOficioMotivoSelect')?.value || '';
+      const motFinal = (motSelVal === '__OTRO__')
+        ? String(document.getElementById('csOficioMotivoOtro')?.value || '').trim().toUpperCase()
+        : String(motSelVal).trim().toUpperCase();
       const vacInput = String(document.getElementById('csVacacionesInput')?.value || 'NO').trim().toUpperCase() || 'NO';
 
       currentOficioCambioSubunidadDocs = docsSel.length > 0 ? docsSel : ['CIP', 'DNI'];
+      if (motFinal) currentOficioCambioSubunidadMotivo = motFinal;
       currentOficioCambioSubunidadVacaciones = vacInput;
 
       currentOficioCambioSubunidadDestinatario = {
@@ -19038,6 +19064,7 @@ p { margin:0; }
           _csOficioData.destinatarioCargo = crg || 'REGPOL HUÁNUCO';
           _csOficioData.destinatario = [grd, nom].filter(Boolean).join(' ');
           _csOficioData.documentosLleva = currentOficioCambioSubunidadDocs;
+          if (currentOficioCambioSubunidadMotivo) _csOficioData.motivo = currentOficioCambioSubunidadMotivo;
           _csOficioData.vacaciones = currentOficioCambioSubunidadVacaciones;
           regenerarOficioCambioSubunidad(false);
           toast('Oficio actualizado con éxito', 'success');
@@ -19057,7 +19084,35 @@ p { margin:0; }
     // ========================================================
     let _csOficioData = null;
     let currentOficioCambioSubunidadDocs = ['CIP', 'DNI'];
+    let currentOficioCambioSubunidadMotivo = 'APOYO POR NECESIDAD DEL SERVICIO HASTA NUEVA ORDEN';
     let currentOficioCambioSubunidadVacaciones = 'NO';
+
+    function onChangeCsOficioMotivo(val) {
+      const otroEl = document.getElementById('csOficioMotivoOtro');
+      if (!otroEl) return;
+      if (val === '__OTRO__') {
+        otroEl.style.display = 'block';
+        otroEl.focus();
+      } else {
+        otroEl.style.display = 'none';
+        otroEl.value = '';
+      }
+    }
+
+    function syncCsOficioMotivoInput(valRaw) {
+      const selEl = document.getElementById('csOficioMotivoSelect');
+      const otroEl = document.getElementById('csOficioMotivoOtro');
+      if (!selEl) return;
+      const valUp = String(valRaw || '').trim().toUpperCase();
+      const matched = Array.from(selEl.options).find(o => o.value !== '__OTRO__' && o.value.toUpperCase() === valUp);
+      if (matched) {
+        selEl.value = matched.value;
+        if (otroEl) { otroEl.style.display = 'none'; otroEl.value = ''; }
+      } else {
+        selEl.value = 'APOYO POR NECESIDAD DEL SERVICIO HASTA NUEVA ORDEN';
+        if (otroEl) { otroEl.style.display = 'none'; otroEl.value = ''; }
+      }
+    }
 
     async function ejecutarGuardadoCambioSubunidadOficio() {
       if (!_csOrdenData) return;
@@ -19143,6 +19198,7 @@ p { margin:0; }
           destinatarioNombre: destNom,
           destinatarioCargo: destCrg,
           documentosLleva: currentOficioCambioSubunidadDocs || ['CIP', 'DNI'],
+          motivo: currentOficioCambioSubunidadMotivo || _csOrdenData.motivo || 'APOYO POR NECESIDAD DEL SERVICIO HASTA NUEVA ORDEN',
           vacaciones: currentOficioCambioSubunidadVacaciones || 'NO',
           firmante: selectedFirmanteOfi || null
         };
