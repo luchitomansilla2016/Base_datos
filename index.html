@@ -7857,6 +7857,7 @@
     const API_PERSONAL = SUPABASE_URL + '/rest/v1/personal_policial';
     const API_REFERIDOS = SUPABASE_URL + '/rest/v1/referidos';
     const API_EN_CURSO = SUPABASE_URL + '/rest/v1/en_curso';
+    const API_CURSOS_REALIZADOS = SUPABASE_URL + '/rest/v1/cursos_realizados';
     const API_DESTACADOS = SUPABASE_URL + '/rest/v1/destacados';
     const API_REASIGNADOS = SUPABASE_URL + '/rest/v1/reasignados';
     const API_DISPONIBILIDAD_RETIRO = SUPABASE_URL + '/rest/v1/disponibilidad_retiro';
@@ -15038,9 +15039,12 @@
           html += `<div class="ficha-list-row${i.cls}"><div class="ficha-list-label">${esc(i.label)}</div><div class="ficha-list-value">${esc(i.val)}</div></div>`;
         });
       });
-      html += '</div>';
+      html += '<div id="fichaCursosRealizadosWrap"></div></div>';
 
       document.getElementById('fichaContent').innerHTML = html;
+      if (!isCurso && !isReferido && cipVal && cipVal !== '—') {
+        loadCursosRealizadosEnFicha(cipVal);
+      }
 
       // Actualizar datos del encabezado y pie de página de impresión oficial
       const efecEl = document.getElementById('fichaPrintEfectivo');
@@ -15072,6 +15076,122 @@
       const ordenBtn = document.getElementById('fichaOrdenBtn');
       if (ordenBtn) ordenBtn.style.display = (!isCurso && !isReferido && currentTable === 'personal' && canEdit()) ? 'inline-block' : 'none';
       document.getElementById('fichaModal').classList.add('open');
+    }
+
+    async function loadCursosRealizadosForCip(cipRaw) {
+      const tbody = document.getElementById('cr_tbody');
+      if (!tbody) return;
+      const cols = canEdit() ? 5 : 4;
+      const cipClean = onlyDigits(cipRaw || '');
+      if (!cipClean) {
+        tbody.innerHTML = `<tr><td colspan="${cols}" style="padding:10px; text-align:center; color:#64748b;">Guarde el efectivo con un CIP válido para registrar cursos realizados.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = `<tr><td colspan="${cols}" style="padding:10px; text-align:center; color:#64748b;">Cargando cursos realizados...</td></tr>`;
+      try {
+        const list = await req(`${API_CURSOS_REALIZADOS}?cip=eq.${encodeURIComponent(cipClean)}&select=*&order=anio_realizado.desc,id.desc`);
+        if (!Array.isArray(list) || list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="${cols}" style="padding:10px; text-align:center; color:#64748b;">No registra cursos realizados aún.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = list.map(c => `
+          <tr style="border-top:1px solid #e2e8f0;">
+            <td style="padding:6px 8px; text-align:center; font-weight:800; color:#0f766e;">${esc(c.anio_realizado || '—')}</td>
+            <td style="padding:6px 8px; font-weight:700; color:#0f172a;">${esc(c.nombre_curso || '—')}</td>
+            <td style="padding:6px 8px; color:#334155;">${esc(c.institucion_escuela || '—')}</td>
+            <td style="padding:6px 8px; color:#334155;">${esc(c.documento_sustento || '—')}</td>
+            ${canEdit() ? `<td style="padding:6px 8px; text-align:center;"><button type="button" onclick="eliminarCursoRealizadoPersonal(${c.id}, '${esc(cipClean)}')" title="Eliminar curso" style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; border-radius:6px; padding:2px 7px; cursor:pointer; font-size:11px; font-weight:700;">🗑️</button></td>` : ''}
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.warn('Error cargando cursos_realizados:', err);
+        tbody.innerHTML = `<tr><td colspan="${cols}" style="padding:10px; text-align:center; color:#b45309;">Tabla <b>cursos_realizados</b> aún no creada en Supabase o sin acceso.</td></tr>`;
+      }
+    }
+
+    async function agregarCursoRealizadoPersonal(e) {
+      if (e) e.preventDefault();
+      if (!canEdit()) return;
+      const cipClean = onlyDigits(document.getElementById('cip')?.value || (current ? firstValue(current, ['CIP', 'cip']) : ''));
+      if (!cipClean || cipClean.length < 6) {
+        toast('El efectivo debe tener un CIP válido para registrar cursos realizados', 'warning');
+        return;
+      }
+      const nombreCurso = String(document.getElementById('cr_nombre_curso')?.value || '').trim().toUpperCase();
+      const anioVal = parseInt(document.getElementById('cr_anio_realizado')?.value, 10);
+      const institucion = String(document.getElementById('cr_institucion')?.value || '').trim().toUpperCase() || null;
+      const documento = String(document.getElementById('cr_documento')?.value || '').trim().toUpperCase() || null;
+
+      if (!nombreCurso) {
+        toast('Ingrese el Nombre del Curso', 'warning');
+        document.getElementById('cr_nombre_curso')?.focus();
+        return;
+      }
+      if (!anioVal || anioVal < 1970 || anioVal > 2100) {
+        toast('Ingrese un Año válido (ej. 2026)', 'warning');
+        document.getElementById('cr_anio_realizado')?.focus();
+        return;
+      }
+
+      const grado = String(document.getElementById('grado')?.value || (current ? firstValue(current, ['GRADO', 'grado']) : '') || '').trim() || null;
+      const nombres = String(document.getElementById('apellidos_y_nombres')?.value || (current ? firstValue(current, ['APELLIDOS Y NOMBRES', 'apellidos_nombres']) : '') || '').trim() || null;
+      const regPor = sessionStorage.getItem('pnp_user_fullname') || sessionStorage.getItem('pnp_user_name') || null;
+
+      const btn = document.getElementById('btnAgregarCursoRealizado');
+      if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
+      try {
+        await req(API_CURSOS_REALIZADOS, {
+          method: 'POST',
+          body: JSON.stringify({
+            cip: cipClean,
+            grado: grado,
+            apellidos_nombres: nombres,
+            nombre_curso: nombreCurso,
+            anio_realizado: anioVal,
+            institucion_escuela: institucion,
+            documento_sustento: documento,
+            registrado_por: regPor
+          })
+        });
+        document.getElementById('cr_nombre_curso').value = '';
+        document.getElementById('cr_institucion').value = '';
+        document.getElementById('cr_documento').value = '';
+        toast('Curso realizado registrado correctamente', 'success');
+        await loadCursosRealizadosForCip(cipClean);
+      } catch (err) {
+        toast('Error al guardar curso realizado: ' + (err.message || err), 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '&#10133; Agregar'; }
+      }
+    }
+
+    async function eliminarCursoRealizadoPersonal(idCurso, cipClean) {
+      if (!canEdit() || !idCurso) return;
+      if (!confirm('¿Eliminar este curso realizado del registro del efectivo?')) return;
+      try {
+        await req(`${API_CURSOS_REALIZADOS}?id=eq.${encodeURIComponent(idCurso)}`, { method: 'DELETE' });
+        toast('Curso realizado eliminado', 'success');
+        await loadCursosRealizadosForCip(cipClean);
+      } catch (err) {
+        toast('Error al eliminar curso: ' + (err.message || err), 'error');
+      }
+    }
+
+    async function loadCursosRealizadosEnFicha(cipRaw) {
+      const wrap = document.getElementById('fichaCursosRealizadosWrap');
+      if (!wrap) return;
+      const cipClean = onlyDigits(cipRaw || '');
+      if (!cipClean) return;
+      try {
+        const list = await req(`${API_CURSOS_REALIZADOS}?cip=eq.${encodeURIComponent(cipClean)}&select=*&order=anio_realizado.desc,id.desc`);
+        if (!Array.isArray(list) || list.length === 0) return;
+        let out = '<div class="ficha-list-section">🎓 Cursos Realizados</div>';
+        list.forEach(c => {
+          const detalle = [c.nombre_curso, c.institucion_escuela ? `(${c.institucion_escuela})` : '', c.documento_sustento ? `· ${c.documento_sustento}` : ''].filter(Boolean).join(' ');
+          out += `<div class="ficha-list-row full"><div class="ficha-list-label">Año ${esc(c.anio_realizado || '—')}</div><div class="ficha-list-value">${esc(detalle)}</div></div>`;
+        });
+        wrap.innerHTML = out;
+      } catch (_) {}
     }
 
     function closeFicha(e) {
@@ -22101,6 +22221,45 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
                 <input type="text" id="formVacObs" placeholder="Detalle adicional..." ${vacDis} style="width:100%; height:34px; padding:4px 8px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; background:#fff; box-sizing:border-box;" />
               </div>
             </div>
+          </div>
+          <div class="form-section" style="grid-column:1/-1">&#127891; CURSOS REALIZADOS POR EL EFECTIVO</div>
+          <div id="sec_cursos_realizados_personal" style="grid-column:1/-1; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:10px;">
+            ${canEdit() ? `
+            <div style="display:grid; grid-template-columns:2fr 95px 1.2fr 1.1fr auto; gap:8px; align-items:end;">
+              <div>
+                <label for="cr_nombre_curso" style="font-size:11px; font-weight:800; color:#0f766e; display:block; margin-bottom:3px;">NOMBRE DEL CURSO *</label>
+                <input type="text" id="cr_nombre_curso" placeholder="Ej. CURSO DE CAPACITACI&Oacute;N EN INVESTIGACI&Oacute;N CRIMINAL..." style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #94a3b8; font-size:12px; font-weight:700; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
+              </div>
+              <div>
+                <label for="cr_anio_realizado" style="font-size:11px; font-weight:800; color:#0f766e; display:block; margin-bottom:3px;">A&Ntilde;O *</label>
+                <input type="number" id="cr_anio_realizado" value="${new Date().getFullYear()}" min="1970" max="2100" style="width:100%; height:34px; padding:4px 6px; border-radius:7px; border:1px solid #94a3b8; font-size:12px; font-weight:800; text-align:center; background:#fff; box-sizing:border-box;" />
+              </div>
+              <div>
+                <label for="cr_institucion" style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:3px;">ESCUELA / ENTIDAD (OPC.)</label>
+                <input type="text" id="cr_institucion" placeholder="Ej. ESCNFPP / REGPOL..." style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
+              </div>
+              <div>
+                <label for="cr_documento" style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:3px;">DOC. / DIPLOMA (OPC.)</label>
+                <input type="text" id="cr_documento" placeholder="Ej. RD N&deg; / CONSTANCIA..." style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
+              </div>
+              <button type="button" id="btnAgregarCursoRealizado" onclick="agregarCursoRealizadoPersonal(event)" class="primary" style="height:34px; padding:0 12px; font-size:12px; font-weight:800; border-radius:7px; background:linear-gradient(135deg, #0f766e, #0b5a3c); white-space:nowrap;">&#10133; Agregar</button>
+            </div>` : ''}
+            <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px; background:#fff;">
+              <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                <thead>
+                  <tr style="background:#f1f5f9; color:#334155; text-align:left;">
+                    <th style="padding:6px 8px; width:64px; text-align:center;">A&Ntilde;O</th>
+                    <th style="padding:6px 8px;">NOMBRE DEL CURSO</th>
+                    <th style="padding:6px 8px;">ESCUELA / ENTIDAD</th>
+                    <th style="padding:6px 8px;">DOC. / DIPLOMA</th>
+                    ${canEdit() ? '<th style="padding:6px 8px; width:56px; text-align:center;">ACC.</th>' : ''}
+                  </tr>
+                </thead>
+                <tbody id="cr_tbody">
+                  <tr><td colspan="${canEdit() ? 5 : 4}" style="padding:10px; text-align:center; color:#64748b;">Sin cursos registrados.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>`;
       }
 
@@ -27998,6 +28157,7 @@ REGLAS CRÍTICAS:
         const cipParaVac = current ? firstValue(current, ['cip', 'CIP']) : '';
         const anioParaVac = document.getElementById('formVacAnio')?.value || getDefaultVacacionesYear();
         loadFormVacacionesForCip(cipParaVac, anioParaVac);
+        loadCursosRealizadosForCip(cipParaVac);
       }
 
       document.getElementById('modal').classList.add('open');
