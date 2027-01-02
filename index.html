@@ -14465,7 +14465,9 @@
       } else {
         const tbody = document.getElementById('tbody');
         if (tbody) {
-          tbody.innerHTML = filtered.map(r => {
+          window._personalRenderSeq = (window._personalRenderSeq || 0) + 1;
+          const mySeq = window._personalRenderSeq;
+          const buildRowHtml = (r) => {
             const rawId = (r._rowId !== undefined && r._rowId !== null && r._rowId !== '') ? r._rowId : ((r.id !== undefined && r.id !== null && r.id !== '') ? r.id : firstValue(r, ['CIP', 'cip']));
             return `
             <tr class="data-row" onclick="openForm('${esc(rawId)}')">
@@ -14473,7 +14475,27 @@
               <td>${esc(firstValue(r, ['unidad_de_origen', 'UNIDAD DE ORIGEN']))}</td><td>${esc(firstValue(r, ['lista_de_revista', 'LISTA DE REVISTA']))}</td><td>${esc(formatDateDisplay(firstValue(r, ['fecha_de_incorporacion', 'FECHA INCORPORACIÓN'])))}</td>
               <td>${esc(tiempoTranscurrido(firstValue(r, ['fecha_de_incorporacion', 'FECHA INCORPORACIÓN'])))}</td><td>${renderSituacionBadge(firstValue(r, ['situacion_actual', 'SITUACIÓN ACTUAL']), true, firstValue(r, ['CIP', 'cip']) || rawId)}</td><td>${esc(firstValue(r, ['condicion', 'CONDICIÓN']))}</td><td>${observacionButton(getObservacionEfectivo(r))}</td>
             </tr>`;
-          }).join('');
+          };
+
+          const FIRST_BATCH = 150;
+          const CHUNK_SIZE = 250;
+          if (filtered.length <= FIRST_BATCH) {
+            tbody.innerHTML = filtered.map(buildRowHtml).join('');
+          } else {
+            tbody.innerHTML = filtered.slice(0, FIRST_BATCH).map(buildRowHtml).join('');
+            let offset = FIRST_BATCH;
+            const appendNextChunk = () => {
+              if (mySeq !== window._personalRenderSeq) return;
+              if (offset >= filtered.length) return;
+              const chunkHtml = filtered.slice(offset, offset + CHUNK_SIZE).map(buildRowHtml).join('');
+              tbody.insertAdjacentHTML('beforeend', chunkHtml);
+              offset += CHUNK_SIZE;
+              if (offset < filtered.length) {
+                requestAnimationFrame(appendNextChunk);
+              }
+            };
+            requestAnimationFrame(appendNextChunk);
+          }
         }
       }
     }
@@ -30203,19 +30225,25 @@ REGLAS CRÍTICAS:
         }
       });
 
-      // 3. Consulta periódica automática cada 3 segundos para detectar solicitudes desde celulares
-      setInterval(loadSolicitudesData, 3000);
+      // 3. Consulta periódica optimizada cada 30 segundos (solo si la pestaña está visible)
+      setInterval(() => {
+        if (!document.hidden && !document.querySelector('.modal.open')) {
+          loadSolicitudesData();
+        }
+      }, 30000);
     }
 
     // Inicialización y Listeners
     let _vacLazySearchTimer = null;
+    let _searchDebounceTimer = null;
     document.getElementById('q')?.addEventListener('input', function() {
       if ((currentTable === 'vacaciones' || currentTable === 'cambio_subunidad') && (!rows || rows.length === 0) && this.value.trim().length >= 2) {
         clearTimeout(_vacLazySearchTimer);
         _vacLazySearchTimer = setTimeout(() => { loadData(); }, 250);
         return;
       }
-      render();
+      clearTimeout(_searchDebounceTimer);
+      _searchDebounceTimer = setTimeout(() => { render(); }, 110);
     });
     document.getElementById('filterModuloEstado')?.addEventListener('change', function() {
       if (currentTable === 'vacaciones' || currentTable === 'cambio_subunidad') {
@@ -30252,12 +30280,20 @@ REGLAS CRÍTICAS:
       loadData();
       loadSolicitudesData();
     }
-    async function refreshDataSilent() {
+    let _lastSilentRefreshTs = 0;
+    let _silentRefreshInFlight = false;
+    async function refreshDataSilent(force = false) {
       try {
         if (document.hidden) return;
         if (sessionStorage.getItem('pnp_logged') !== '1') return;
+        if (_silentRefreshInFlight) return;
+        const nowTs = Date.now();
+        if (!force && (nowTs - _lastSilentRefreshTs < 15000)) return;
         const anyModalOpen = document.querySelector('.modal.open');
         if (anyModalOpen) return;
+        if (document.activeElement && document.activeElement.id === 'q') return;
+        _silentRefreshInFlight = true;
+        _lastSilentRefreshTs = nowTs;
         const tableSnapshot = currentTable;
         const cfg = tableConfig(tableSnapshot);
         const apiSnapshot = cfg.api;
@@ -30324,11 +30360,14 @@ REGLAS CRÍTICAS:
         ordenarRegistros(rows);
         render();
       } catch (_) {}
+      finally {
+        _silentRefreshInFlight = false;
+      }
     }
 
-    window.addEventListener('focus', () => { refreshDataSilent(); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDataSilent(); });
-    setInterval(refreshDataSilent, 20000);
+    window.addEventListener('focus', () => { refreshDataSilent(false); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDataSilent(false); });
+    setInterval(() => refreshDataSilent(false), 60000);
 
     initQrBroadcastListener();
   </script>
