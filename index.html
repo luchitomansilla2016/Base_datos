@@ -17322,6 +17322,71 @@ MOTIVO: ${motivoText}`;
       _actualizarPlaceholderOdpDocRef();
     }
 
+    let _odpDrivePollTimer = null;
+    let _odpDriveLastNum = '';
+
+    function stopOdpDrivePolling() {
+      if (_odpDrivePollTimer) {
+        clearInterval(_odpDrivePollTimer);
+        _odpDrivePollTimer = null;
+      }
+    }
+
+    async function cargarSiguienteNroOdpDesdeDrive(silent = false) {
+      const url = getDriveOrdIncorpWebAppUrl();
+      const stEl = document.getElementById('odp_drive_status');
+      if (!url) {
+        if (stEl) stEl.textContent = '';
+        return null;
+      }
+      const tipo = (_ordenDirectaModo === 'REINCORPORACION') ? 'REINCORPORACION' : 'INCORPORACION';
+      if (!silent && stEl) {
+        stEl.style.color = '#0369a1';
+        stEl.textContent = '⏳ Consultando Drive...';
+      }
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const resp = await fetch(`${url}${sep}action=next&tipo=${encodeURIComponent(tipo)}&_t=${Date.now()}`, { cache: 'no-store' });
+        const data = await resp.json();
+        if (data && data.ok && data.nextPadded) {
+          const fmt = formatOcsNroOrden(data.nextPadded);
+          const nroEl = document.getElementById('odp_nro');
+          if (nroEl && (!silent || !nroEl.value.trim() || nroEl.value.trim() === _odpDriveLastNum || document.activeElement !== nroEl)) {
+            nroEl.value = fmt;
+          }
+          _odpDriveLastNum = fmt;
+          if (stEl) {
+            const horaAct = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+            stEl.style.color = '#047857';
+            stEl.textContent = `✓ Drive (${data.sheetName || tipo}): N° ${fmt} (${horaAct})`;
+          }
+          return fmt;
+        }
+        throw new Error((data && data.error) || 'Respuesta inválida de Drive');
+      } catch (err) {
+        if (!silent && stEl) {
+          stEl.style.color = '#b45309';
+          stEl.textContent = '⚠ Drive no respondió (manual)';
+        }
+        return null;
+      }
+    }
+
+    function startOdpDrivePolling() {
+      stopOdpDrivePolling();
+      if (!getDriveOrdIncorpWebAppUrl()) return;
+      _odpDrivePollTimer = setInterval(() => {
+        const modal = document.getElementById('ordenDirectaPersonalModal');
+        if (!modal || !modal.classList.contains('open')) {
+          stopOdpDrivePolling();
+          return;
+        }
+        if (document.visibilityState === 'visible') {
+          cargarSiguienteNroOdpDesdeDrive(true);
+        }
+      }, 5000);
+    }
+
     async function openOrdenDirectaFromForm(modo = 'INCORPORACION', e) {
       if (e) e.preventDefault();
       if (!current) {
@@ -17351,8 +17416,8 @@ MOTIVO: ${motivoText}`;
       const subEl = document.getElementById('odpModalSub');
       if (subEl) {
         subEl.textContent = isReinc
-          ? 'Para retorno de Permiso, Vacaciones, Comisión, Licencia, Descanso Médico, etc. (2 copias en 1 hoja A4)'
-          : 'Sincronizada con el Numerador Drive ORD. INCORPORACIÓN (2 copias en 1 hoja A4)';
+          ? 'Sincronizada con Drive (ORD. REINCORPORACIÓN) · Permiso, Vacaciones, Comisión, Licencia, etc.'
+          : 'Sincronizada con Drive (ORD. INCORPORACIÓN) · 2 copias en 1 hoja A4';
       }
 
       document.getElementById('odpResumenEf').innerHTML = `
@@ -17429,27 +17494,15 @@ MOTIVO: ${motivoText}`;
 
       document.getElementById('ordenDirectaPersonalModal').classList.add('open');
 
-      if (!isReinc && getDriveOrdIncorpWebAppUrl()) {
-        const stEl = document.getElementById('odp_drive_status');
-        if (stEl) { stEl.style.color = '#0369a1'; stEl.textContent = '⏳ Consultando Drive...'; }
-        try {
-          const url = getDriveOrdIncorpWebAppUrl();
-          const sep = url.includes('?') ? '&' : '?';
-          const resp = await fetch(`${url}${sep}action=next&_t=${Date.now()}`, { cache: 'no-store' });
-          const data = await resp.json();
-          if (data && data.ok && data.nextPadded) {
-            const fmt = formatOcsNroOrden(data.nextPadded);
-            document.getElementById('odp_nro').value = fmt;
-            if (stEl) { stEl.style.color = '#047857'; stEl.textContent = `✓ Drive en vivo: siguiente N° ${fmt}`; }
-          }
-        } catch (_) {
-          if (stEl) { stEl.style.color = '#b45309'; stEl.textContent = '⚠ Drive no respondió (manual)'; }
-        }
+      if (getDriveOrdIncorpWebAppUrl()) {
+        cargarSiguienteNroOdpDesdeDrive(false);
+        startOdpDrivePolling();
       }
     }
 
     function closeOrdenDirectaModal(e) {
       if (e) e.preventDefault();
+      stopOdpDrivePolling();
       document.getElementById('ordenDirectaPersonalModal').classList.remove('open');
     }
 
@@ -17460,7 +17513,7 @@ MOTIVO: ${motivoText}`;
 
       const isReinc = (_ordenDirectaModo === 'REINCORPORACION');
       let nroVal = formatOcsNroOrden(document.getElementById('odp_nro'));
-      const tieneDriveSync = !isReinc && Boolean(getDriveOrdIncorpWebAppUrl());
+      const tieneDriveSync = Boolean(getDriveOrdIncorpWebAppUrl());
       if (!nroVal && !tieneDriveSync) {
         toast('Por favor ingrese el NRO. DE ORDEN (Ej. 001)', 'warning');
         document.getElementById('odp_nro')?.focus();
@@ -17524,12 +17577,13 @@ MOTIVO: ${motivoText}`;
       try {
         if (tieneDriveSync) {
           try {
-            const driveRes = await registrarOrdIncorpEnDrive(_csOrdenData);
+            const tipoDrive = isReinc ? 'REINCORPORACION' : 'INCORPORACION';
+            const driveRes = await registrarOrdIncorpEnDrive(_csOrdenData, tipoDrive);
             if (driveRes && driveRes.numPadded) {
               nroVal = formatOcsNroOrden(driveRes.numPadded);
               _csOrdenData.nro = nroVal;
               document.getElementById('odp_nro').value = nroVal;
-              toast(`✓ Registrado en Drive (ORD. INCORPORACIÓN) con N° ${nroVal}`, 'success');
+              toast(`✓ Registrado en Drive (${driveRes.sheetName || tipoDrive}) con N° ${nroVal}`, 'success');
             }
           } catch (errDrive) {
             toast('No se pudo sincronizar con Drive: ' + (errDrive.message || errDrive), 'warning');
@@ -18665,15 +18719,16 @@ MOTIVO: ${motivoText}`;
       }
     }
 
-    async function registrarOrdIncorpEnDrive(ordenData) {
+    async function registrarOrdIncorpEnDrive(ordenData, tipoOpt = 'INCORPORACION') {
       const url = getDriveOrdIncorpWebAppUrl();
       if (!url) return null;
+      const tipo = String(tipoOpt || 'INCORPORACION').trim().toUpperCase();
 
       // Respetar Modo Prueba (CIP 99999999): no escribe nada en Google Sheets
       const cipTest = String(ordenData?.cip || '').trim();
       const nomTest = String(ordenData?.claseNombre || ordenData?.nombres || '').toUpperCase();
       if (cipTest === TEST_DEMO_CIP || nomTest.includes(TEST_DEMO_NAME)) {
-        toast('🧪 MODO PRUEBA: No se registró fila en la hoja ORD. INCORPORACIÓN de Drive.', 'info');
+        toast(`🧪 MODO PRUEBA: No se registró fila en la hoja ORD. ${tipo === 'REINCORPORACION' ? 'REINCORPORACIÓN' : 'INCORPORACIÓN'} de Drive.`, 'info');
         return null;
       }
 
@@ -18687,6 +18742,7 @@ MOTIVO: ${motivoText}`;
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'registrar',
+          tipo: tipo,
           descripcion: descripcion,
           destino: destinoCorto,
           motivo: motivo,

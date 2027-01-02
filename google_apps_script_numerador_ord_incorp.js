@@ -1,38 +1,38 @@
 /**
  * =========================================================================================
  * POLICÍA NACIONAL DEL PERÚ - REGIÓN POLICIAL HUÁNUCO
- * NUMERADOR AUTOMÁTICO EN GOOGLE DRIVE: HOJA "ORD. INCORPORACIÓN"
+ * NUMERADOR AUTOMÁTICO EN GOOGLE DRIVE:
+ *   - HOJA "ORD. INCORPORACIÓN" (tipo = INCORPORACION)
+ *   - HOJA "ORD. REINCORPORACIÓN" (tipo = REINCORPORACION)
  * Spreadsheet: FOMULARIO DE REGISTRO DE DOC 2027
  * ID: 1e7fy6tDVxgOvRxvwcEs6ahLVYl2c1f_m5CK_FkQ9J9c
  * =========================================================================================
  *
- * INSTRUCCIONES DE INSTALACIÓN (SOLO 1 VEZ):
- * 1. Abrir el Google Sheet "FOMULARIO DE REGISTRO DE DOC 2027"
- * 2. Ir al menú: Extensiones -> Apps Script
- * 3. Crear un archivo nuevo (+) llamado "NumeradorOrdIncorp" y pegar TODO este código.
- * 4. Clic en "Implementar" -> "Nueva implementación"
- *    - Tipo: "Aplicación web"
- *    - Ejecutar como: "Yo"
- *    - Quién tiene acceso: "Cualquier persona"
- * 5. Autorizar los permisos y copiar la URL generada (termina en /exec).
- * 6. Pegar esa URL en el sistema web (botón "🔗 Numerador Drive" junto a NRO. DE ORDEN).
+ * CÓMO ACTUALIZAR SIN CAMBIAR LA URL:
+ * 1. Abrir Apps Script en el Google Sheet "FOMULARIO DE REGISTRO DE DOC 2027"
+ * 2. Reemplazar TODO el código de "NumeradorOrdIncorp" por este archivo y Guardar.
+ * 3. Clic en "Implementar" -> "Administrar implementaciones" -> icono lápiz (✏️)
+ *    -> Versión: "Nueva versión" -> "Implementar".
+ *    (Mantiene exactamente la misma URL /exec ya conectada en el sistema).
  * =========================================================================================
  */
 
-const ORD_INCORP_SHEET_NAME = "ORD. INCORPORACIÓN";
 const ORD_INCORP_START_ROW = 4; // Filas 1-3 son encabezados
 
-function _getOrdIncorpSheet() {
+function _getOrdenSheetByTipo(tipoRaw) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(ORD_INCORP_SHEET_NAME);
-  if (!sheet) {
-    // Fallback sin tilde por si cambia el nombre de la pestaña
-    sheet = ss.getSheetByName("ORD. INCORPORACION") || ss.getSheetByName("ORD.INCORPORACION");
+  const t = String(tipoRaw || "INCORPORACION").trim().toUpperCase();
+  const esReinc = t.indexOf("REINC") !== -1;
+
+  const candidates = esReinc
+    ? ["ORD. REINCORPORACIÓN", "ORD. REINCORPORACION", "ORD.REINCORPORACION", "ORD.REINCORPORACIÓN"]
+    : ["ORD. INCORPORACIÓN", "ORD. INCORPORACION", "ORD.INCORPORACION", "ORD.INCORPORACIÓN"];
+
+  for (let i = 0; i < candidates.length; i++) {
+    const s = ss.getSheetByName(candidates[i]);
+    if (s) return s;
   }
-  if (!sheet) {
-    throw new Error('No se encontró la hoja "' + ORD_INCORP_SHEET_NAME + '"');
-  }
-  return sheet;
+  throw new Error('No se encontró la hoja para tipo "' + t + '" (' + candidates[0] + ')');
 }
 
 function _pad3(n) {
@@ -40,7 +40,17 @@ function _pad3(n) {
   return String(num).padStart(3, "0");
 }
 
-function _calcularSiguienteOrdIncorp(sheet) {
+function _formatFechaPeruCorta() {
+  const meses = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SET", "OCT", "NOV", "DIC"];
+  const tz = "America/Lima";
+  const now = new Date();
+  const dd = Utilities.formatDate(now, tz, "dd");
+  const mm = parseInt(Utilities.formatDate(now, tz, "MM"), 10) - 1;
+  const yyyy = Utilities.formatDate(now, tz, "yyyy");
+  return dd + (meses[mm] || "ENE") + yyyy;
+}
+
+function _calcularSiguienteOrden(sheet) {
   const lastRow = sheet.getLastRow();
   let maxNum = 0;
   let nextRow = ORD_INCORP_START_ROW;
@@ -96,14 +106,16 @@ function _jsonOut(obj) {
 }
 
 /**
- * GET ?action=next  -> Devuelve el siguiente número correlativo disponible (sin escribir fila)
+ * GET ?action=next&tipo=INCORPORACION | REINCORPORACION
  */
 function doGet(e) {
   try {
-    const sheet = _getOrdIncorpSheet();
-    const info = _calcularSiguienteOrdIncorp(sheet);
+    const tipo = (e && e.parameter && e.parameter.tipo) ? e.parameter.tipo : "INCORPORACION";
+    const sheet = _getOrdenSheetByTipo(tipo);
+    const info = _calcularSiguienteOrden(sheet);
     return _jsonOut({
       ok: true,
+      tipo: String(tipo).toUpperCase(),
       sheetName: sheet.getName(),
       nextRow: info.nextRow,
       nextNum: info.nextNum,
@@ -115,17 +127,7 @@ function doGet(e) {
 }
 
 /**
- * POST -> Reserva el correlativo con LockService, escribe la fila en ORD. INCORPORACIÓN
- *         y devuelve el número asignado (3 cifras) para colocarlo en la Orden de Incorporación.
- *
- * Columnas de ORD. INCORPORACIÓN:
- *   Col A (1): N° DE REGISTRO
- *   Col B (2): FECHA
- *   Col C (3): DESCRIPCION (GRADO Y APELLIDOS Y NOMBRES DEL EFECTIVO)
- *   Col D (4): DESTINO (SOLO LA PARTE DESPUES DE REGPOL HUANUCO)
- *   Col E (5): MOTIVO (MOTIVO DE LA ORDEN DE INCORPORACION)
- *   Col F (6): QUIEN FORMULA - GRADO
- *   Col G (7): QUIEN FORMULA - APELLIDOS Y NOMBRES
+ * POST { action: "registrar", tipo: "INCORPORACION" | "REINCORPORACION", descripcion, destino, motivo, usuario_grado, usuario_nombres }
  */
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -133,18 +135,18 @@ function doPost(e) {
     lock.waitLock(15000);
     const rawBody = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
     const data = JSON.parse(rawBody);
+    const tipo = String(data.tipo || "INCORPORACION").trim().toUpperCase();
 
-    const sheet = _getOrdIncorpSheet();
-    const info = _calcularSiguienteOrdIncorp(sheet);
+    const sheet = _getOrdenSheetByTipo(tipo);
+    const info = _calcularSiguienteOrden(sheet);
 
-    const fechaStr = Utilities.formatDate(new Date(), "America/Lima", "dd/MM/yyyy");
+    const fechaStr = _formatFechaPeruCorta();
     const descripcion = String(data.descripcion || "").trim().toUpperCase();
     const destinoCorto = _extraerDestinoCorto(data.destino || "");
     const motivo = String(data.motivo || "").trim().toUpperCase();
     const usuarioGrado = String(data.usuario_grado || "").trim().toUpperCase();
     const usuarioNombres = String(data.usuario_nombres || "").trim().toUpperCase();
 
-    // Escribir fila completa (A..G) respetando formato de 3 cifras como texto en Col A
     const rowRange = sheet.getRange(info.nextRow, 1, 1, 7);
     sheet.getRange(info.nextRow, 1).setNumberFormat("@");
     rowRange.setValues([[
@@ -160,6 +162,7 @@ function doPost(e) {
 
     return _jsonOut({
       ok: true,
+      tipo: tipo,
       sheetName: sheet.getName(),
       row: info.nextRow,
       num: info.nextNum,
