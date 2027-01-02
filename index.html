@@ -18170,7 +18170,39 @@ MOTIVO: ${motivoText}`;
       return { grado: '', apellidos_nombres: full };
     }
 
-    async function cargarSiguienteNroOrdIncorpDesdeDrive() {
+    let _driveOrdIncorpPollTimer = null;
+    let _driveOrdIncorpLastNum = '';
+
+    function stopDriveOrdIncorpPolling() {
+      if (_driveOrdIncorpPollTimer) {
+        clearInterval(_driveOrdIncorpPollTimer);
+        _driveOrdIncorpPollTimer = null;
+      }
+    }
+
+    function startDriveOrdIncorpPolling() {
+      stopDriveOrdIncorpPolling();
+      if (!getDriveOrdIncorpWebAppUrl()) return;
+      _driveOrdIncorpPollTimer = setInterval(() => {
+        const modal = document.getElementById('opcionesGuardarCambioSubunidadModal');
+        if (!modal || !modal.classList.contains('open')) {
+          stopDriveOrdIncorpPolling();
+          return;
+        }
+        if (document.visibilityState === 'visible') {
+          cargarSiguienteNroOrdIncorpDesdeDrive(true);
+        }
+      }, 5000);
+    }
+
+    window.addEventListener('focus', () => {
+      const modal = document.getElementById('opcionesGuardarCambioSubunidadModal');
+      if (modal && modal.classList.contains('open') && getDriveOrdIncorpWebAppUrl()) {
+        cargarSiguienteNroOrdIncorpDesdeDrive(true);
+      }
+    });
+
+    async function cargarSiguienteNroOrdIncorpDesdeDrive(silent = false) {
       const url = getDriveOrdIncorpWebAppUrl();
       const stEl = document.getElementById('ocs_drive_status');
       const linkEl = document.getElementById('ocsDriveSyncLink');
@@ -18180,7 +18212,7 @@ MOTIVO: ${motivoText}`;
         return null;
       }
       if (linkEl) linkEl.textContent = '🔗 Drive ✓';
-      if (stEl) {
+      if (!silent && stEl) {
         stEl.style.color = '#0369a1';
         stEl.textContent = '⏳ Consultando Drive...';
       }
@@ -18189,18 +18221,24 @@ MOTIVO: ${motivoText}`;
         const resp = await fetch(`${url}${sep}action=next&_t=${Date.now()}`, { cache: 'no-store' });
         const data = await resp.json();
         if (data && data.ok && data.nextPadded) {
+          const formatted = formatOcsNroOrden(data.nextPadded);
           const nroEl = document.getElementById('ocs_nro');
-          if (nroEl) nroEl.value = formatOcsNroOrden(data.nextPadded);
-          if (stEl) {
-            stEl.style.color = '#047857';
-            stEl.textContent = `✓ Drive: siguiente N° ${data.nextPadded}`;
+          // Actualizar el campo si está vacío, si cambió en Drive, o si el usuario no está escribiendo otro número manualmente
+          if (nroEl && (!silent || !nroEl.value.trim() || nroEl.value.trim() === _driveOrdIncorpLastNum || document.activeElement !== nroEl)) {
+            nroEl.value = formatted;
           }
-          return data.nextPadded;
+          _driveOrdIncorpLastNum = formatted;
+          if (stEl) {
+            const horaAct = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+            stEl.style.color = '#047857';
+            stEl.textContent = `✓ Drive en vivo: N° ${formatted} (${horaAct})`;
+          }
+          return formatted;
         }
         throw new Error((data && data.error) || 'Respuesta inválida de Drive');
       } catch (err) {
         console.warn('Error consultando numerador Drive (ORD. INCORPORACIÓN):', err);
-        if (stEl) {
+        if (!silent && stEl) {
           stEl.style.color = '#b45309';
           stEl.textContent = '⚠ Drive no respondió (manual)';
         }
@@ -18375,7 +18413,8 @@ MOTIVO: ${motivoText}`;
       const hh = String(now.getHours()).padStart(2, '0');
       const mi = String(now.getMinutes()).padStart(2, '0');
       document.getElementById('ocs_nro').value = '';
-      cargarSiguienteNroOrdIncorpDesdeDrive();
+      cargarSiguienteNroOrdIncorpDesdeDrive(false);
+      startDriveOrdIncorpPolling();
       document.getElementById('ocs_siglas').value = `${fechaCambio.slice(0, 4)}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
       document.getElementById('ocs_lugar').value = docReferencia || '';
       document.getElementById('ocs_hora').value = `${hh}:${mi}`;
@@ -18533,7 +18572,8 @@ MOTIVO: ${motivoText}`;
         <div><b>Doc. Sustento:</b> ${esc(_csOrdenData.docReferencia || '\u2014')}</div>`;
 
       document.getElementById('opcionesGuardarCambioSubunidadModal').classList.add('open');
-      cargarSiguienteNroOrdIncorpDesdeDrive();
+      cargarSiguienteNroOrdIncorpDesdeDrive(false);
+      startDriveOrdIncorpPolling();
       setTimeout(() => { ocsNroEl.focus(); }, 150);
     }
 
@@ -18707,6 +18747,7 @@ MOTIVO: ${motivoText}`;
     }
 
     function cerrarOpcionesGuardarCambioSubunidad() {
+      stopDriveOrdIncorpPolling();
       document.getElementById('opcionesGuardarCambioSubunidadModal').classList.remove('open');
     }
 
