@@ -3725,7 +3725,7 @@
         <div id="comisariasFilterPanel" style="display:none; flex-direction:column; gap:10px; background:linear-gradient(180deg, #fffbeb 0%, #ffffff 100%); border:1.5px solid #f59e0b; border-radius:12px; padding:12px 14px; margin-bottom:12px; box-shadow:0 3px 10px rgba(245, 158, 11, 0.12);"></div>
         <div id="status" class="table-status-bar">Cargando...</div>
 
-        <section class="card">
+        <section id="mainTableCard" class="card">
           <div class="table-wrap">
             <table>
               <thead><tr></tr></thead>
@@ -3733,6 +3733,91 @@
             </table>
           </div>
           <div id="mobileCards" class="mobile-cards"></div>
+        </section>
+
+        <!-- Vista Integrada Pantalla Completa: Módulo CURSOS -->
+        <section id="cursosModuleView" style="display:none; flex-direction:column; gap:10px;" tabindex="0" onpaste="handleBcAiPasteEvent(event)">
+          <!-- Barra principal (mismo estilo limpio que PERSONAL) -->
+          <div class="toolbar" style="margin-bottom:0; flex-wrap:wrap; gap:8px;">
+            <input type="text" id="bc_search_input" placeholder="BUSCAR POR CIP, APELLIDOS Y NOMBRES O COINCIDENCIA DEL NOMBRE DEL CURSO..." oninput="onBuscadorCursosInput()" onkeydown="if(event.key==='Enter'){event.preventDefault(); buscarCursosEnServidor();}" style="flex:1; min-width:260px;" />
+            <select id="bc_search_mode" onchange="buscarCursosEnServidor()" class="module-select" style="display:inline-block; min-width:165px;">
+              <option value="ALL">TODO (CIP / NOMBRES / CURSO)</option>
+              <option value="CURSO">SOLO NOMBRE DEL CURSO</option>
+              <option value="CIP">SOLO CIP</option>
+              <option value="NOMBRE">SOLO APELLIDOS Y NOMBRES</option>
+            </select>
+            <button type="button" class="primary" onclick="buscarCursosEnServidor()">🔍 Buscar</button>
+            <button type="button" class="secondary" onclick="limpiarBuscadorCursos()">Limpiar</button>
+            <button type="button" class="secondary" onclick="exportarBuscadorCursosExcel()" style="border-color:#0b5a3c; color:#0b5a3c; font-weight:800;">📥 Exportar Excel</button>
+            <button type="button" id="bc_btn_carga_masiva" class="secondary role-editor" onclick="openCursosMasivosModal(event)" style="border-color:#0f766e; color:#0f766e; background:#f0fdfa; font-weight:800;">🎓 Cursos Masivos (Excel)</button>
+          </div>
+
+          <!-- Filtros rápidos + Importación IA desde captura -->
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.92); border:1px solid #dfe7dc; border-radius:10px; padding:8px 12px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <select id="bc_filter_tipo" onchange="buscarCursosEnServidor()" style="height:32px; padding:2px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:11.5px; font-weight:700; background:#ffffff;">
+                <option value="">Tipo: Todos</option>
+                <option value="INSTITUCIONAL">INSTITUCIONAL</option>
+                <option value="AFIN">AFIN</option>
+                <option value="EXTERNO">EXTERNO</option>
+              </select>
+              <select id="bc_filter_situacion" onchange="buscarCursosEnServidor()" style="height:32px; padding:2px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:11.5px; font-weight:700; background:#ffffff;">
+                <option value="">Situación: Todas</option>
+                <option value="CAPACITACION">CAPACITACION</option>
+                <option value="ESPECIALIZACION">ESPECIALIZACION</option>
+                <option value="CERT. O CONST.">CERT. O CONST.</option>
+                <option value="TITULO PNP">TITULO PNP</option>
+                <option value="PERFECCIONAMIENTO">PERFECCIONAMIENTO</option>
+                <option value="DIPLOMADO">DIPLOMADO</option>
+                <option value="MAESTRIA">MAESTRIA</option>
+                <option value="OTRO">OTRO</option>
+              </select>
+              <select id="bc_filter_anio" onchange="buscarCursosEnServidor()" style="height:32px; padding:2px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:11.5px; font-weight:700; background:#ffffff;">
+                <option value="">Año: Todos</option>
+              </select>
+            </div>
+            <div id="bc_ai_paste_zone" class="role-editor" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <span style="font-size:11px; font-weight:800; color:#0369a1;">✨ Captura IA:</span>
+              <button type="button" onclick="pegarCapturaCursosEnBuscador(event)" style="background:#ffffff; color:#0369a1; border:1px solid #7dd3fc; border-radius:6px; padding:4px 9px; font-size:11.5px; font-weight:800; cursor:pointer;">📋 Pegar (Ctrl+V)</button>
+              <button type="button" onclick="document.getElementById('bcAiFileInput')?.click()" style="background:#ffffff; color:#047857; border:1px solid #6ee7b7; border-radius:6px; padding:4px 9px; font-size:11.5px; font-weight:800; cursor:pointer;">📁 Subir Imagen</button>
+              <button type="button" onclick="capturarPantallaCursosEnBuscador(event)" style="background:#ffffff; color:#7c3aed; border:1px solid #ddd6fe; border-radius:6px; padding:4px 9px; font-size:11.5px; font-weight:800; cursor:pointer;">📷 Capturar Pantalla</button>
+              <button type="button" onclick="openAiKeyConfigModal()" style="background:#ffffff; color:#b45309; border:1px solid #fde68a; border-radius:6px; padding:4px 9px; font-size:11.5px; font-weight:800; cursor:pointer;">🔑 Clave Gemini</button>
+              <input type="file" id="bcAiFileInput" accept="image/*" style="display:none;" onchange="handleBcAiFileChange(event)" />
+            </div>
+            <div id="bc_ai_status" style="width:100%; font-size:11.5px; font-weight:700; color:#0369a1; display:none;"></div>
+            <div id="bc_ai_preview_box" style="width:100%; display:none; margin-top:4px; background:#ffffff; border:1px solid #bae6fd; border-radius:8px; padding:8px 10px;"></div>
+          </div>
+
+          <!-- Estado inicial vacío (mismo estilo de barra limpia que PERSONAL) -->
+          <div id="bc_empty_prompt" class="table-status-bar">Escriba un CIP, Apellidos y Nombres o parte del Nombre del Curso (o elija un filtro) para ver las coincidencias.</div>
+
+          <!-- Resumen de resultados (oculto hasta buscar) -->
+          <div id="bc_stats_bar" class="table-status-bar" style="display:none; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;"></div>
+
+          <!-- Tabla de resultados integrada (oculta hasta buscar) -->
+          <section id="bc_results_wrap" class="card" style="display:none;">
+            <div class="table-wrap" style="max-height:calc(100vh - 280px); overflow:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="text-align:center; width:36px;">#</th>
+                    <th style="white-space:nowrap;">CIP</th>
+                    <th style="white-space:nowrap;">GRADO</th>
+                    <th>APELLIDOS Y NOMBRES</th>
+                    <th>NOMBRE DE CURSO</th>
+                    <th>TIPO</th>
+                    <th>CENTRO DE ESTUDIO</th>
+                    <th>SITUACIÓN</th>
+                    <th style="white-space:nowrap;">F. INICIO</th>
+                    <th style="white-space:nowrap;">F. TÉRMINO</th>
+                    <th>PAÍS</th>
+                    <th id="bc_th_acc" style="text-align:center; width:44px;">ACC.</th>
+                  </tr>
+                </thead>
+                <tbody id="bc_results_tbody"></tbody>
+              </table>
+            </div>
+          </section>
         </section>
       </main>
     </div>
@@ -3962,115 +4047,6 @@
           <button type="button" class="secondary" onclick="closeCursosMasivosModal()">Cancelar</button>
           <button type="button" id="cm_btn_guardar" class="primary" style="background:linear-gradient(135deg, #059669, #0f766e); font-weight:800;" onclick="guardarCursosMasivosEnBloque(event)" disabled>💾 Guardar Curso Masivo</button>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Buscador de Cursos Realizados por Efectivo -->
-  <div id="buscadorCursosModal" class="modal" style="z-index: 165;">
-    <div class="dialog" style="max-width: 1180px; width: 96%; border-top: 4px solid #0b5a3c;">
-      <header style="background: linear-gradient(90deg, #ffffff 0%, #edf6ef 100%);">
-        <div>
-          <h1 style="color: #0b5a3c; font-size: 17px; display:flex; align-items:center; gap:8px;">
-            <span>🎓</span> Cursos — Buscador e Importación por Efectivo
-          </h1>
-          <div class="sub">Consulta rápida por CIP, Apellidos y Nombres o coincidencia del Nombre del Curso (carga bajo demanda)</div>
-        </div>
-        <button class="close-btn" onclick="closeBuscadorCursosModal()" title="Cerrar">×</button>
-      </header>
-      <div style="padding: 14px 18px; display:flex; flex-direction:column; gap:12px; max-height: calc(88vh - 125px); overflow-y:auto;">
-        <!-- Barra de búsqueda y filtros -->
-        <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:10px;">
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <input type="text" id="bc_search_input" placeholder="🔍 Escribe CIP, Apellidos y Nombres o parte del Nombre del Curso (ej. 31390176, MANSILLA, PATRULLAJE, DISCIPLINARIO)..." oninput="onBuscadorCursosInput()" onkeydown="if(event.key==='Enter'){event.preventDefault(); buscarCursosEnServidor();}" style="flex:1; min-width:260px; height:38px; padding:6px 12px; border-radius:8px; border:1.5px solid #0b5a3c; font-size:13px; font-weight:700; background:#ffffff; box-sizing:border-box;" />
-            <select id="bc_search_mode" onchange="buscarCursosEnServidor()" style="height:38px; padding:4px 10px; border-radius:8px; border:1px solid #94a3b8; font-size:12px; font-weight:700; background:#ffffff;">
-              <option value="ALL">Buscar en: Todo (CIP / Nombres / Curso)</option>
-              <option value="CURSO">Solo Nombre del Curso</option>
-              <option value="CIP">Solo CIP</option>
-              <option value="NOMBRE">Solo Apellidos y Nombres</option>
-            </select>
-            <button type="button" class="primary" onclick="buscarCursosEnServidor()" style="height:38px; padding:0 14px; font-size:12px; font-weight:800; background:#0b5a3c;">🔍 Buscar</button>
-            <button type="button" class="secondary" onclick="limpiarBuscadorCursos()" style="height:38px; padding:0 12px; font-size:12px; font-weight:700;">Limpiar</button>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
-            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <select id="bc_filter_tipo" onchange="buscarCursosEnServidor()" style="height:32px; padding:2px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:11.5px; font-weight:700; background:#ffffff;">
-                <option value="">Tipo: Todos</option>
-                <option value="INSTITUCIONAL">INSTITUCIONAL</option>
-                <option value="AFIN">AFIN</option>
-                <option value="EXTERNO">EXTERNO</option>
-              </select>
-              <select id="bc_filter_situacion" onchange="buscarCursosEnServidor()" style="height:32px; padding:2px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:11.5px; font-weight:700; background:#ffffff;">
-                <option value="">Situación: Todas</option>
-                <option value="CAPACITACION">CAPACITACION</option>
-                <option value="ESPECIALIZACION">ESPECIALIZACION</option>
-                <option value="CERT. O CONST.">CERT. O CONST.</option>
-                <option value="TITULO PNP">TITULO PNP</option>
-                <option value="PERFECCIONAMIENTO">PERFECCIONAMIENTO</option>
-                <option value="DIPLOMADO">DIPLOMADO</option>
-                <option value="MAESTRIA">MAESTRIA</option>
-                <option value="OTRO">OTRO</option>
-              </select>
-              <select id="bc_filter_anio" onchange="buscarCursosEnServidor()" style="height:32px; padding:2px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:11.5px; font-weight:700; background:#ffffff;">
-                <option value="">Año: Todos</option>
-              </select>
-            </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" onclick="exportarBuscadorCursosExcel()" style="background:#ffffff; color:#0b5a3c; border:1px solid #0b5a3c; border-radius:7px; padding:5px 11px; font-size:11.5px; font-weight:800; cursor:pointer;">📥 Exportar Excel</button>
-              <button type="button" id="bc_btn_carga_masiva" class="role-editor" onclick="openCursosMasivosModal(event)" style="background:#f0fdfa; color:#0f766e; border:1px solid #5eead4; border-radius:7px; padding:5px 11px; font-size:11.5px; font-weight:800; cursor:pointer;">📊 Carga Masiva (Excel)</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Barra IA para Pegar Captura / Subir Imagen / Capturar Pantalla directamente en Cursos -->
-        <div id="bc_ai_paste_zone" class="role-editor" tabindex="0" onpaste="handleBcAiPasteEvent(event)" style="background:linear-gradient(135deg, #ecfeff 0%, #f0fdf4 100%); border:1.5px dashed #0284c7; border-radius:10px; padding:9px 12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; outline:none;">
-          <div style="font-size:11.5px; color:#0c4a6e; font-weight:700;">
-            ✨ <b>Importar Cursos desde Captura (IA en Bloque):</b> Haz clic aquí y presiona <b>Ctrl + V</b> o usa los botones:
-          </div>
-          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-            <button type="button" onclick="pegarCapturaCursosEnBuscador(event)" style="background:#ffffff; color:#0369a1; border:1px solid #7dd3fc; border-radius:6px; padding:5px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">📋 Pegar Captura (Ctrl + V)</button>
-            <button type="button" onclick="document.getElementById('bcAiFileInput')?.click()" style="background:#ffffff; color:#047857; border:1px solid #6ee7b7; border-radius:6px; padding:5px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">📁 Subir Imagen</button>
-            <button type="button" onclick="capturarPantallaCursosEnBuscador(event)" style="background:#ffffff; color:#7c3aed; border:1px solid #ddd6fe; border-radius:6px; padding:5px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">📷 Capturar Pantalla</button>
-            <button type="button" onclick="openAiKeyConfigModal()" style="background:#ffffff; color:#b45309; border:1px solid #fde68a; border-radius:6px; padding:5px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">🔑 Clave Gemini</button>
-            <input type="file" id="bcAiFileInput" accept="image/*" style="display:none;" onchange="handleBcAiFileChange(event)" />
-          </div>
-          <div id="bc_ai_status" style="width:100%; font-size:11.5px; font-weight:700; color:#0369a1; display:none;"></div>
-          <div id="bc_ai_preview_box" style="width:100%; display:none; margin-top:4px; background:#ffffff; border:1px solid #bae6fd; border-radius:8px; padding:8px 10px;"></div>
-        </div>
-
-        <!-- Estado inicial vacío (sin cargar la tabla hasta que se busque) -->
-        <div id="bc_empty_prompt" style="border:1px dashed #cbd5e1; border-radius:9px; padding:26px 18px; text-align:center; background:#ffffff; color:#475569; font-size:12.5px;">
-          🔍 <b>Escribe un CIP, Apellidos y Nombres o parte del Nombre del Curso</b> (o selecciona un filtro de Tipo / Situación / Año) para mostrar las coincidencias.
-        </div>
-
-        <!-- Resumen rápido (oculto hasta buscar) -->
-        <div id="bc_stats_bar" style="display:none; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; background:#edf6ef; border:1px solid #cde4d3; border-radius:8px; padding:8px 12px; font-size:12px; color:#18372b; font-weight:700;"></div>
-
-        <!-- Tabla de resultados (oculta hasta buscar) -->
-        <div id="bc_results_wrap" style="display:none; border:1px solid #cbd5e1; border-radius:9px; overflow:auto; max-height:400px; background:#ffffff;">
-          <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
-            <thead>
-              <tr style="background:#0b5a3c; color:#ffffff; position:sticky; top:0; z-index:2;">
-                <th style="padding:7px 8px; text-align:center; width:36px;">#</th>
-                <th style="padding:7px 8px; text-align:left; white-space:nowrap;">CIP</th>
-                <th style="padding:7px 8px; text-align:left; white-space:nowrap;">GRADO</th>
-                <th style="padding:7px 8px; text-align:left;">APELLIDOS Y NOMBRES</th>
-                <th style="padding:7px 8px; text-align:left;">NOMBRE DE CURSO</th>
-                <th style="padding:7px 8px; text-align:left;">TIPO</th>
-                <th style="padding:7px 8px; text-align:left;">CENTRO DE ESTUDIO</th>
-                <th style="padding:7px 8px; text-align:left;">SITUACIÓN</th>
-                <th style="padding:7px 8px; text-align:left; white-space:nowrap;">F. INICIO</th>
-                <th style="padding:7px 8px; text-align:left; white-space:nowrap;">F. TÉRMINO</th>
-                <th style="padding:7px 8px; text-align:left;">PAÍS</th>
-                <th id="bc_th_acc" style="padding:7px 6px; text-align:center; width:40px;">ACC.</th>
-              </tr>
-            </thead>
-            <tbody id="bc_results_tbody"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="footer">
-        <button type="button" class="secondary" onclick="closeBuscadorCursosModal()">Cerrar</button>
       </div>
     </div>
   </div>
@@ -10111,6 +10087,7 @@
     }
 
     function switchTable(tableName) {
+      if (typeof hideCursosModuleView === 'function') hideCursosModuleView();
       toggleSidebar(false);
       currentTable = tableName;
       API = tableConfig(tableName).api;
@@ -16139,8 +16116,9 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
           await loadCursosRealizadosForCip(formCip);
         }
 
-        // Si el buscador de cursos está abierto y tiene una búsqueda activa, refrescar resultados
-        if (document.getElementById('buscadorCursosModal')?.classList.contains('open')) {
+        // Si el módulo de cursos está activo y tiene una búsqueda activa, refrescar resultados
+        const cView = document.getElementById('cursosModuleView');
+        if (cView && cView.style.display !== 'none') {
           const hasFilter = !!(document.getElementById('bc_search_input')?.value?.trim() || document.getElementById('bc_filter_tipo')?.value || document.getElementById('bc_filter_situacion')?.value || document.getElementById('bc_filter_anio')?.value);
           if (hasFilter) buscarCursosEnServidor();
         }
@@ -16191,9 +16169,32 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
     }
 
     function openBuscadorCursosModal() {
-      const modal = document.getElementById('buscadorCursosModal');
-      if (!modal) return;
+      toggleSidebar(false);
       populateBuscadorCursosAnios();
+
+      // Actualizar encabezado y estado activo en el menú lateral
+      const title = document.getElementById('mainTitleText');
+      if (title) title.textContent = 'CURSOS';
+      const titleCtx = document.getElementById('titleContext');
+      if (titleCtx) titleCtx.textContent = '';
+
+      Object.entries(tableConfigs).forEach(([, cfg]) => {
+        document.getElementById(cfg.menu)?.classList.remove('active');
+      });
+      document.getElementById('menuIncorporados')?.classList.remove('active');
+      document.getElementById('menuBuscadorCursos')?.classList.add('active');
+
+      // Ocultar paneles del módulo anterior y mostrar vista integrada de Cursos a pantalla completa
+      const mainWrap = document.querySelector('main.wrap');
+      if (mainWrap) {
+        const stdToolbar = mainWrap.querySelector(':scope > .toolbar');
+        if (stdToolbar) stdToolbar.style.display = 'none';
+      }
+      ['kpiGrid', 'advancedSearchToggleWrap', 'filtersPanel', 'unidadesCategoryTabs', 'seccionesEspFilterPanel', 'comisariasFilterPanel', 'status', 'mainTableCard'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+
       const btnMass = document.getElementById('bc_btn_carga_masiva');
       if (btnMass) btnMass.style.display = canEdit() ? 'inline-flex' : 'none';
       const aiZone = document.getElementById('bc_ai_paste_zone');
@@ -16201,14 +16202,32 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
       const thAcc = document.getElementById('bc_th_acc');
       if (thAcc) thAcc.style.display = canEdit() ? '' : 'none';
 
+      const view = document.getElementById('cursosModuleView');
+      if (view) view.style.display = 'flex';
+
       // Al aperturar NO cargar la tabla (ultra rápido)
       resetBuscadorCursosVistaVacia();
-      modal.classList.add('open');
-      setTimeout(() => document.getElementById('bc_search_input')?.focus(), 100);
+      setTimeout(() => document.getElementById('bc_search_input')?.focus(), 80);
+    }
+
+    function hideCursosModuleView() {
+      const view = document.getElementById('cursosModuleView');
+      if (view) view.style.display = 'none';
+      document.getElementById('menuBuscadorCursos')?.classList.remove('active');
+      const mainWrap = document.querySelector('main.wrap');
+      if (mainWrap) {
+        const stdToolbar = mainWrap.querySelector(':scope > .toolbar');
+        if (stdToolbar) stdToolbar.style.display = '';
+      }
+      ['kpiGrid', 'advancedSearchToggleWrap', 'status', 'mainTableCard'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = '';
+      });
     }
 
     function closeBuscadorCursosModal() {
-      document.getElementById('buscadorCursosModal')?.classList.remove('open');
+      hideCursosModuleView();
+      switchTable(currentTable || 'personal');
     }
 
     function resetBuscadorCursosVistaVacia() {
