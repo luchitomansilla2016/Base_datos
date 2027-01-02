@@ -7261,7 +7261,7 @@
         <button type="button" class="primary" onclick="imprimirOrdenCambioSubunidad()">&#128424; Imprimir / PDF A4</button>
       </div>
       <div style="background:#e5e7eb; padding:18px; max-height:calc(85vh - 150px); overflow:auto;">
-        <div id="ocsSheet" contenteditable="true" spellcheck="false" style="width:21cm; height:29.7cm; min-height:29.7cm; max-height:29.7cm; margin:0 auto; background:#fff; box-shadow:0 4px 18px rgba(0,0,0,0.25); padding:0.3cm 0.3cm 0.5cm 0.3cm; box-sizing:border-box; outline:none; display:flex; flex-direction:column; justify-content:space-between;"></div>
+        <div id="ocsSheet" contenteditable="true" spellcheck="false" style="width:21cm; height:29.7cm; min-height:29.7cm; max-height:29.7cm; margin:0 auto; background:#fff; box-shadow:0 4px 18px rgba(0,0,0,0.25); padding:0.3cm 0.3cm 0.5cm 0.3cm; box-sizing:border-box; outline:none; display:flex; flex-direction:column; justify-content:flex-start;"></div>
       </div>
     </div>
   </div>
@@ -18693,7 +18693,7 @@ MOTIVO: ${motivoText}`;
       if (!_csOrdenData) return;
       const copiaSup = _csOrdenCopiaHtml(_csOrdenData, false);
       const copiaInf = _csOrdenCopiaHtml(_csOrdenData, true);
-      const corte = `<div class="ocs-corte" style="height:0.35cm;"></div>`;
+      const corte = `<div class="ocs-corte" style="height:1.1cm;"></div>`;
       document.getElementById('ocsSheet').innerHTML = copiaSup + corte + copiaInf;
       if (abrir === true) document.getElementById('ordenCambioSubunidadPreviewModal').classList.add('open');
     }
@@ -18737,7 +18737,7 @@ p { margin:0; }
       const w = window.open('', '_blank');
       if (!w) { toast('Permita las ventanas emergentes para imprimir', 'warning'); return; }
       w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><base href="${location.href}"><title>${_csNombreArchivoOrden()}</title>
-<style>@page { size:A4 portrait; margin:0.3cm 0.3cm 0.5cm 0.3cm; } body { margin:0; padding:0; font-family:Arial, sans-serif; } .ocs-print-wrapper { width:20.4cm; height:28.9cm; display:flex; flex-direction:column; justify-content:space-between; box-sizing:border-box; } .ocs-copia { min-height:12.6cm; box-sizing:border-box; }</style>
+<style>@page { size:A4 portrait; margin:0.3cm 0.3cm 0.5cm 0.3cm; } body { margin:0; padding:0; font-family:Arial, sans-serif; } .ocs-print-wrapper { width:20.4cm; height:28.9cm; display:flex; flex-direction:column; justify-content:flex-start; box-sizing:border-box; } .ocs-copia { box-sizing:border-box; }</style>
 </head><body><div class="ocs-print-wrapper">${content}</div><script>window.onload = function(){ setTimeout(function(){ window.print(); }, 300); };<\/script></body></html>`);
       w.document.close();
     }
