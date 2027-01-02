@@ -15158,9 +15158,16 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
   ]
 }`;
 
-      const candidateModels = (typeof discoverGeminiModels === 'function')
-        ? await discoverGeminiModels(apiKey)
-        : ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+      let candidateModels = [];
+      if (cachedGeminiModel) candidateModels.push(cachedGeminiModel);
+      if (typeof getAvailableGeminiModels === 'function') {
+        const avail = await getAvailableGeminiModels(apiKey);
+        const preferred = avail.filter(m => /flash/i.test(m) && !/embedding|tts|audio|live|thinking/i.test(m));
+        const others = avail.filter(m => /gemini/i.test(m) && !preferred.includes(m) && !/embedding|tts|audio|live/i.test(m));
+        candidateModels.push(...preferred, ...others);
+      }
+      candidateModels.push('gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-flash-latest');
+      candidateModels = [...new Set(candidateModels.filter(Boolean))];
 
       const payload = {
         contents: [{
