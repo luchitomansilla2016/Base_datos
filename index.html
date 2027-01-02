@@ -5059,13 +5059,13 @@
             <input id="odp_destino" type="text" style="text-transform:uppercase;" />
           </div>
           <div class="field" style="grid-column: span 6;">
-            <label for="odp_doc_ref">DOC. DE REFERENCIA</label>
-            <input id="odp_doc_ref" type="text" placeholder="Ej. PAPELETA DE VACACIONES / PERMISO / MEMORÁNDUM N°..." style="text-transform:uppercase;" />
-          </div>
-          <div class="field" style="grid-column: span 6;">
             <label for="odp_motivo_select">MOTIVO</label>
             <select id="odp_motivo_select" onchange="onChangeOdpMotivo(this.value)" style="font-weight:700; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1;"></select>
             <input id="odp_motivo_otro" type="text" placeholder="Escriba el motivo específico..." style="display:none; margin-top:6px; font-weight:700; text-transform:uppercase; border:1px solid #0284c7;" />
+          </div>
+          <div class="field" style="grid-column: span 6;">
+            <label for="odp_doc_ref">DOC. DE REFERENCIA <span style="font-size:10px; font-weight:normal; color:#0369a1;">(Ingrese solo el N° para autocompletar)</span></label>
+            <input id="odp_doc_ref" type="text" autocomplete="off" placeholder="Ej. 15 → ORDEN DE VACACIONES N°015-2027-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP" onblur="formatOdpDocReferencia(this)" onchange="formatOdpDocReferencia(this)" style="text-transform:uppercase;" />
           </div>
           <div class="field" style="grid-column: span 6;">
             <label for="odp_observaciones">OBSERVACIONES</label>
@@ -17221,16 +17221,87 @@ MOTIVO: ${motivoText}`;
     let _ordenDirectaModo = 'INCORPORACION'; // 'INCORPORACION' | 'REINCORPORACION'
     let _ordenDirectaRecord = null;
 
+    async function calcularVacacionesPendientesTexto(cipRaw, anioOpt) {
+      const cipClean = onlyDigits(cipRaw || '');
+      const anio = parseInt(anioOpt, 10) || new Date().getFullYear();
+      if (!cipClean) return '30 DIAS PENDIENTES';
+      try {
+        const [movRes, progRes] = await Promise.all([
+          req(`${API_VACACIONES_MOV}?cip=eq.${encodeURIComponent(cipClean)}&anio=eq.${anio}&select=dias_usados`).catch(() => []),
+          req(`${API_VACACIONES_PROG}?cip=eq.${encodeURIComponent(cipClean)}&anio=eq.${anio}&select=dias_correspondientes,dias_usados,dias_restantes&limit=1`).catch(() => [])
+        ]);
+        const prog = (Array.isArray(progRes) && progRes.length) ? progRes[0] : null;
+        const diasCorr = (prog && Number(prog.dias_correspondientes) > 0) ? Number(prog.dias_correspondientes) : 30;
+        const usadosMov = Array.isArray(movRes)
+          ? movRes.reduce((acc, m) => acc + (Number(m.dias_usados) || 0), 0)
+          : 0;
+        const usadosProg = (prog && Number(prog.dias_usados) > 0) ? Number(prog.dias_usados) : 0;
+        const diasUsados = Math.max(usadosMov, usadosProg);
+        const pendientes = Math.max(0, diasCorr - diasUsados);
+        return `${pendientes} DIAS PENDIENTES`;
+      } catch (err) {
+        console.warn('Error consultando saldo de vacaciones:', err);
+        return '30 DIAS PENDIENTES';
+      }
+    }
+
+    function _obtenerPrefijoOrdenPorMotivo(motivoRaw) {
+      const m = normalizeText(String(motivoRaw || '')).toUpperCase().replace(/\s+/g, ' ').trim();
+      if (!m) return 'ORDEN';
+      if (m.includes('COMISION')) return 'ORDEN DE COMISION DE SERVICIO';
+      if (m.includes('VACACION')) return 'ORDEN DE VACACIONES';
+      if (m.includes('PERMISO')) return 'ORDEN DE PERMISO';
+      if (m.includes('GRAVIDEZ')) return 'ORDEN DE LICENCIA POR GRAVIDEZ';
+      if (m.includes('PATERNIDAD')) return 'ORDEN DE LICENCIA POR PATERNIDAD';
+      if (m.includes('FALLECIMIENTO')) return 'ORDEN DE LICENCIA POR FALLECIMIENTO DE FAMILIAR DIRECTO';
+      if (m.includes('DESCANSO MEDICO')) return 'ORDEN DE DESCANSO MEDICO';
+      if (m.includes('TRATAMIENTO MEDICO')) return 'ORDEN DE TRATAMIENTO MEDICO';
+      if (m.includes('CURSO')) return 'ORDEN DE CURSO';
+      const sinTermino = m.replace(/^TERMINO\s+DE\s+/, '').trim();
+      return sinTermino ? `ORDEN DE ${sinTermino}` : 'ORDEN';
+    }
+
+    function _actualizarPlaceholderOdpDocRef() {
+      const docEl = document.getElementById('odp_doc_ref');
+      if (!docEl) return;
+      const selVal = document.getElementById('odp_motivo_select')?.value || '';
+      const motVal = (selVal === '__OTRO__') ? (document.getElementById('odp_motivo_otro')?.value || '') : selVal;
+      const prefijo = _obtenerPrefijoOrdenPorMotivo(motVal);
+      const anio = (document.getElementById('odp_fecha')?.value || '').slice(0, 4) || String(new Date().getFullYear());
+      docEl.placeholder = `Ej. 15 → ${prefijo} N°015-${anio}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
+    }
+
+    function formatOdpDocReferencia(elOrVal) {
+      const isEl = elOrVal && typeof elOrVal === 'object' && 'value' in elOrVal;
+      const raw = String(isEl ? elOrVal.value : (elOrVal || '')).trim().toUpperCase();
+      if (!raw) return '';
+      // Solo autocompletar si el usuario ingresó un número puro (ej. "3", "15", "025")
+      if (/^\d{1,5}$/.test(raw)) {
+        const numPadded = raw.padStart(3, '0');
+        const selVal = document.getElementById('odp_motivo_select')?.value || '';
+        const motVal = (selVal === '__OTRO__') ? (document.getElementById('odp_motivo_otro')?.value || '') : selVal;
+        const prefijo = _obtenerPrefijoOrdenPorMotivo(motVal);
+        const anio = (document.getElementById('odp_fecha')?.value || '').slice(0, 4) || String(new Date().getFullYear());
+        const formatted = `${prefijo} N°${numPadded}-${anio}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
+        if (isEl) elOrVal.value = formatted;
+        return formatted;
+      }
+      if (isEl) elOrVal.value = raw;
+      return raw;
+    }
+
     function onChangeOdpMotivo(val) {
       const otroEl = document.getElementById('odp_motivo_otro');
-      if (!otroEl) return;
-      if (val === '__OTRO__') {
-        otroEl.style.display = 'block';
-        otroEl.focus();
-      } else {
-        otroEl.style.display = 'none';
-        otroEl.value = '';
+      if (otroEl) {
+        if (val === '__OTRO__') {
+          otroEl.style.display = 'block';
+          otroEl.focus();
+        } else {
+          otroEl.style.display = 'none';
+          otroEl.value = '';
+        }
       }
+      _actualizarPlaceholderOdpDocRef();
     }
 
     async function openOrdenDirectaFromForm(modo = 'INCORPORACION', e) {
@@ -17276,7 +17347,11 @@ MOTIVO: ${motivoText}`;
       document.getElementById('odp_siglas').value = `${todayYmd.slice(0, 4)}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
       document.getElementById('odp_fecha').value = todayYmd;
       document.getElementById('odp_hora').value = horaNow;
-      document.getElementById('odp_vacaciones').value = '';
+      document.getElementById('odp_vacaciones').value = '30 DIAS PENDIENTES';
+      calcularVacacionesPendientesTexto(cip, todayYmd.slice(0, 4)).then(txtVac => {
+        const vacEl = document.getElementById('odp_vacaciones');
+        if (vacEl) vacEl.value = txtVac;
+      });
       document.getElementById('odp_procedencia').value = isReinc ? 'COMOPPOL DIRNOS REGPOL HUANUCO EM OFAD' : (listaRev || 'COMOPPOL DIRNOS REGPOL HUANUCO EM OFAD');
       document.getElementById('odp_destino').value = listaRev || '';
       document.getElementById('odp_doc_ref').value = '';
@@ -17310,6 +17385,7 @@ MOTIVO: ${motivoText}`;
       }
       const motOtro = document.getElementById('odp_motivo_otro');
       if (motOtro) { motOtro.style.display = 'none'; motOtro.value = ''; }
+      _actualizarPlaceholderOdpDocRef();
 
       document.getElementById('odp_observaciones').value = isReinc
         ? 'SE PONE A DISPOSICIÓN AL ADMINISTRADO CONFORME AL MOTIVO ANTES INDICADO; CUYA REINCORPORACIÓN DEBERÁ SER COMUNICADA AL JEFE DE DIVISIÓN, JEFE DE DEPARTAMENTO (SI FUERA EL CASO) Y AL ÁREA DE RECURSOS HUMANOS DE LA REGPOL HCO, CON EL DOCUMENTO CORRESPONDIENTE AL CORREO ELECTRÓNICO rphuanuco.arerehum@policia.gob.pe; SIN PERJUICIO DE FORMULAR DOCUMENTACIÓN SOBRE ALGUNA NOVEDAD QUE PUDIERA SUSCITARSE.'
@@ -17377,7 +17453,7 @@ MOTIVO: ${motivoText}`;
       const vacaciones = String(document.getElementById('odp_vacaciones')?.value || '').trim().toUpperCase();
       const procedencia = String(document.getElementById('odp_procedencia')?.value || '').trim().toUpperCase();
       const destino = String(document.getElementById('odp_destino')?.value || '').trim().toUpperCase();
-      const docRef = String(document.getElementById('odp_doc_ref')?.value || '').trim().toUpperCase();
+      const docRef = formatOdpDocReferencia(document.getElementById('odp_doc_ref'));
       const motSelVal = document.getElementById('odp_motivo_select')?.value || '';
       const motivo = (motSelVal === '__OTRO__')
         ? String(document.getElementById('odp_motivo_otro')?.value || '').trim().toUpperCase()
