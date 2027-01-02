@@ -16174,7 +16174,7 @@
         const nextNum = maxNum + 1;
         const numPadded = String(nextNum).padStart(3, '0');
         const shortDocNum = `${numPadded}-${currentYear}`;
-        const formattedDocNum = `OFICIO N°${numPadded}-${currentYear}-COMOPPOL/DIRNOS PNP/EM-OFAD.AREREHUM.MP`;
+        const formattedDocNum = `OFICIO N°${numPadded}-${currentYear}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
 
         let fechaOficio = '';
         if (lastRecord) {
@@ -16199,7 +16199,7 @@
           correlativoNum: 1,
           numPadded: '001',
           shortDocNum: `001-${currentYear}`,
-          formattedDocNum: `OFICIO N°001-${currentYear}-COMOPPOL/DIRNOS PNP/EM-OFAD.AREREHUM.MP`,
+          formattedDocNum: `OFICIO N°001-${currentYear}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`,
           fecha: new Date().toISOString().slice(0, 10),
           lastRecord: null
         };
@@ -19141,7 +19141,7 @@ p { margin:0; }
             num: 1,
             numPadded: '001',
             currentYear: currentYear,
-            formattedDocNum: `OFICIO N°001-${currentYear}-COMOPPOL/DIRNOS PNP/REGPOL HUANUCO/EM-OFAD.AREREHUM.MP`,
+            formattedDocNum: `OFICIO N°001-${currentYear}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`,
             shortDocNum: `001-${currentYear}`,
             fecha: getTodayPeruYMD()
           };
@@ -19323,7 +19323,10 @@ p { margin:0; }
       const fechaDocTexto = _csFechaLarga(d.fechaOficio || d.fechaYmd) || `Huánuco, ${new Date().toLocaleDateString('es-PE', { day:'numeric', month:'long', year:'numeric' })}`;
       const nroDoc = d.numOficio || '001';
       const anioDoc = d.yearOficio || new Date().getFullYear();
-      const numDocCompleto = `OFICIO N°${nroDoc}-${anioDoc}-COMOPPOL/DIRNOS PNP/REGPOL HUANUCO/EM-OFAD.AREREHUM.MP`;
+      const siglasOficioRaw = String(d.siglas || '').trim();
+      const numDocCompleto = siglasOficioRaw
+        ? `OFICIO N°${nroDoc}-${siglasOficioRaw}`
+        : `OFICIO N°${nroDoc}-${anioDoc}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
       const dest = d.destinatario || `JEFE DE ${d.destino || 'LA SUBUNIDAD'}`;
       const refDoc = d.docReferencia || '---';
 
@@ -19524,7 +19527,7 @@ body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #000; font-s
     function copiarTextoOficioCambioSubunidad() {
       if (!_csOficioData) return;
       const d = _csOficioData;
-      const text = `OFICIO N°${d.numOficio}-${d.yearOficio}-COMOPPOL/DIRNOS PNP/REGPOL HUANUCO/EM-OFAD.AREREHUM.MP
+      const text = `OFICIO N°${d.numOficio}-${d.siglas || (d.yearOficio + '-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP')}
 ASUNTO: Pone a disposición a personal policial, por motivo que se indica.
 REF.: ${d.docReferencia || '---'}
 EFECTIVO: ${d.grado} ${d.nombres} (CIP: ${d.cip})
@@ -27338,7 +27341,7 @@ REGLAS CRÍTICAS:
           unidadOrigen: document.getElementById('unidad_de_origen')?.value || unidadAntVal,
           fechaYmd: fechaIncorpVal,
           nro: numExtracted,
-          siglas: `${currentYr}-COMOPPOL/DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`,
+          siglas: `${currentYr}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`,
           docReferencia: docSustVal || '---',
           hora: '08:00',
           motivo: `${tipoIncVal} - ${motivoVal}`,
