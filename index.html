@@ -15081,7 +15081,7 @@
     async function loadCursosRealizadosForCip(cipRaw) {
       const tbody = document.getElementById('cr_tbody');
       if (!tbody) return;
-      const cols = canEdit() ? 5 : 4;
+      const cols = canEdit() ? 8 : 7;
       const cipClean = onlyDigits(cipRaw || '');
       if (!cipClean) {
         tbody.innerHTML = `<tr><td colspan="${cols}" style="padding:10px; text-align:center; color:#64748b;">Guarde el efectivo con un CIP válido para registrar cursos realizados.</td></tr>`;
@@ -15089,17 +15089,20 @@
       }
       tbody.innerHTML = `<tr><td colspan="${cols}" style="padding:10px; text-align:center; color:#64748b;">Cargando cursos realizados...</td></tr>`;
       try {
-        const list = await req(`${API_CURSOS_REALIZADOS}?cip=eq.${encodeURIComponent(cipClean)}&select=*&order=anio_realizado.desc,id.desc`);
+        const list = await req(`${API_CURSOS_REALIZADOS}?cip=eq.${encodeURIComponent(cipClean)}&select=*&order=fecha_inicio.desc.nullslast,anio_realizado.desc.nullslast,id.desc`);
         if (!Array.isArray(list) || list.length === 0) {
           tbody.innerHTML = `<tr><td colspan="${cols}" style="padding:10px; text-align:center; color:#64748b;">No registra cursos realizados aún.</td></tr>`;
           return;
         }
         tbody.innerHTML = list.map(c => `
           <tr style="border-top:1px solid #e2e8f0;">
-            <td style="padding:6px 8px; text-align:center; font-weight:800; color:#0f766e;">${esc(c.anio_realizado || '—')}</td>
             <td style="padding:6px 8px; font-weight:700; color:#0f172a;">${esc(c.nombre_curso || '—')}</td>
-            <td style="padding:6px 8px; color:#334155;">${esc(c.institucion_escuela || '—')}</td>
-            <td style="padding:6px 8px; color:#334155;">${esc(c.documento_sustento || '—')}</td>
+            <td style="padding:6px 8px; color:#0f766e; font-weight:700;">${esc(c.tipo || 'INSTITUCIONAL')}</td>
+            <td style="padding:6px 8px; color:#334155;">${esc(c.centro_estudio || c.institucion_escuela || '—')}</td>
+            <td style="padding:6px 8px; color:#334155;">${esc(c.situacion || '—')}</td>
+            <td style="padding:6px 8px; white-space:nowrap;">${esc(formatDateDisplay(c.fecha_inicio) || '—')}</td>
+            <td style="padding:6px 8px; white-space:nowrap;">${esc(formatDateDisplay(c.fecha_termino) || '—')}</td>
+            <td style="padding:6px 8px; color:#334155;">${esc(c.pais || 'PERU')}</td>
             ${canEdit() ? `<td style="padding:6px 8px; text-align:center;"><button type="button" onclick="eliminarCursoRealizadoPersonal(${c.id}, '${esc(cipClean)}')" title="Eliminar curso" style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; border-radius:6px; padding:2px 7px; cursor:pointer; font-size:11px; font-weight:700;">🗑️</button></td>` : ''}
           </tr>
         `).join('');
@@ -15118,27 +15121,29 @@
         return;
       }
       const nombreCurso = String(document.getElementById('cr_nombre_curso')?.value || '').trim().toUpperCase();
-      const anioVal = parseInt(document.getElementById('cr_anio_realizado')?.value, 10);
-      const institucion = String(document.getElementById('cr_institucion')?.value || '').trim().toUpperCase() || null;
-      const documento = String(document.getElementById('cr_documento')?.value || '').trim().toUpperCase() || null;
+      const tipo = String(document.getElementById('cr_tipo')?.value || 'INSTITUCIONAL').trim().toUpperCase();
+      const centroEstudio = String(document.getElementById('cr_centro_estudio')?.value || '').trim().toUpperCase() || null;
+      const situacion = String(document.getElementById('cr_situacion')?.value || 'CAPACITACION').trim().toUpperCase();
+      const fechaInicio = document.getElementById('cr_fecha_inicio')?.value || null;
+      const fechaTermino = document.getElementById('cr_fecha_termino')?.value || null;
+      const pais = String(document.getElementById('cr_pais')?.value || 'PERU').trim().toUpperCase() || 'PERU';
 
       if (!nombreCurso) {
-        toast('Ingrese el Nombre del Curso', 'warning');
+        toast('Ingrese el Nombre de Curso', 'warning');
         document.getElementById('cr_nombre_curso')?.focus();
         return;
       }
-      if (!anioVal || anioVal < 1970 || anioVal > 2100) {
-        toast('Ingrese un Año válido (ej. 2026)', 'warning');
-        document.getElementById('cr_anio_realizado')?.focus();
-        return;
-      }
+
+      const anioDer = (fechaTermino && /^\d{4}/.test(fechaTermino))
+        ? parseInt(fechaTermino.slice(0, 4), 10)
+        : ((fechaInicio && /^\d{4}/.test(fechaInicio)) ? parseInt(fechaInicio.slice(0, 4), 10) : new Date().getFullYear());
 
       const grado = String(document.getElementById('grado')?.value || (current ? firstValue(current, ['GRADO', 'grado']) : '') || '').trim() || null;
       const nombres = String(document.getElementById('apellidos_y_nombres')?.value || (current ? firstValue(current, ['APELLIDOS Y NOMBRES', 'apellidos_nombres']) : '') || '').trim() || null;
       const regPor = sessionStorage.getItem('pnp_user_fullname') || sessionStorage.getItem('pnp_user_name') || null;
 
       const btn = document.getElementById('btnAgregarCursoRealizado');
-      if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
+      if (btn) { btn.disabled = true; btn.textContent = '...'; }
       try {
         await req(API_CURSOS_REALIZADOS, {
           method: 'POST',
@@ -15147,21 +15152,27 @@
             grado: grado,
             apellidos_nombres: nombres,
             nombre_curso: nombreCurso,
-            anio_realizado: anioVal,
-            institucion_escuela: institucion,
-            documento_sustento: documento,
+            tipo: tipo,
+            centro_estudio: centroEstudio,
+            situacion: situacion,
+            fecha_inicio: fechaInicio,
+            fecha_termino: fechaTermino,
+            pais: pais,
+            anio_realizado: anioDer,
             registrado_por: regPor
           })
         });
         document.getElementById('cr_nombre_curso').value = '';
-        document.getElementById('cr_institucion').value = '';
-        document.getElementById('cr_documento').value = '';
+        document.getElementById('cr_centro_estudio').value = '';
+        document.getElementById('cr_fecha_inicio').value = '';
+        document.getElementById('cr_fecha_termino').value = '';
+        document.getElementById('cr_pais').value = 'PERU';
         toast('Curso realizado registrado correctamente', 'success');
         await loadCursosRealizadosForCip(cipClean);
       } catch (err) {
         toast('Error al guardar curso realizado: ' + (err.message || err), 'error');
       } finally {
-        if (btn) { btn.disabled = false; btn.innerHTML = '&#10133; Agregar'; }
+        if (btn) { btn.disabled = false; btn.innerHTML = '&#10133;'; }
       }
     }
 
@@ -15183,12 +15194,20 @@
       const cipClean = onlyDigits(cipRaw || '');
       if (!cipClean) return;
       try {
-        const list = await req(`${API_CURSOS_REALIZADOS}?cip=eq.${encodeURIComponent(cipClean)}&select=*&order=anio_realizado.desc,id.desc`);
+        const list = await req(`${API_CURSOS_REALIZADOS}?cip=eq.${encodeURIComponent(cipClean)}&select=*&order=fecha_inicio.desc.nullslast,anio_realizado.desc.nullslast,id.desc`);
         if (!Array.isArray(list) || list.length === 0) return;
-        let out = '<div class="ficha-list-section">🎓 Cursos Realizados</div>';
+        let out = '<div class="ficha-list-section">🎓 Cursos Realizados (Datos Académicos)</div>';
         list.forEach(c => {
-          const detalle = [c.nombre_curso, c.institucion_escuela ? `(${c.institucion_escuela})` : '', c.documento_sustento ? `· ${c.documento_sustento}` : ''].filter(Boolean).join(' ');
-          out += `<div class="ficha-list-row full"><div class="ficha-list-label">Año ${esc(c.anio_realizado || '—')}</div><div class="ficha-list-value">${esc(detalle)}</div></div>`;
+          const rango = [formatDateDisplay(c.fecha_inicio), formatDateDisplay(c.fecha_termino)].filter(x => x && x !== '—').join(' al ');
+          const etiqueta = rango || (c.anio_realizado ? `Año ${c.anio_realizado}` : 'Curso');
+          const detalle = [
+            c.nombre_curso,
+            c.tipo ? `[${c.tipo}]` : '',
+            (c.centro_estudio || c.institucion_escuela) ? `· ${c.centro_estudio || c.institucion_escuela}` : '',
+            c.situacion ? `· ${c.situacion}` : '',
+            c.pais ? `(${c.pais})` : ''
+          ].filter(Boolean).join(' ');
+          out += `<div class="ficha-list-row full"><div class="ficha-list-label">${esc(etiqueta)}</div><div class="ficha-list-value">${esc(detalle)}</div></div>`;
         });
         wrap.innerHTML = out;
       } catch (_) {}
@@ -22225,38 +22244,66 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
           <div class="form-section" style="grid-column:1/-1">&#127891; CURSOS REALIZADOS POR EL EFECTIVO</div>
           <div id="sec_cursos_realizados_personal" style="grid-column:1/-1; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:10px;">
             ${canEdit() ? `
-            <div style="display:grid; grid-template-columns:2fr 95px 1.2fr 1.1fr auto; gap:8px; align-items:end;">
-              <div>
-                <label for="cr_nombre_curso" style="font-size:11px; font-weight:800; color:#0f766e; display:block; margin-bottom:3px;">NOMBRE DEL CURSO *</label>
-                <input type="text" id="cr_nombre_curso" placeholder="Ej. CURSO DE CAPACITACI&Oacute;N EN INVESTIGACI&Oacute;N CRIMINAL..." style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #94a3b8; font-size:12px; font-weight:700; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
+            <div style="display:grid; grid-template-columns:repeat(12, 1fr); gap:8px; align-items:end;">
+              <div style="grid-column:span 6;">
+                <label for="cr_nombre_curso" style="font-size:11px; font-weight:800; color:#0f766e; display:block; margin-bottom:3px;">NOMBRE DE CURSO *</label>
+                <input type="text" id="cr_nombre_curso" placeholder="Ej. CONTROL ADMINISTRATIVO DISCIPLINARIO..." style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #94a3b8; font-size:12px; font-weight:700; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
               </div>
-              <div>
-                <label for="cr_anio_realizado" style="font-size:11px; font-weight:800; color:#0f766e; display:block; margin-bottom:3px;">A&Ntilde;O *</label>
-                <input type="number" id="cr_anio_realizado" value="${new Date().getFullYear()}" min="1970" max="2100" style="width:100%; height:34px; padding:4px 6px; border-radius:7px; border:1px solid #94a3b8; font-size:12px; font-weight:800; text-align:center; background:#fff; box-sizing:border-box;" />
+              <div style="grid-column:span 3;">
+                <label for="cr_tipo" style="font-size:11px; font-weight:800; color:#0f766e; display:block; margin-bottom:3px;">TIPO</label>
+                <select id="cr_tipo" style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #94a3b8; font-size:12px; font-weight:700; background:#fff; box-sizing:border-box;">
+                  <option value="INSTITUCIONAL">INSTITUCIONAL</option>
+                  <option value="AFIN">AFIN</option>
+                  <option value="EXTERNO">EXTERNO</option>
+                </select>
               </div>
-              <div>
-                <label for="cr_institucion" style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:3px;">ESCUELA / ENTIDAD (OPC.)</label>
-                <input type="text" id="cr_institucion" placeholder="Ej. ESCNFPP / REGPOL..." style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
+              <div style="grid-column:span 3;">
+                <label for="cr_situacion" style="font-size:11px; font-weight:800; color:#0f766e; display:block; margin-bottom:3px;">SITUACI&Oacute;N</label>
+                <select id="cr_situacion" style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #94a3b8; font-size:12px; font-weight:700; background:#fff; box-sizing:border-box;">
+                  <option value="CAPACITACION">CAPACITACION</option>
+                  <option value="ESPECIALIZACION">ESPECIALIZACION</option>
+                  <option value="CERT. O CONST.">CERT. O CONST.</option>
+                  <option value="TITULO PNP">TITULO PNP</option>
+                  <option value="PERFECCIONAMIENTO">PERFECCIONAMIENTO</option>
+                  <option value="DIPLOMADO">DIPLOMADO</option>
+                </select>
               </div>
-              <div>
-                <label for="cr_documento" style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:3px;">DOC. / DIPLOMA (OPC.)</label>
-                <input type="text" id="cr_documento" placeholder="Ej. RD N&deg; / CONSTANCIA..." style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
+              <div style="grid-column:span 4;">
+                <label for="cr_centro_estudio" style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:3px;">CENTRO DE ESTUDIO</label>
+                <input type="text" id="cr_centro_estudio" placeholder="Ej. EDSECON / ECAEPOL PNP / ETS PNP..." style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:600; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
               </div>
-              <button type="button" id="btnAgregarCursoRealizado" onclick="agregarCursoRealizadoPersonal(event)" class="primary" style="height:34px; padding:0 12px; font-size:12px; font-weight:800; border-radius:7px; background:linear-gradient(135deg, #0f766e, #0b5a3c); white-space:nowrap;">&#10133; Agregar</button>
+              <div style="grid-column:span 3;">
+                <label for="cr_fecha_inicio" style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:3px;">FECHA DE INICIO</label>
+                <input type="date" id="cr_fecha_inicio" style="width:100%; height:34px; padding:4px 6px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700; background:#fff; box-sizing:border-box;" />
+              </div>
+              <div style="grid-column:span 3;">
+                <label for="cr_fecha_termino" style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:3px;">FECHA DE T&Eacute;RMINO</label>
+                <input type="date" id="cr_fecha_termino" style="width:100%; height:34px; padding:4px 6px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700; background:#fff; box-sizing:border-box;" />
+              </div>
+              <div style="grid-column:span 2; display:flex; gap:6px; align-items:end;">
+                <div style="flex:1;">
+                  <label for="cr_pais" style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:3px;">PA&Iacute;S</label>
+                  <input type="text" id="cr_pais" value="PERU" style="width:100%; height:34px; padding:4px 6px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
+                </div>
+                <button type="button" id="btnAgregarCursoRealizado" onclick="agregarCursoRealizadoPersonal(event)" class="primary" style="height:34px; padding:0 10px; font-size:12px; font-weight:800; border-radius:7px; background:linear-gradient(135deg, #0f766e, #0b5a3c); white-space:nowrap;">&#10133;</button>
+              </div>
             </div>` : ''}
             <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px; background:#fff;">
-              <table style="width:100%; border-collapse:collapse; font-size:12px;">
+              <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
                 <thead>
                   <tr style="background:#f1f5f9; color:#334155; text-align:left;">
-                    <th style="padding:6px 8px; width:64px; text-align:center;">A&Ntilde;O</th>
-                    <th style="padding:6px 8px;">NOMBRE DEL CURSO</th>
-                    <th style="padding:6px 8px;">ESCUELA / ENTIDAD</th>
-                    <th style="padding:6px 8px;">DOC. / DIPLOMA</th>
-                    ${canEdit() ? '<th style="padding:6px 8px; width:56px; text-align:center;">ACC.</th>' : ''}
+                    <th style="padding:6px 8px;">NOMBRE DE CURSO</th>
+                    <th style="padding:6px 8px;">TIPO</th>
+                    <th style="padding:6px 8px;">CENTRO DE ESTUDIO</th>
+                    <th style="padding:6px 8px;">SITUACI&Oacute;N</th>
+                    <th style="padding:6px 8px; white-space:nowrap;">F. INICIO</th>
+                    <th style="padding:6px 8px; white-space:nowrap;">F. T&Eacute;RMINO</th>
+                    <th style="padding:6px 8px;">PA&Iacute;S</th>
+                    ${canEdit() ? '<th style="padding:6px 8px; width:46px; text-align:center;">ACC.</th>' : ''}
                   </tr>
                 </thead>
                 <tbody id="cr_tbody">
-                  <tr><td colspan="${canEdit() ? 5 : 4}" style="padding:10px; text-align:center; color:#64748b;">Sin cursos registrados.</td></tr>
+                  <tr><td colspan="${canEdit() ? 8 : 7}" style="padding:10px; text-align:center; color:#64748b;">Sin cursos registrados.</td></tr>
                 </tbody>
               </table>
             </div>

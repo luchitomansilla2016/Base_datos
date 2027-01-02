@@ -1,7 +1,8 @@
 -- =========================================================================================
 -- POLICIA NACIONAL DEL PERU - REGION POLICIAL HUANUCO
--- CREACION DE TABLA: cursos_realizados (CURSOS REALIZADOS POR EFECTIVO POLICIAL)
+-- TABLA: cursos_realizados (DATOS ACADEMICOS / CURSOS REALIZADOS POR EFECTIVO)
 -- Proyecto Supabase: cmbjqttrwdphrirerzyx
+-- Seguro para ejecutar tanto si la tabla es nueva como si ya existia (no borra datos)
 -- =========================================================================================
 
 CREATE TABLE IF NOT EXISTS public.cursos_realizados (
@@ -10,17 +11,32 @@ CREATE TABLE IF NOT EXISTS public.cursos_realizados (
   grado text,
   apellidos_nombres text,
   nombre_curso text NOT NULL,
-  anio_realizado integer NOT NULL CHECK (anio_realizado BETWEEN 1970 AND 2100),
-  institucion_escuela text,
-  documento_sustento text,
-  observacion text,
+  tipo text DEFAULT 'INSTITUCIONAL',
+  centro_estudio text,
+  situacion text DEFAULT 'CAPACITACION',
+  fecha_inicio date,
+  fecha_termino date,
+  pais text DEFAULT 'PERU',
+  anio_realizado integer CHECK (anio_realizado IS NULL OR (anio_realizado BETWEEN 1970 AND 2100)),
   registrado_por text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   actualizado_en timestamptz NOT NULL DEFAULT now()
 );
 
+-- Si la tabla ya fue creada previamente con la version anterior, agrega las columnas nuevas sin borrar datos
+ALTER TABLE public.cursos_realizados ADD COLUMN IF NOT EXISTS tipo text DEFAULT 'INSTITUCIONAL';
+ALTER TABLE public.cursos_realizados ADD COLUMN IF NOT EXISTS centro_estudio text;
+ALTER TABLE public.cursos_realizados ADD COLUMN IF NOT EXISTS situacion text DEFAULT 'CAPACITACION';
+ALTER TABLE public.cursos_realizados ADD COLUMN IF NOT EXISTS fecha_inicio date;
+ALTER TABLE public.cursos_realizados ADD COLUMN IF NOT EXISTS fecha_termino date;
+ALTER TABLE public.cursos_realizados ADD COLUMN IF NOT EXISTS pais text DEFAULT 'PERU';
+ALTER TABLE public.cursos_realizados ALTER COLUMN anio_realizado DROP NOT NULL;
+
 CREATE INDEX IF NOT EXISTS idx_cursos_realizados_cip
   ON public.cursos_realizados (cip);
+
+CREATE INDEX IF NOT EXISTS idx_cursos_realizados_fecha_inicio
+  ON public.cursos_realizados (fecha_inicio DESC);
 
 CREATE INDEX IF NOT EXISTS idx_cursos_realizados_anio
   ON public.cursos_realizados (anio_realizado DESC);
