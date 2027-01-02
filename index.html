@@ -3661,6 +3661,7 @@
           <input id="csvImportFile" class="file-input-hidden" type="file" accept=".csv" onchange="importCsvUpdated(event)" />
           <button id="newRecordBtn" class="primary role-editor" onclick="handlePrimaryAction()">+ Nuevo registro</button>
           <button id="vacCargaMasivaBtn" type="button" class="secondary role-editor" onclick="openVacCargaMasivaModal()" style="display:none; border-color:#0284c7; color:#0369a1; background:#f0f9ff; font-weight:800;">&#128229; Carga Masiva</button>
+          <button id="cursosMasivosToolbarBtn" type="button" class="secondary role-editor" onclick="openCursosMasivosModal()" style="display:none; border-color:#0f766e; color:#0f766e; background:#f0fdfa; font-weight:800;">&#127891; Cursos Masivos (Excel)</button>
         </div>
 
         <!-- Botón de Búsqueda Avanzada (SOLO VISIBLE EN PERSONAL) -->
@@ -3851,6 +3852,114 @@
         <div style="display:flex; gap:8px;">
           <button type="button" class="secondary" onclick="closeAiKeyConfigModal()">Cancelar</button>
           <button type="button" class="primary" style="background:linear-gradient(135deg, #0284c7, #0369a1);" onclick="saveGeminiApiKey()">💾 Guardar Clave</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Carga Masiva de Curso Realizado (Varios Efectivos desde Excel) -->
+  <div id="cursosMasivosModal" class="modal" style="z-index: 185;">
+    <div class="dialog" style="max-width: 820px; width: 96%; border-top: 4px solid #0f766e;">
+      <header style="background: linear-gradient(90deg, #ffffff 0%, #f0fdfa 100%);">
+        <div>
+          <h1 style="color: #0f766e; font-size: 16.5px; display:flex; align-items:center; gap:8px;">
+            <span>🎓</span> Carga Masiva de Curso Realizado (Varios Efectivos)
+          </h1>
+          <div class="sub">Registra un mismo curso para 50 o más efectivos desde Excel o pegando la lista de CIPs</div>
+        </div>
+        <button class="close-btn" onclick="closeCursosMasivosModal()" title="Cerrar">×</button>
+      </header>
+      <div style="padding: 16px 20px; display:flex; flex-direction:column; gap:14px; max-height: calc(86vh - 130px); overflow-y:auto;">
+        <!-- Paso 1: Datos del curso -->
+        <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:10px;">
+          <div style="font-size:12px; font-weight:800; color:#0f766e; letter-spacing:0.3px;">1️⃣ DATOS DEL CURSO (SE APLICARÁ A TODOS LOS EFECTIVOS SELECCIONADOS)</div>
+          <div style="display:grid; grid-template-columns:repeat(12, 1fr); gap:8px; align-items:end;">
+            <div style="grid-column:span 6;">
+              <label for="cm_nombre_curso" style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:3px;">NOMBRE DE CURSO *</label>
+              <input type="text" id="cm_nombre_curso" placeholder="EJ. CONTROL ADMINISTRATIVO DISCIPLINARIO..." style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #94a3b8; font-size:12px; font-weight:700; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
+            </div>
+            <div style="grid-column:span 3;">
+              <label for="cm_tipo" style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:3px;">TIPO</label>
+              <select id="cm_tipo" style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #94a3b8; font-size:12px; font-weight:700; background:#fff; box-sizing:border-box;">
+                <option value="INSTITUCIONAL">INSTITUCIONAL</option>
+                <option value="AFIN">AFIN</option>
+                <option value="EXTERNO">EXTERNO</option>
+              </select>
+            </div>
+            <div style="grid-column:span 3;">
+              <label for="cm_situacion" style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:3px;">SITUACIÓN</label>
+              <select id="cm_situacion" style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #94a3b8; font-size:12px; font-weight:700; background:#fff; box-sizing:border-box;">
+                <option value="CAPACITACION">CAPACITACION</option>
+                <option value="ESPECIALIZACION">ESPECIALIZACION</option>
+                <option value="CERT. O CONST.">CERT. O CONST.</option>
+                <option value="TITULO PNP">TITULO PNP</option>
+                <option value="PERFECCIONAMIENTO">PERFECCIONAMIENTO</option>
+                <option value="DIPLOMADO">DIPLOMADO</option>
+                <option value="MAESTRIA">MAESTRIA</option>
+                <option value="OTRO">OTRO</option>
+              </select>
+            </div>
+            <div style="grid-column:span 5;">
+              <label for="cm_centro_estudio" style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:3px;">CENTRO DE ESTUDIO</label>
+              <input type="text" id="cm_centro_estudio" placeholder="EJ. EDSECON / ECAEPOL PNP / ETS PNP..." style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #94a3b8; font-size:12px; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
+            </div>
+            <div style="grid-column:span 3;">
+              <label for="cm_fecha_inicio" style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:3px;">FECHA DE INICIO</label>
+              <input type="date" id="cm_fecha_inicio" style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #94a3b8; font-size:12px; background:#fff; box-sizing:border-box;" />
+            </div>
+            <div style="grid-column:span 2;">
+              <label for="cm_fecha_termino" style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:3px;">FECHA TÉRMINO</label>
+              <input type="date" id="cm_fecha_termino" style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #94a3b8; font-size:12px; background:#fff; box-sizing:border-box;" />
+            </div>
+            <div style="grid-column:span 2;">
+              <label for="cm_pais" style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:3px;">PAÍS</label>
+              <input type="text" id="cm_pais" value="PERU" placeholder="PERU" style="width:100%; height:34px; padding:4px 8px; border-radius:7px; border:1px solid #94a3b8; font-size:12px; font-weight:700; text-transform:uppercase; background:#fff; box-sizing:border-box;" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Paso 2: Cargar Excel o Pegar CIPs -->
+        <div style="background:#f0fdfa; border:1.5px dashed #0f766e; border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="font-size:12px; font-weight:800; color:#0f766e;">2️⃣ LISTA DE EFECTIVOS (SUBE EXCEL O PEGA LOS CIPs DIRECTO DE EXCEL)</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" onclick="document.getElementById('cm_excel_file')?.click()" style="background:#0f766e; color:#ffffff; border:none; border-radius:7px; padding:6px 12px; font-size:12px; font-weight:800; cursor:pointer;">📁 Subir Excel (.xlsx / .xls / .csv)</button>
+              <button type="button" onclick="descargarPlantillaCursosMasivos()" style="background:#ffffff; color:#0369a1; border:1px solid #7dd3fc; border-radius:7px; padding:6px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">📥 Plantilla Excel</button>
+              <input type="file" id="cm_excel_file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleCursosMasivosExcelFile(event)" />
+            </div>
+          </div>
+          <textarea id="cm_cips_paste" rows="4" placeholder="O pega aquí la columna de CIPs copiada desde Excel (uno por línea), por ejemplo:&#10;31390176&#10;31458290&#10;32011455&#10;También puedes pegar varias columnas desde Excel (CIP + GRADO + APELLIDOS Y NOMBRES)." style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #99f6e4; font-family:monospace; font-size:12px; background:#ffffff; resize:vertical; box-sizing:border-box;"></textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div id="cm_status_msg" style="font-size:11.5px; font-weight:700; color:#0f766e;">El sistema buscará automáticamente el Grado y Apellidos y Nombres (sin coma) en la base de datos por CIP.</div>
+            <button type="button" id="cm_btn_verificar" onclick="verificarCursosMasivosLista()" style="background:#0284c7; color:#ffffff; border:none; border-radius:7px; padding:6px 14px; font-size:12px; font-weight:800; cursor:pointer;">🔍 Verificar Efectivos</button>
+          </div>
+        </div>
+
+        <!-- Paso 3: Vista previa -->
+        <div id="cm_preview_wrap" style="display:none; flex-direction:column; gap:8px;">
+          <div id="cm_summary_bar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:12px;"></div>
+          <div style="max-height:240px; overflow-y:auto; border:1px solid #cbd5e1; border-radius:8px; background:#ffffff;">
+            <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+              <thead>
+                <tr style="background:#f1f5f9; color:#334155; position:sticky; top:0; z-index:2;">
+                  <th style="padding:6px 8px; width:34px; text-align:center;">#</th>
+                  <th style="padding:6px 8px; width:32px; text-align:center;"><input type="checkbox" id="cm_chk_all" checked onchange="toggleAllCursosMasivosChk(this.checked)" title="Seleccionar / deseleccionar todos" /></th>
+                  <th style="padding:6px 8px; text-align:left;">CIP</th>
+                  <th style="padding:6px 8px; text-align:left;">GRADO</th>
+                  <th style="padding:6px 8px; text-align:left;">APELLIDOS Y NOMBRES</th>
+                  <th style="padding:6px 8px; text-align:left;">ESTADO</th>
+                </tr>
+              </thead>
+              <tbody id="cm_preview_tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="footer" style="justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <button type="button" class="secondary" onclick="limpiarCursosMasivosModal()" style="font-size:12px;">🧹 Limpiar</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="secondary" onclick="closeCursosMasivosModal()">Cancelar</button>
+          <button type="button" id="cm_btn_guardar" class="primary" style="background:linear-gradient(135deg, #059669, #0f766e); font-weight:800;" onclick="guardarCursosMasivosEnBloque(event)" disabled>💾 Guardar Curso Masivo</button>
         </div>
       </div>
     </div>
@@ -15456,6 +15565,480 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
       }
     }
 
+    // ========================================================
+    // CARGA MASIVA DE CURSO REALIZADO (VARIOS EFECTIVOS / EXCEL)
+    // ========================================================
+    let _cmParsedItems = [];
+    let _sheetJsPromise = null;
+
+    function ensureSheetJsLoaded() {
+      if (typeof XLSX !== 'undefined') return Promise.resolve(XLSX);
+      if (_sheetJsPromise) return _sheetJsPromise;
+      _sheetJsPromise = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+        s.async = true;
+        s.onload = () => (typeof XLSX !== 'undefined' ? resolve(XLSX) : reject(new Error('No se pudo inicializar el lector Excel.')));
+        s.onerror = () => { _sheetJsPromise = null; reject(new Error('No se pudo cargar la librería de Excel. Verifique su conexión a internet o pegue los CIPs en el cuadro de texto.')); };
+        document.head.appendChild(s);
+      });
+      return _sheetJsPromise;
+    }
+
+    function openCursosMasivosModal(e) {
+      if (e) e.preventDefault();
+      if (!canEdit()) return;
+      // Si el usuario ya escribió datos del curso en el formulario individual, prellenarlos para ahorrar tiempo
+      const srcNom = document.getElementById('cr_nombre_curso')?.value?.trim();
+      const dstNom = document.getElementById('cm_nombre_curso');
+      if (dstNom && !dstNom.value.trim() && srcNom) dstNom.value = srcNom;
+      const srcTip = document.getElementById('cr_tipo')?.value;
+      if (srcTip && document.getElementById('cm_tipo') && srcNom) document.getElementById('cm_tipo').value = srcTip;
+      const srcSit = document.getElementById('cr_situacion')?.value;
+      if (srcSit && document.getElementById('cm_situacion') && srcNom) document.getElementById('cm_situacion').value = srcSit;
+      const srcCen = document.getElementById('cr_centro_estudio')?.value?.trim();
+      if (srcCen && document.getElementById('cm_centro_estudio') && !document.getElementById('cm_centro_estudio').value.trim()) document.getElementById('cm_centro_estudio').value = srcCen;
+      const srcIni = document.getElementById('cr_fecha_inicio')?.value;
+      if (srcIni && document.getElementById('cm_fecha_inicio') && !document.getElementById('cm_fecha_inicio').value) document.getElementById('cm_fecha_inicio').value = srcIni;
+      const srcTer = document.getElementById('cr_fecha_termino')?.value;
+      if (srcTer && document.getElementById('cm_fecha_termino') && !document.getElementById('cm_fecha_termino').value) document.getElementById('cm_fecha_termino').value = srcTer;
+      const srcPais = document.getElementById('cr_pais')?.value?.trim();
+      if (srcPais && document.getElementById('cm_pais')) document.getElementById('cm_pais').value = srcPais;
+
+      document.getElementById('cursosMasivosModal')?.classList.add('open');
+    }
+
+    function closeCursosMasivosModal() {
+      document.getElementById('cursosMasivosModal')?.classList.remove('open');
+    }
+
+    function limpiarCursosMasivosModal() {
+      _cmParsedItems = [];
+      ['cm_nombre_curso', 'cm_centro_estudio', 'cm_fecha_inicio', 'cm_fecha_termino', 'cm_cips_paste'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      const pais = document.getElementById('cm_pais');
+      if (pais) pais.value = 'PERU';
+      const fileEl = document.getElementById('cm_excel_file');
+      if (fileEl) fileEl.value = '';
+      const wrap = document.getElementById('cm_preview_wrap');
+      if (wrap) wrap.style.display = 'none';
+      const tbody = document.getElementById('cm_preview_tbody');
+      if (tbody) tbody.innerHTML = '';
+      const st = document.getElementById('cm_status_msg');
+      if (st) { st.style.color = '#0f766e'; st.textContent = 'El sistema buscará automáticamente el Grado y Apellidos y Nombres (sin coma) en la base de datos por CIP.'; }
+      const btn = document.getElementById('cm_btn_guardar');
+      if (btn) { btn.disabled = true; btn.textContent = '💾 Guardar Curso Masivo'; }
+    }
+
+    function descargarPlantillaCursosMasivos() {
+      const csv = '\uFEFFCIP,GRADO,APELLIDOS Y NOMBRES\n31390176,ST2 PNP,MANSILLA SANTA MARIA JOSE LUIS\n';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'PLANTILLA_CURSOS_MASIVOS_PNP.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function parseCursosMasivosDesdeTexto(rawText) {
+      const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const seen = new Set();
+      const out = [];
+      for (const line of lines) {
+        // Ignorar encabezado típico
+        if (/^(N[°º#]?|ITEM|ORD)?[\t,; ]*CIP\b/i.test(line)) continue;
+        const parts = line.includes('\t')
+          ? line.split('\t').map(s => s.trim())
+          : (line.includes(';') ? line.split(';').map(s => s.trim()) : line.split(',').map(s => s.trim()));
+
+        // Buscar cuál columna tiene un CIP de 6 a 9 dígitos
+        let cip = '';
+        let cipIdx = -1;
+        for (let i = 0; i < parts.length; i++) {
+          const d = onlyDigits(parts[i]);
+          if (d.length >= 6 && d.length <= 9) {
+            cip = d;
+            cipIdx = i;
+            break;
+          }
+        }
+        if (!cip) {
+          const m = line.match(/\b(\d{6,9})\b/);
+          if (m) cip = m[1];
+        }
+        if (!cip || seen.has(cip)) continue;
+        seen.add(cip);
+
+        let gradoExcel = '';
+        let nombreExcel = '';
+        if (parts.length > 1 && cipIdx >= 0) {
+          const others = parts.filter((_, idx) => idx !== cipIdx).filter(Boolean);
+          if (others.length === 1) {
+            nombreExcel = limpiarNombreSinComa(others[0]);
+          } else if (others.length >= 2) {
+            // Detectar si alguno parece grado PNP
+            const gIdx = others.findIndex(x => /\b(PNP|SPNP|GRAL|CRNL|CMDTE|MAY|CAP|TNTE|ALFZ|SS|SB|ST1|ST2|ST3|S1|S2|S3)\b/i.test(x) && x.length <= 20);
+            if (gIdx >= 0) {
+              gradoExcel = others[gIdx].toUpperCase();
+              nombreExcel = limpiarNombreSinComa(others.filter((_, idx) => idx !== gIdx).join(' '));
+            } else {
+              gradoExcel = others[0].toUpperCase();
+              nombreExcel = limpiarNombreSinComa(others.slice(1).join(' '));
+            }
+          }
+        }
+        out.push({ cip, gradoExcel, nombreExcel });
+      }
+      return out;
+    }
+
+    async function handleCursosMasivosExcelFile(e) {
+      const file = e?.target?.files?.[0];
+      if (!file) return;
+      const st = document.getElementById('cm_status_msg');
+      if (st) { st.style.color = '#0369a1'; st.textContent = `⏳ Leyendo archivo "${file.name}"...`; }
+
+      try {
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        let extracted = [];
+
+        if (ext === 'csv' || ext === 'txt') {
+          const txt = await file.text();
+          extracted = parseCursosMasivosDesdeTexto(txt);
+        } else {
+          const xlsxLib = await ensureSheetJsLoaded();
+          const buf = await file.arrayBuffer();
+          const wb = xlsxLib.read(buf, { type: 'array' });
+          const firstSheetName = wb.SheetNames[0];
+          const ws = wb.Sheets[firstSheetName];
+          const matrix = xlsxLib.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+          // Detectar fila de encabezados (primeras 10 filas)
+          let headerRowIdx = -1;
+          let cipCol = -1, gradoCol = -1, nomCol = -1;
+          for (let r = 0; r < Math.min(matrix.length, 10); r++) {
+            const rowVals = (matrix[r] || []).map(v => String(v || '').trim().toUpperCase());
+            const foundCip = rowVals.findIndex(v => v === 'CIP' || /\bCIP\b|CARN[EÉ]\s*DE?\s*IDENTIDAD|N[°º]?\s*CIP/.test(v));
+            if (foundCip >= 0) {
+              headerRowIdx = r;
+              cipCol = foundCip;
+              gradoCol = rowVals.findIndex(v => /\bGRADO\b/.test(v));
+              nomCol = rowVals.findIndex(v => /APELLIDOS|NOMBRES|EFECTIVO|PERSONAL/.test(v));
+              break;
+            }
+          }
+
+          const seen = new Set();
+          const startRow = headerRowIdx >= 0 ? headerRowIdx + 1 : 0;
+          for (let r = startRow; r < matrix.length; r++) {
+            const row = matrix[r] || [];
+            let cip = '';
+            if (cipCol >= 0) {
+              cip = onlyDigits(row[cipCol] || '');
+            } else {
+              for (const cell of row) {
+                const d = onlyDigits(cell || '');
+                if (d.length >= 6 && d.length <= 9) { cip = d; break; }
+              }
+            }
+            if (!cip || cip.length < 6 || cip.length > 9 || seen.has(cip)) continue;
+            seen.add(cip);
+            const gradoExcel = (gradoCol >= 0 ? String(row[gradoCol] || '').trim().toUpperCase() : '');
+            const nombreExcel = (nomCol >= 0 ? limpiarNombreSinComa(row[nomCol] || '') : '');
+            extracted.push({ cip, gradoExcel, nombreExcel });
+          }
+        }
+
+        if (!extracted.length) {
+          throw new Error('No se encontraron números de CIP válidos (6 a 9 dígitos) en el archivo.');
+        }
+
+        // Volcar al textarea para transparencia y permitir edición si hace falta
+        const ta = document.getElementById('cm_cips_paste');
+        if (ta) {
+          ta.value = extracted.map(x => [x.cip, x.gradoExcel, x.nombreExcel].filter(Boolean).join('\t')).join('\n');
+        }
+        if (st) { st.style.color = '#059669'; st.textContent = `✅ Se leyeron ${extracted.length} efectivo(s) desde "${file.name}". Cruzando con la base de datos...`; }
+        await verificarCursosMasivosLista(extracted);
+      } catch (err) {
+        console.error('Error leyendo Excel cursos masivos:', err);
+        if (st) { st.style.color = '#b91c1c'; st.textContent = '❌ ' + (err.message || err); }
+        toast('Error al leer Excel: ' + (err.message || err), 'error');
+      } finally {
+        if (e?.target) e.target.value = '';
+      }
+    }
+
+    async function verificarCursosMasivosLista(preParsed = null) {
+      const st = document.getElementById('cm_status_msg');
+      const wrap = document.getElementById('cm_preview_wrap');
+      const tbody = document.getElementById('cm_preview_tbody');
+      const summary = document.getElementById('cm_summary_bar');
+      const btnVer = document.getElementById('cm_btn_verificar');
+
+      const rawList = Array.isArray(preParsed) && preParsed.length
+        ? preParsed
+        : parseCursosMasivosDesdeTexto(document.getElementById('cm_cips_paste')?.value || '');
+
+      if (!rawList.length) {
+        toast('Sube un archivo Excel o pega al menos un CIP en el cuadro de texto.', 'warning');
+        return;
+      }
+
+      if (btnVer) { btnVer.disabled = true; btnVer.textContent = '⏳ Verificando...'; }
+      if (st) { st.style.color = '#0369a1'; st.textContent = `⏳ Buscando ${rawList.length} CIP(s) en la base de datos...`; }
+
+      try {
+        // 1) Buscar en memoria (rows) primero si estamos en personal
+        const dbMap = new Map();
+        if (currentTable === 'personal' && Array.isArray(rows) && rows.length) {
+          for (const r of rows) {
+            const c = onlyDigits(firstValue(r, ['CIP', 'cip']) || '');
+            if (c) {
+              dbMap.set(c, {
+                grado: String(firstValue(r, ['GRADO', 'grado']) || '').trim().toUpperCase(),
+                nombres: limpiarNombreSinComa(firstValue(r, ['APELLIDOS Y NOMBRES', 'apellidos_nombres']) || '')
+              });
+            }
+          }
+        }
+
+        // 2) Buscar en Supabase personal_policial los CIPs que falten
+        const missingCips = rawList.map(x => x.cip).filter(c => !dbMap.has(c));
+        for (let i = 0; i < missingCips.length; i += 100) {
+          const chunk = missingCips.slice(i, i + 100);
+          const inList = chunk.map(c => `"${c}"`).join(',');
+          try {
+            const found = await req(`${TABLES.personal.api}?select=CIP,GRADO,"APELLIDOS Y NOMBRES"&CIP=in.(${encodeURIComponent(inList)})`);
+            if (Array.isArray(found)) {
+              for (const r of found) {
+                const c = onlyDigits(firstValue(r, ['CIP', 'cip']) || '');
+                if (c) {
+                  dbMap.set(c, {
+                    grado: String(firstValue(r, ['GRADO', 'grado']) || '').trim().toUpperCase(),
+                    nombres: limpiarNombreSinComa(firstValue(r, ['APELLIDOS Y NOMBRES', 'apellidos_nombres']) || '')
+                  });
+                }
+              }
+            }
+          } catch (_) {}
+        }
+
+        // 3) Consultar duplicados existentes en cursos_realizados si ya hay nombre de curso
+        const cursoNombre = String(document.getElementById('cm_nombre_curso')?.value || '').trim().toUpperCase();
+        const fechaIni = document.getElementById('cm_fecha_inicio')?.value || '';
+        const dupCipSet = new Set();
+        if (cursoNombre) {
+          const allCips = rawList.map(x => x.cip);
+          for (let i = 0; i < allCips.length; i += 100) {
+            const chunk = allCips.slice(i, i + 100);
+            const inList = chunk.map(c => `"${c}"`).join(',');
+            try {
+              const ex = await req(`${API_CURSOS_REALIZADOS}?select=cip,nombre_curso,fecha_inicio&cip=in.(${encodeURIComponent(inList)})`);
+              if (Array.isArray(ex)) {
+                for (const row of ex) {
+                  const sameName = String(row.nombre_curso || '').trim().toUpperCase() === cursoNombre;
+                  const sameDate = !fechaIni || String(row.fecha_inicio || '') === fechaIni;
+                  if (sameName && sameDate) dupCipSet.add(onlyDigits(row.cip || ''));
+                }
+              }
+            } catch (_) {}
+          }
+        }
+
+        // 4) Armar lista verificada
+        _cmParsedItems = rawList.map(item => {
+          const db = dbMap.get(item.cip);
+          const foundInDb = !!db;
+          const isDup = dupCipSet.has(item.cip);
+          return {
+            cip: item.cip,
+            grado: (db?.grado || item.gradoExcel || '').trim().toUpperCase(),
+            apellidos_nombres: limpiarNombreSinComa(db?.nombres || item.nombreExcel || ''),
+            foundInDb,
+            isDup,
+            checked: !isDup
+          };
+        });
+
+        const total = _cmParsedItems.length;
+        const foundCount = _cmParsedItems.filter(x => x.foundInDb).length;
+        const notFoundCount = total - foundCount;
+        const dupCount = _cmParsedItems.filter(x => x.isDup).length;
+
+        if (summary) {
+          summary.innerHTML = `
+            <div style="display:flex; flex-wrap:wrap; gap:10px; font-weight:700;">
+              <span style="color:#0f172a;">📋 Total: <b>${total}</b></span>
+              <span style="color:#059669;">✅ En BD: <b>${foundCount}</b></span>
+              ${notFoundCount ? `<span style="color:#b45309;">⚠️ No en BD: <b>${notFoundCount}</b></span>` : ''}
+              ${dupCount ? `<span style="color:#0284c7;">🔄 Ya registrados: <b>${dupCount}</b></span>` : ''}
+            </div>
+            <div id="cm_sel_count" style="font-weight:800; color:#0f766e;"></div>
+          `;
+        }
+
+        if (tbody) {
+          tbody.innerHTML = _cmParsedItems.map((x, idx) => {
+            const badge = x.isDup
+              ? '<span style="background:#e0f2fe; color:#0369a1; padding:2px 7px; border-radius:999px; font-size:10.5px; font-weight:800;">🔄 Ya tiene este curso</span>'
+              : (x.foundInDb
+                ? '<span style="background:#dcfce7; color:#166534; padding:2px 7px; border-radius:999px; font-size:10.5px; font-weight:800;">✅ Encontrado en BD</span>'
+                : '<span style="background:#fef3c7; color:#92400e; padding:2px 7px; border-radius:999px; font-size:10.5px; font-weight:800;">⚠️ No figura en Personal</span>');
+            return `
+              <tr style="border-top:1px solid #e2e8f0; ${x.isDup ? 'background:#f8fafc; opacity:0.75;' : ''}">
+                <td style="padding:5px 8px; text-align:center; color:#64748b;">${idx + 1}</td>
+                <td style="padding:5px 8px; text-align:center;"><input type="checkbox" class="cm-row-chk" data-idx="${idx}" ${x.checked ? 'checked' : ''} onchange="updateCursosMasivosSelectedCount()" /></td>
+                <td style="padding:5px 8px; font-family:monospace; font-weight:700;">${esc(x.cip)}</td>
+                <td style="padding:5px 8px; font-weight:700;">${esc(x.grado || '—')}</td>
+                <td style="padding:5px 8px;">${esc(x.apellidos_nombres || '—')}</td>
+                <td style="padding:5px 8px; white-space:nowrap;">${badge}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        if (wrap) wrap.style.display = 'flex';
+        const chkAll = document.getElementById('cm_chk_all');
+        if (chkAll) chkAll.checked = _cmParsedItems.some(x => x.checked);
+        updateCursosMasivosSelectedCount();
+        if (st) { st.style.color = '#059669'; st.textContent = `✅ Verificación completada (${foundCount} de ${total} hallados en personal_policial). Revise y presione Guardar.`; }
+      } catch (err) {
+        console.error('Error verificando cursos masivos:', err);
+        if (st) { st.style.color = '#b91c1c'; st.textContent = '❌ ' + (err.message || err); }
+      } finally {
+        if (btnVer) { btnVer.disabled = false; btnVer.textContent = '🔍 Verificar Efectivos'; }
+      }
+    }
+
+    function toggleAllCursosMasivosChk(checked) {
+      document.querySelectorAll('.cm-row-chk').forEach(el => { el.checked = !!checked; });
+      updateCursosMasivosSelectedCount();
+    }
+
+    function updateCursosMasivosSelectedCount() {
+      const chks = Array.from(document.querySelectorAll('.cm-row-chk'));
+      const count = chks.filter(el => el.checked).length;
+      const selEl = document.getElementById('cm_sel_count');
+      if (selEl) selEl.textContent = `Seleccionados: ${count}`;
+      const btn = document.getElementById('cm_btn_guardar');
+      if (btn) {
+        btn.disabled = count === 0;
+        btn.textContent = count > 0 ? `💾 Guardar Curso para ${count} Efectivo(s)` : '💾 Guardar Curso Masivo';
+      }
+    }
+
+    async function guardarCursosMasivosEnBloque(e) {
+      if (e) e.preventDefault();
+      if (!canEdit()) return;
+
+      const nombreCurso = String(document.getElementById('cm_nombre_curso')?.value || '').trim().toUpperCase();
+      if (!nombreCurso) {
+        toast('Ingrese el NOMBRE DE CURSO antes de guardar.', 'warning');
+        document.getElementById('cm_nombre_curso')?.focus();
+        return;
+      }
+
+      const checkedIdx = Array.from(document.querySelectorAll('.cm-row-chk:checked')).map(el => parseInt(el.dataset.idx, 10));
+      const seleccionados = checkedIdx.map(i => _cmParsedItems[i]).filter(Boolean);
+      if (!seleccionados.length) {
+        toast('Seleccione al menos un efectivo de la lista.', 'warning');
+        return;
+      }
+
+      const tipo = document.getElementById('cm_tipo')?.value || 'INSTITUCIONAL';
+      const situacion = document.getElementById('cm_situacion')?.value || 'CAPACITACION';
+      const centroEstudio = String(document.getElementById('cm_centro_estudio')?.value || '').trim().toUpperCase() || null;
+      const fechaInicio = document.getElementById('cm_fecha_inicio')?.value || null;
+      const fechaTermino = document.getElementById('cm_fecha_termino')?.value || null;
+      const pais = String(document.getElementById('cm_pais')?.value || 'PERU').trim().toUpperCase() || 'PERU';
+      const anioRealizado = (fechaTermino && /^\d{4}/.test(fechaTermino))
+        ? parseInt(fechaTermino.slice(0, 4), 10)
+        : ((fechaInicio && /^\d{4}/.test(fechaInicio)) ? parseInt(fechaInicio.slice(0, 4), 10) : new Date().getFullYear());
+      const regPor = sessionStorage.getItem('pnp_user_fullname') || sessionStorage.getItem('pnp_user_name') || null;
+
+      const btn = document.getElementById('cm_btn_guardar');
+      const st = document.getElementById('cm_status_msg');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Guardando...'; }
+
+      try {
+        // Re-verificar duplicados exactos justo antes de insertar (por si cambió el nombre del curso después de verificar)
+        const cipList = seleccionados.map(x => x.cip);
+        const dupSet = new Set();
+        for (let i = 0; i < cipList.length; i += 100) {
+          const chunk = cipList.slice(i, i + 100);
+          const inList = chunk.map(c => `"${c}"`).join(',');
+          try {
+            const ex = await req(`${API_CURSOS_REALIZADOS}?select=cip,nombre_curso,fecha_inicio&cip=in.(${encodeURIComponent(inList)})`);
+            if (Array.isArray(ex)) {
+              for (const row of ex) {
+                const sameName = String(row.nombre_curso || '').trim().toUpperCase() === nombreCurso;
+                const sameDate = !fechaInicio || String(row.fecha_inicio || '') === fechaInicio;
+                if (sameName && sameDate) dupSet.add(onlyDigits(row.cip || ''));
+              }
+            }
+          } catch (_) {}
+        }
+
+        const payloadRows = seleccionados
+          .filter(x => !dupSet.has(x.cip))
+          .map(x => ({
+            cip: x.cip,
+            grado: x.grado || null,
+            apellidos_nombres: limpiarNombreSinComa(x.apellidos_nombres || '') || null,
+            nombre_curso: nombreCurso,
+            tipo,
+            centro_estudio: centroEstudio,
+            situacion,
+            fecha_inicio: fechaInicio,
+            fecha_termino: fechaTermino,
+            pais,
+            anio_realizado: anioRealizado,
+            registrado_por: regPor
+          }));
+
+        if (!payloadRows.length) {
+          toast('Todos los efectivos seleccionados ya tenían registrado ese mismo curso.', 'info');
+          updateCursosMasivosSelectedCount();
+          return;
+        }
+
+        // Insertar en lotes de 50 registros para máxima velocidad y estabilidad
+        let inserted = 0;
+        for (let i = 0; i < payloadRows.length; i += 50) {
+          const batch = payloadRows.slice(i, i + 50);
+          if (st) { st.style.color = '#0369a1'; st.textContent = `⏳ Guardando lote ${Math.min(i + batch.length, payloadRows.length)} de ${payloadRows.length}...`; }
+          await req(API_CURSOS_REALIZADOS, {
+            method: 'POST',
+            body: JSON.stringify(batch)
+          });
+          inserted += batch.length;
+        }
+
+        const omitidos = seleccionados.length - inserted;
+        toast(`¡Curso "${nombreCurso}" registrado para ${inserted} efectivo(s)!${omitidos ? ` (${omitidos} duplicado(s) omitido(s))` : ''}`, 'success');
+
+        // Si el formulario de edición individual está abierto para alguno de estos efectivos, refrescar su tabla de cursos
+        const formCip = onlyDigits(document.getElementById('cip')?.value || (current ? firstValue(current, ['CIP', 'cip']) : ''));
+        if (formCip && payloadRows.some(r => r.cip === formCip)) {
+          await loadCursosRealizadosForCip(formCip);
+        }
+
+        limpiarCursosMasivosModal();
+        closeCursosMasivosModal();
+      } catch (err) {
+        console.error('Error guardando cursos masivos:', err);
+        toast('Error al guardar cursos masivos: ' + (err.message || err), 'error');
+        if (st) { st.style.color = '#b91c1c'; st.textContent = '❌ ' + (err.message || err); }
+        updateCursosMasivosSelectedCount();
+      }
+    }
+
     async function loadCursosRealizadosForCip(cipRaw) {
       const tbody = document.getElementById('cr_tbody');
       if (!tbody) return;
@@ -17603,6 +18186,10 @@ MOTIVO: ${motivoText}`;
       const massBtn = document.getElementById('vacCargaMasivaBtn');
       if (massBtn) {
         massBtn.style.display = (currentTable === 'vacaciones' && canEditVacaciones()) ? 'inline-flex' : 'none';
+      }
+      const cursosMassBtn = document.getElementById('cursosMasivosToolbarBtn');
+      if (cursosMassBtn) {
+        cursosMassBtn.style.display = ((currentTable === 'personal' || currentTable === 'oficiales') && canEdit()) ? 'inline-flex' : 'none';
       }
       if (!btn) return;
       if (currentTable === 'parte' || currentTable === 'cap') {
@@ -22632,6 +23219,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
                 <button type="button" onclick="document.getElementById('crAiFileInput')?.click()" style="background:#ffffff; color:#047857; border:1px solid #6ee7b7; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">&#128193; Subir Imagen</button>
                 <button type="button" onclick="capturarPantallaCursosIA(event)" style="background:#ffffff; color:#7c3aed; border:1px solid #ddd6fe; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">&#128247; Capturar Pantalla</button>
                 <button type="button" onclick="openAiKeyConfigModal()" style="background:#ffffff; color:#b45309; border:1px solid #fde68a; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">&#128273; Clave Gemini</button>
+                <button type="button" onclick="openCursosMasivosModal(event)" style="background:#f0fdfa; color:#0f766e; border:1px solid #5eead4; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">&#128202; Carga Masiva (Excel)</button>
                 <input type="file" id="crAiFileInput" accept="image/*" style="display:none;" onchange="handleCrAiFileChange(event)" />
               </div>
               <div id="cr_ai_status" style="width:100%; font-size:11.5px; font-weight:700; color:#0369a1; display:none;"></div>
