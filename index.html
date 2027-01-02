@@ -3846,9 +3846,12 @@
           3. Cópiala y pégala aquí.
         </div>
       </div>
-      <div class="footer">
-        <button class="secondary" onclick="closeAiKeyConfigModal()">Cancelar</button>
-        <button class="primary" style="background:linear-gradient(135deg, #0284c7, #0369a1);" onclick="saveGeminiApiKey()">💾 Guardar Clave</button>
+      <div class="footer" style="justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <button type="button" class="secondary" style="font-size:11.5px; color:#64748b;" onclick="clearGeminiApiKey()" title="Eliminar clave guardada y volver a Modo Prueba">🗑️ Quitar clave</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="secondary" onclick="closeAiKeyConfigModal()">Cancelar</button>
+          <button type="button" class="primary" style="background:linear-gradient(135deg, #0284c7, #0369a1);" onclick="saveGeminiApiKey()">💾 Guardar Clave</button>
+        </div>
       </div>
     </div>
   </div>
@@ -27589,13 +27592,27 @@ MOTIVO: ${d.motivo || 'CAMBIO DE COLOCACIÓN'}`;
     function saveGeminiApiKey() {
       const input = document.getElementById('geminiApiKeyInput');
       const key = (input?.value || '').trim();
-      if (key) {
-        localStorage.setItem('GEMINI_API_KEY', key);
-        toast('¡Clave de Google Gemini guardada con éxito en tu navegador!', 'success');
-      } else {
-        localStorage.removeItem('GEMINI_API_KEY');
-        toast('Modo prueba restaurado (sin clave guardada).', 'info');
+      if (!key) {
+        toast('⚠️ Pegue primero su API Key de Gemini (empieza con AIza...) antes de guardar.', 'warning');
+        if (input) input.focus();
+        return;
       }
+      localStorage.setItem('GEMINI_API_KEY', key);
+      toast('¡Clave de Google Gemini guardada con éxito en tu navegador!', 'success');
+      initAiVisionBanner();
+      const crStatus = document.getElementById('cr_ai_status');
+      if (crStatus && crStatus.style.display !== 'none') {
+        crStatus.style.color = '#059669';
+        crStatus.textContent = '✅ Clave de Gemini conectada. Ahora vuelva a pegar o capturar la imagen de cursos.';
+      }
+      closeAiKeyConfigModal();
+    }
+
+    function clearGeminiApiKey() {
+      localStorage.removeItem('GEMINI_API_KEY');
+      const input = document.getElementById('geminiApiKeyInput');
+      if (input) input.value = '';
+      toast('Modo prueba restaurado (sin clave guardada).', 'info');
       initAiVisionBanner();
       closeAiKeyConfigModal();
     }
