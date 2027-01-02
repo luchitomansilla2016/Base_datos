@@ -15078,6 +15078,340 @@
       document.getElementById('fichaModal').classList.add('open');
     }
 
+    let _crAiBatchDetected = null;
+
+    function limpiarNombreSinComa(nomRaw) {
+      return String(nomRaw || '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+    }
+
+    async function pegarCapturaCursosDesdePortapapeles(e) {
+      if (e) e.preventDefault();
+      if (navigator.clipboard && navigator.clipboard.read) {
+        try {
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            const imgType = item.types.find(t => t.startsWith('image/'));
+            if (imgType) {
+              const blob = await item.getType(imgType);
+              await procesarImagenCursosConIA(blob);
+              return;
+            }
+          }
+          toast('No se encontró ninguna imagen en el portapapeles. Capture con Win+Shift+S primero.', 'warning');
+          return;
+        } catch (_) {
+          // Fallback: enfocar zona de pegado
+        }
+      }
+      const zone = document.getElementById('cr_ai_paste_zone');
+      if (zone) zone.focus();
+      toast('Presione Ctrl + V ahora para pegar la captura de Datos Académicos.', 'info');
+    }
+
+    async function handleCrAiPasteEvent(e) {
+      const items = (e.clipboardData || window.clipboardData)?.items || [];
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          e.preventDefault();
+          e.stopPropagation();
+          const file = item.getAsFile();
+          if (file) await procesarImagenCursosConIA(file);
+          return;
+        }
+      }
+    }
+
+    async function handleCrAiFileChange(e) {
+      const file = e.target?.files?.[0];
+      if (!file) return;
+      await procesarImagenCursosConIA(file);
+      e.target.value = '';
+    }
+
+    async function extraerCursosRealizadosConGemini(base64Data, mimeType) {
+      const apiKey = localStorage.getItem('GEMINI_API_KEY');
+      if (!apiKey) {
+        throw new Error('Primero conecta tu clave de Gemini en el Asistente IA de Visión superior.');
+      }
+
+      const promptText = `Analiza esta captura de pantalla de "DATOS ACADEMICO" / "INFORMACION DEL PERSONAL POLICIAL" de la Policía Nacional del Perú (PNP).
+Extrae el CIP, Grado, Apellidos y Nombres del efectivo (si aparecen en la imagen) y TODOS los cursos listados en la tabla.
+IMPORTANTE:
+- En "apellidos_nombres" elimina cualquier coma (,) y deja solo espacios simples en MAYÚSCULAS (ejemplo: "MANSILLA SANTA MARIA JOSE LUIS").
+- Convierte todas las fechas al formato ISO YYYY-MM-DD (ejemplo: "29/10/2025" -> "2025-10-29"). Si una fecha no es legible, pon null.
+- Extrae absolutamente TODAS las filas de cursos visibles en la tabla (no omitas ninguna).
+Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
+{
+  "cip": "solo dígitos del CIP si aparece, o null",
+  "grado": "grado si aparece (ej. ST2 PNP), o null",
+  "apellidos_nombres": "APELLIDOS Y NOMBRES SIN COMA en mayúsculas si aparece, o null",
+  "cursos": [
+    {
+      "nombre_curso": "NOMBRE DEL CURSO EN MAYUSCULAS",
+      "tipo": "INSTITUCIONAL o AFIN o EXTERNO",
+      "centro_estudio": "CENTRO DE ESTUDIO EN MAYUSCULAS (ej. EDSECON, ECAEPOL PNP, ETS PNP HUANUCO)",
+      "situacion": "CAPACITACION o ESPECIALIZACION o CERT. O CONST. o TITULO PNP",
+      "fecha_inicio": "YYYY-MM-DD o null",
+      "fecha_termino": "YYYY-MM-DD o null",
+      "pais": "PERU u otro país en mayúsculas"
+    }
+  ]
+}`;
+
+      const candidateModels = (typeof discoverGeminiModels === 'function')
+        ? await discoverGeminiModels(apiKey)
+        : ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+
+      const payload = {
+        contents: [{
+          parts: [
+            { text: promptText },
+            { inline_data: { mime_type: mimeType || 'image/png', data: base64Data } }
+          ]
+        }],
+        generationConfig: { response_mime_type: 'application/json' }
+      };
+
+      let lastErr = null;
+      for (const model of candidateModels) {
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (resp.ok) {
+            cachedGeminiModel = model;
+            const resData = await resp.json();
+            const rawText = resData?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error('La IA no devolvió respuesta.');
+            let cleaned = rawText.trim();
+            if (cleaned.startsWith('```')) {
+              cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+            }
+            return JSON.parse(cleaned);
+          } else {
+            const ej = await resp.json().catch(() => ({}));
+            lastErr = new Error(ej?.error?.message || `HTTP ${resp.status}`);
+          }
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('No se pudo analizar la captura con Gemini IA.');
+    }
+
+    async function procesarImagenCursosConIA(fileOrBlob) {
+      const stEl = document.getElementById('cr_ai_status');
+      const prevEl = document.getElementById('cr_ai_preview_box');
+      if (stEl) {
+        stEl.style.display = 'block';
+        stEl.style.color = '#0369a1';
+        stEl.textContent = '⏳ Analizando captura de Datos Académicos con Gemini IA...';
+      }
+      if (prevEl) prevEl.style.display = 'none';
+
+      try {
+        const base64Full = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(fileOrBlob);
+        });
+        const mimeMatch = String(base64Full).match(/^data:([^;]+);base64,(.+)$/);
+        if (!mimeMatch) throw new Error('Formato de imagen inválido');
+
+        const parsed = await extraerCursosRealizadosConGemini(mimeMatch[2], mimeMatch[1]);
+        const cursosList = Array.isArray(parsed?.cursos) ? parsed.cursos.filter(c => c && String(c.nombre_curso || '').trim()) : [];
+        if (!cursosList.length) {
+          throw new Error('No se detectaron cursos en la imagen.');
+        }
+
+        // Resolver CIP, Grado y Apellidos y Nombres (sin coma) — busca en BD si vino CIP en la imagen
+        let cipRes = onlyDigits(parsed?.cip || '');
+        let gradoRes = String(parsed?.grado || '').trim().toUpperCase();
+        let nomRes = limpiarNombreSinComa(parsed?.apellidos_nombres || '');
+
+        const formCip = onlyDigits(document.getElementById('cip')?.value || (current ? firstValue(current, ['CIP', 'cip']) : ''));
+        const formGrado = String(document.getElementById('grado')?.value || (current ? firstValue(current, ['GRADO', 'grado']) : '') || '').trim().toUpperCase();
+        const formNom = limpiarNombreSinComa(document.getElementById('apellidos_y_nombres')?.value || (current ? firstValue(current, ['APELLIDOS Y NOMBRES', 'apellidos_nombres']) : ''));
+
+        if (!cipRes) cipRes = formCip;
+
+        // Buscar efectivo en memoria o en personal_policial por CIP para asegurar datos oficiales sin coma
+        if (cipRes) {
+          let dbMatch = Array.isArray(rows) ? rows.find(r => onlyDigits(firstValue(r, ['CIP', 'cip']) || '') === cipRes) : null;
+          if (!dbMatch) {
+            try {
+              const rSup = await req(`${API_PERSONAL}?CIP=eq.${encodeURIComponent(cipRes)}&select=CIP,GRADO,"APELLIDOS Y NOMBRES"&limit=1`);
+              if (Array.isArray(rSup) && rSup.length) dbMatch = rSup[0];
+            } catch (_) {}
+          }
+          if (dbMatch) {
+            gradoRes = String(firstValue(dbMatch, ['GRADO', 'grado']) || gradoRes || '').trim().toUpperCase();
+            nomRes = limpiarNombreSinComa(firstValue(dbMatch, ['APELLIDOS Y NOMBRES', 'apellidos_y_nombres', 'apellidos_nombres']) || nomRes);
+          }
+        }
+        if (!gradoRes) gradoRes = formGrado;
+        if (!nomRes) nomRes = formNom;
+
+        _crAiBatchDetected = {
+          cip: cipRes,
+          grado: gradoRes,
+          apellidos_nombres: nomRes,
+          cursos: cursosList.map(c => {
+            const fIni = formatDateForInput(c.fecha_inicio) || null;
+            const fTer = formatDateForInput(c.fecha_termino) || null;
+            const anio = (fTer && /^\d{4}/.test(fTer)) ? parseInt(fTer.slice(0, 4), 10)
+              : ((fIni && /^\d{4}/.test(fIni)) ? parseInt(fIni.slice(0, 4), 10) : new Date().getFullYear());
+            return {
+              nombre_curso: String(c.nombre_curso || '').trim().toUpperCase(),
+              tipo: String(c.tipo || 'INSTITUCIONAL').trim().toUpperCase(),
+              centro_estudio: String(c.centro_estudio || '').trim().toUpperCase() || null,
+              situacion: String(c.situacion || 'CAPACITACION').trim().toUpperCase(),
+              fecha_inicio: fIni,
+              fecha_termino: fTer,
+              pais: String(c.pais || 'PERU').trim().toUpperCase() || 'PERU',
+              anio_realizado: anio
+            };
+          })
+        };
+
+        if (stEl) {
+          stEl.style.color = '#047857';
+          stEl.textContent = `✓ Detectados ${_crAiBatchDetected.cursos.length} cursos para CIP: ${_crAiBatchDetected.cip || '—'} · ${_crAiBatchDetected.grado} ${_crAiBatchDetected.apellidos_nombres}`;
+        }
+
+        if (prevEl) {
+          prevEl.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+              <div style="font-size:11.5px; font-weight:800; color:#0f766e;">
+                Efectivo detectado: <span style="color:#0f172a;">${esc(_crAiBatchDetected.grado)} ${esc(_crAiBatchDetected.apellidos_nombres)}</span> (CIP: ${esc(_crAiBatchDetected.cip || '—')})
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" onclick="cancelarCrAiPreview()" class="secondary" style="padding:4px 10px; font-size:11px; min-height:28px;">Cancelar</button>
+                <button type="button" id="btnGuardarCursosBloque" onclick="guardarCursosRealizadosEnBloque(event)" class="primary" style="padding:4px 12px; font-size:11.5px; min-height:28px; font-weight:800; background:linear-gradient(135deg, #059669, #047857);">💾 Guardar ${_crAiBatchDetected.cursos.length} Cursos en Bloque</button>
+              </div>
+            </div>
+            <div style="max-height:200px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:6px;">
+              <table style="width:100%; border-collapse:collapse; font-size:11px;">
+                <thead>
+                  <tr style="background:#f1f5f9; color:#334155;">
+                    <th style="padding:4px 6px; width:26px; text-align:center;">✔</th>
+                    <th style="padding:4px 6px; text-align:left;">CURSO</th>
+                    <th style="padding:4px 6px; text-align:left;">TIPO</th>
+                    <th style="padding:4px 6px; text-align:left;">CENTRO</th>
+                    <th style="padding:4px 6px; text-align:left;">SITUACIÓN</th>
+                    <th style="padding:4px 6px; text-align:left;">INICIO</th>
+                    <th style="padding:4px 6px; text-align:left;">TÉRMINO</th>
+                    <th style="padding:4px 6px; text-align:left;">PAÍS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${_crAiBatchDetected.cursos.map((c, idx) => `
+                    <tr style="border-top:1px solid #e2e8f0;">
+                      <td style="padding:4px 6px; text-align:center;"><input type="checkbox" class="cr-ai-chk" data-idx="${idx}" checked /></td>
+                      <td style="padding:4px 6px; font-weight:700;">${esc(c.nombre_curso)}</td>
+                      <td style="padding:4px 6px;">${esc(c.tipo)}</td>
+                      <td style="padding:4px 6px;">${esc(c.centro_estudio || '—')}</td>
+                      <td style="padding:4px 6px;">${esc(c.situacion)}</td>
+                      <td style="padding:4px 6px; white-space:nowrap;">${esc(formatDateDisplay(c.fecha_inicio) || '—')}</td>
+                      <td style="padding:4px 6px; white-space:nowrap;">${esc(formatDateDisplay(c.fecha_termino) || '—')}</td>
+                      <td style="padding:4px 6px;">${esc(c.pais)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+          prevEl.style.display = 'block';
+        }
+      } catch (err) {
+        console.error('Error IA cursos realizados:', err);
+        if (stEl) {
+          stEl.style.color = '#b91c1c';
+          stEl.textContent = '❌ ' + (err.message || err);
+        }
+      }
+    }
+
+    function cancelarCrAiPreview() {
+      _crAiBatchDetected = null;
+      const prevEl = document.getElementById('cr_ai_preview_box');
+      const stEl = document.getElementById('cr_ai_status');
+      if (prevEl) { prevEl.innerHTML = ''; prevEl.style.display = 'none'; }
+      if (stEl) { stEl.textContent = ''; stEl.style.display = 'none'; }
+    }
+
+    async function guardarCursosRealizadosEnBloque(e) {
+      if (e) e.preventDefault();
+      if (!canEdit() || !_crAiBatchDetected) return;
+
+      const cipClean = onlyDigits(_crAiBatchDetected.cip || '');
+      if (!cipClean || cipClean.length < 6) {
+        toast('No se detectó un CIP válido para guardar los cursos en bloque.', 'warning');
+        return;
+      }
+
+      const checkedIdx = Array.from(document.querySelectorAll('.cr-ai-chk:checked')).map(el => parseInt(el.dataset.idx, 10));
+      const seleccionados = checkedIdx.map(i => _crAiBatchDetected.cursos[i]).filter(Boolean);
+      if (!seleccionados.length) {
+        toast('Seleccione al menos un curso para guardar.', 'warning');
+        return;
+      }
+
+      const regPor = sessionStorage.getItem('pnp_user_fullname') || sessionStorage.getItem('pnp_user_name') || null;
+      const btn = document.getElementById('btnGuardarCursosBloque');
+      if (btn) { btn.disabled = true; btn.textContent = 'Guardando bloque...'; }
+
+      try {
+        // Evitar duplicados exactos (mismo nombre_curso + fecha_inicio)
+        let existentes = [];
+        try {
+          existentes = await req(`${API_CURSOS_REALIZADOS}?cip=eq.${encodeURIComponent(cipClean)}&select=nombre_curso,fecha_inicio`);
+        } catch (_) {}
+        const existSet = new Set((Array.isArray(existentes) ? existentes : []).map(x => `${String(x.nombre_curso || '').toUpperCase()}|${String(x.fecha_inicio || '')}`));
+
+        const payloadRows = seleccionados
+          .filter(c => !existSet.has(`${c.nombre_curso}|${c.fecha_inicio || ''}`))
+          .map(c => ({
+            cip: cipClean,
+            grado: _crAiBatchDetected.grado || null,
+            apellidos_nombres: limpiarNombreSinComa(_crAiBatchDetected.apellidos_nombres || '') || null,
+            nombre_curso: c.nombre_curso,
+            tipo: c.tipo,
+            centro_estudio: c.centro_estudio,
+            situacion: c.situacion,
+            fecha_inicio: c.fecha_inicio,
+            fecha_termino: c.fecha_termino,
+            pais: c.pais,
+            anio_realizado: c.anio_realizado,
+            registrado_por: regPor
+          }));
+
+        if (!payloadRows.length) {
+          toast('Todos los cursos seleccionados ya se encuentran registrados para este efectivo.', 'info');
+          cancelarCrAiPreview();
+          return;
+        }
+
+        await req(API_CURSOS_REALIZADOS, {
+          method: 'POST',
+          body: JSON.stringify(payloadRows)
+        });
+
+        toast(`¡${payloadRows.length} curso(s) registrados en bloque para ${_crAiBatchDetected.apellidos_nombres}!`, 'success');
+        cancelarCrAiPreview();
+
+        const formCip = onlyDigits(document.getElementById('cip')?.value || (current ? firstValue(current, ['CIP', 'cip']) : ''));
+        if (formCip) await loadCursosRealizadosForCip(formCip);
+      } catch (err) {
+        toast('Error al guardar cursos en bloque: ' + (err.message || err), 'error');
+        if (btn) { btn.disabled = false; btn.textContent = `💾 Guardar ${seleccionados.length} Cursos en Bloque`; }
+      }
+    }
+
     async function loadCursosRealizadosForCip(cipRaw) {
       const tbody = document.getElementById('cr_tbody');
       if (!tbody) return;
@@ -22244,6 +22578,19 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
           <div class="form-section" style="grid-column:1/-1">&#127891; CURSOS REALIZADOS POR EL EFECTIVO</div>
           <div id="sec_cursos_realizados_personal" style="grid-column:1/-1; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:10px;">
             ${canEdit() ? `
+            <!-- Barra IA para Pegar Captura de Datos Académicos y Registrar Cursos en Bloque -->
+            <div id="cr_ai_paste_zone" tabindex="0" onpaste="handleCrAiPasteEvent(event)" style="background:linear-gradient(135deg, #ecfeff 0%, #f0fdf4 100%); border:1.5px dashed #0284c7; border-radius:8px; padding:8px 12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; outline:none;">
+              <div style="font-size:11.5px; color:#0c4a6e; font-weight:700;">
+                &#10024; <b>Importar Cursos desde Captura (IA en Bloque):</b> Haz clic aqu&iacute; y presiona <b>Ctrl + V</b> o usa los botones:
+              </div>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <button type="button" onclick="pegarCapturaCursosDesdePortapapeles(event)" style="background:#ffffff; color:#0369a1; border:1px solid #7dd3fc; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">&#128203; Pegar Captura (Ctrl + V)</button>
+                <button type="button" onclick="document.getElementById('crAiFileInput')?.click()" style="background:#ffffff; color:#047857; border:1px solid #6ee7b7; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">&#128193; Subir Imagen</button>
+                <input type="file" id="crAiFileInput" accept="image/*" style="display:none;" onchange="handleCrAiFileChange(event)" />
+              </div>
+              <div id="cr_ai_status" style="width:100%; font-size:11.5px; font-weight:700; color:#0369a1; display:none;"></div>
+              <div id="cr_ai_preview_box" style="width:100%; display:none; margin-top:4px; background:#ffffff; border:1px solid #bae6fd; border-radius:8px; padding:8px 10px;"></div>
+            </div>
             <div style="display:grid; grid-template-columns:repeat(12, 1fr); gap:8px; align-items:end;">
               <div style="grid-column:span 6;">
                 <label for="cr_nombre_curso" style="font-size:11px; font-weight:800; color:#0f766e; display:block; margin-bottom:3px;">NOMBRE DE CURSO *</label>
