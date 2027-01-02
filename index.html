@@ -7093,7 +7093,14 @@
         <div style="border:1px solid #d5e0d8; border-radius:8px; padding:10px 14px; background:#fff;">
           <div style="font-size:11.5px; font-weight:900; color:#06351f; text-transform:uppercase; margin-bottom:8px;">&#128221; Datos complementarios para los documentos (Orden / Oficio)</div>
           <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:8px;">
-            <div class="field" style="grid-column:span 2;"><label for="ocs_nro" style="font-weight:900; color:#06351f;">NRO. DE ORDEN <span style="font-size:10px; font-weight:normal; color:#64748b;">(Solo para Orden)</span> <span style="color:#dc2626;">*</span></label><input id="ocs_nro" type="text" autocomplete="off" placeholder="Ej. 003" onblur="formatOcsNroOrden(this)" onchange="formatOcsNroOrden(this)" style="border:2px solid #059669; font-weight:800; color:#064e3b; background:#f0fdf4;" /></div>
+            <div class="field" style="grid-column:span 2;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:2px;">
+                <label for="ocs_nro" style="font-weight:900; color:#06351f; margin-bottom:0;">NRO. DE ORDEN <span style="color:#dc2626;">*</span></label>
+                <a href="javascript:void(0)" id="ocsDriveSyncLink" onclick="configurarNumeradorDriveOrdIncorp(event)" title="Configurar URL del Numerador de Drive (ORD. INCORPORACIÓN)" style="font-size:10px; color:#0284c7; text-decoration:underline; font-weight:800; white-space:nowrap;">🔗 Drive</a>
+              </div>
+              <input id="ocs_nro" type="text" autocomplete="off" placeholder="Ej. 003" onblur="formatOcsNroOrden(this)" onchange="formatOcsNroOrden(this)" style="border:2px solid #059669; font-weight:800; color:#064e3b; background:#f0fdf4;" />
+              <div id="ocs_drive_status" style="font-size:10px; font-weight:700; color:#047857; margin-top:2px; min-height:13px;"></div>
+            </div>
             <div class="field" style="grid-column:span 4;"><label for="ocs_siglas">SIGLAS</label><input id="ocs_siglas" type="text" /></div>
             <div class="field" style="grid-column:span 6;"><label for="ocs_lugar">DOC DE REFERENCIA</label><input id="ocs_lugar" type="text" placeholder="Documento de referencia o sustento" /></div>
             <div style="grid-column:span 6; background:#f0f9ff; border:1.5px solid #bae6fd; border-radius:8px; padding:8px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
@@ -18115,6 +18122,128 @@ MOTIVO: ${motivoText}`;
       } : null;
     }
 
+    // =========================================================================
+    // SINCRONIZACIÓN NUMERADOR DRIVE (ORD. INCORPORACIÓN - DOC 2027)
+    // =========================================================================
+    const DRIVE_ORD_INCORP_URL_KEY = 'pnp_drive_ord_incorp_webapp_url';
+    const DEFAULT_DRIVE_ORD_INCORP_URL = '';
+
+    function getDriveOrdIncorpWebAppUrl() {
+      return String(localStorage.getItem(DRIVE_ORD_INCORP_URL_KEY) || DEFAULT_DRIVE_ORD_INCORP_URL || '').trim();
+    }
+
+    function configurarNumeradorDriveOrdIncorp(e) {
+      if (e) e.preventDefault();
+      const actual = getDriveOrdIncorpWebAppUrl();
+      const nueva = prompt(
+        'Pegue la URL de la Aplicación Web de Google Apps Script (termina en /exec) conectada a la hoja "ORD. INCORPORACIÓN" del Drive:\n\n(Deje vacío para desactivar la sincronización con Drive)',
+        actual
+      );
+      if (nueva === null) return;
+      const limpia = String(nueva || '').trim();
+      if (limpia) {
+        localStorage.setItem(DRIVE_ORD_INCORP_URL_KEY, limpia);
+        toast('URL del Numerador Drive guardada. Consultando correlativo...', 'success');
+        cargarSiguienteNroOrdIncorpDesdeDrive();
+      } else {
+        localStorage.removeItem(DRIVE_ORD_INCORP_URL_KEY);
+        const stEl = document.getElementById('ocs_drive_status');
+        if (stEl) stEl.textContent = '';
+        toast('Sincronización con Numerador Drive desactivada', 'info');
+      }
+    }
+
+    function extraerDestinoCortoRegpol(destinoFull) {
+      const clean = String(destinoFull || '').trim().toUpperCase().replace(/\s+/g, ' ');
+      if (!clean) return '';
+      const m = clean.match(/REGPOL\s+(?:HU[AÁ]NUCO|HCO)\s+(.+)$/i);
+      if (m && m[1] && m[1].trim()) return m[1].trim();
+      return clean;
+    }
+
+    function extraerGradoYNombreUsuarioActual() {
+      const full = String(sessionStorage.getItem('pnp_user_fullname') || sessionStorage.getItem('pnp_user_name') || 'ST2 PNP MANSILLA SANTA MARIA JOSE LUIS').trim().toUpperCase();
+      const m = full.match(/^((?:TTE\.?\s*GRAL|GRAL|CRNL|CNL|CMDTE|CMTE|MAY|MY|CAP|TNTE|ALFZ|SS|SB|ST1|ST2|ST3|S1|S2|S3)\s*(?:S\s*)?PNP|EE\.CC\.CAS)\s+(.+)$/i);
+      if (m) {
+        return { grado: m[1].trim().toUpperCase(), apellidos_nombres: m[2].trim().toUpperCase() };
+      }
+      return { grado: '', apellidos_nombres: full };
+    }
+
+    async function cargarSiguienteNroOrdIncorpDesdeDrive() {
+      const url = getDriveOrdIncorpWebAppUrl();
+      const stEl = document.getElementById('ocs_drive_status');
+      const linkEl = document.getElementById('ocsDriveSyncLink');
+      if (!url) {
+        if (stEl) stEl.textContent = '';
+        if (linkEl) linkEl.textContent = '🔗 Conectar Drive';
+        return null;
+      }
+      if (linkEl) linkEl.textContent = '🔗 Drive ✓';
+      if (stEl) {
+        stEl.style.color = '#0369a1';
+        stEl.textContent = '⏳ Consultando Drive...';
+      }
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const resp = await fetch(`${url}${sep}action=next&_t=${Date.now()}`, { cache: 'no-store' });
+        const data = await resp.json();
+        if (data && data.ok && data.nextPadded) {
+          const nroEl = document.getElementById('ocs_nro');
+          if (nroEl) nroEl.value = formatOcsNroOrden(data.nextPadded);
+          if (stEl) {
+            stEl.style.color = '#047857';
+            stEl.textContent = `✓ Drive: siguiente N° ${data.nextPadded}`;
+          }
+          return data.nextPadded;
+        }
+        throw new Error((data && data.error) || 'Respuesta inválida de Drive');
+      } catch (err) {
+        console.warn('Error consultando numerador Drive (ORD. INCORPORACIÓN):', err);
+        if (stEl) {
+          stEl.style.color = '#b45309';
+          stEl.textContent = '⚠ Drive no respondió (manual)';
+        }
+        return null;
+      }
+    }
+
+    async function registrarOrdIncorpEnDrive(ordenData) {
+      const url = getDriveOrdIncorpWebAppUrl();
+      if (!url) return null;
+
+      // Respetar Modo Prueba (CIP 99999999): no escribe nada en Google Sheets
+      const cipTest = String(ordenData?.cip || '').trim();
+      const nomTest = String(ordenData?.claseNombre || ordenData?.nombres || '').toUpperCase();
+      if (cipTest === TEST_DEMO_CIP || nomTest.includes(TEST_DEMO_NAME)) {
+        toast('🧪 MODO PRUEBA: No se registró fila en la hoja ORD. INCORPORACIÓN de Drive.', 'info');
+        return null;
+      }
+
+      const userInfo = extraerGradoYNombreUsuarioActual();
+      const descripcion = String(ordenData?.claseNombre || [ordenData?.grado, ordenData?.nombres].filter(Boolean).join(' ')).trim().toUpperCase();
+      const destinoCorto = extraerDestinoCortoRegpol(ordenData?.destino || '');
+      const motivo = String(ordenData?.motivo || '').trim().toUpperCase();
+
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'registrar',
+          descripcion: descripcion,
+          destino: destinoCorto,
+          motivo: motivo,
+          usuario_grado: userInfo.grado,
+          usuario_nombres: userInfo.apellidos_nombres
+        })
+      });
+      const data = await resp.json();
+      if (!data || !data.ok || !data.numPadded) {
+        throw new Error((data && data.error) || 'No se pudo obtener número desde Drive');
+      }
+      return data;
+    }
+
     function formatOcsNroOrden(elOrVal) {
       const isEl = elOrVal && typeof elOrVal === 'object' && 'value' in elOrVal;
       const raw = String(isEl ? elOrVal.value : (elOrVal || '')).trim().toUpperCase();
@@ -18246,6 +18375,7 @@ MOTIVO: ${motivoText}`;
       const hh = String(now.getHours()).padStart(2, '0');
       const mi = String(now.getMinutes()).padStart(2, '0');
       document.getElementById('ocs_nro').value = '';
+      cargarSiguienteNroOrdIncorpDesdeDrive();
       document.getElementById('ocs_siglas').value = `${fechaCambio.slice(0, 4)}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
       document.getElementById('ocs_lugar').value = docReferencia || '';
       document.getElementById('ocs_hora').value = `${hh}:${mi}`;
@@ -18403,6 +18533,7 @@ MOTIVO: ${motivoText}`;
         <div><b>Doc. Sustento:</b> ${esc(_csOrdenData.docReferencia || '\u2014')}</div>`;
 
       document.getElementById('opcionesGuardarCambioSubunidadModal').classList.add('open');
+      cargarSiguienteNroOrdIncorpDesdeDrive();
       setTimeout(() => { ocsNroEl.focus(); }, 150);
     }
 
@@ -18581,8 +18712,9 @@ MOTIVO: ${motivoText}`;
 
     async function ejecutarGuardadoCambioSubunidad(generarOrden) {
       if (!_csOrdenData) return;
-      const nroVal = formatOcsNroOrden(document.getElementById('ocs_nro'));
-      if (generarOrden && !nroVal) {
+      let nroVal = formatOcsNroOrden(document.getElementById('ocs_nro'));
+      const tieneDriveSync = Boolean(getDriveOrdIncorpWebAppUrl());
+      if (generarOrden && !nroVal && !tieneDriveSync) {
         toast('Por favor ingrese el NRO. DE ORDEN (Ej. 003)', 'warning');
         document.getElementById('ocs_nro')?.focus();
         return;
@@ -18603,6 +18735,23 @@ MOTIVO: ${motivoText}`;
       const btns = [document.getElementById('ocs_btn_generar'), document.getElementById('ocs_btn_generar_oficio'), document.getElementById('ocs_btn_sin_doc')];
       btns.forEach(b => { if (b) b.disabled = true; });
       try {
+        if (generarOrden && tieneDriveSync) {
+          try {
+            toast('Registrando y obteniendo N° oficial en Drive (ORD. INCORPORACIÓN)...', 'info');
+            const driveRes = await registrarOrdIncorpEnDrive(_csOrdenData);
+            if (driveRes && driveRes.numPadded) {
+              nroVal = formatOcsNroOrden(driveRes.numPadded);
+              _csOrdenData.nro = nroVal;
+              const nroInp = document.getElementById('ocs_nro');
+              if (nroInp) nroInp.value = nroVal;
+              toast(`✓ Registrado en Drive (ORD. INCORPORACIÓN) con N° ${nroVal}`, 'success');
+            }
+          } catch (errDrive) {
+            console.warn('Error sincronizando con Drive ORD. INCORPORACIÓN:', errDrive);
+            toast('No se pudo sincronizar con Drive: ' + (errDrive.message || errDrive), 'warning');
+            if (!nroVal) return;
+          }
+        }
         let ok = false;
         if (_csOrdenModo === 'nuevo_personal') {
           ok = await guardarNuevoPersonalConOrden(_csOrdenData, generarOrden);
