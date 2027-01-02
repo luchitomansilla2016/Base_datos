@@ -15162,9 +15162,10 @@
     }
 
     async function extraerCursosRealizadosConGemini(base64Data, mimeType) {
-      const apiKey = localStorage.getItem('GEMINI_API_KEY');
+      const apiKey = String(localStorage.getItem('GEMINI_API_KEY') || '').trim();
       if (!apiKey) {
-        throw new Error('Primero conecta tu clave de Gemini en el Asistente IA de Visión superior.');
+        if (typeof openAiKeyConfigModal === 'function') openAiKeyConfigModal();
+        throw new Error('No hay clave de Gemini guardada en este navegador. Pegue su API Key en la ventana abierta y vuelva a intentar.');
       }
 
       const promptText = `Analiza esta captura de pantalla de "DATOS ACADEMICO" / "INFORMACION DEL PERSONAL POLICIAL" de la Policía Nacional del Perú (PNP).
@@ -22627,6 +22628,7 @@ MOTIVO: ${d.motivo || d.motivoCambio || 'CAMBIO DE SUBUNIDAD'}`;
                 <button type="button" onclick="pegarCapturaCursosDesdePortapapeles(event)" style="background:#ffffff; color:#0369a1; border:1px solid #7dd3fc; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">&#128203; Pegar Captura (Ctrl + V)</button>
                 <button type="button" onclick="document.getElementById('crAiFileInput')?.click()" style="background:#ffffff; color:#047857; border:1px solid #6ee7b7; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">&#128193; Subir Imagen</button>
                 <button type="button" onclick="capturarPantallaCursosIA(event)" style="background:#ffffff; color:#7c3aed; border:1px solid #ddd6fe; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">&#128247; Capturar Pantalla</button>
+                <button type="button" onclick="openAiKeyConfigModal()" style="background:#ffffff; color:#b45309; border:1px solid #fde68a; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">&#128273; Clave Gemini</button>
                 <input type="file" id="crAiFileInput" accept="image/*" style="display:none;" onchange="handleCrAiFileChange(event)" />
               </div>
               <div id="cr_ai_status" style="width:100%; font-size:11.5px; font-weight:700; color:#0369a1; display:none;"></div>
