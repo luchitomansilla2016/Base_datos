@@ -18172,7 +18172,7 @@ MOTIVO: ${motivoText}`;
       const hh = String(now.getHours()).padStart(2, '0');
       const mi = String(now.getMinutes()).padStart(2, '0');
       document.getElementById('ocs_nro').value = '';
-      document.getElementById('ocs_siglas').value = document.getElementById('ocs_siglas').value || `${fechaCambio.slice(0, 4)}-COMOPPOL/DIRNOS PNP/REGPOL HUANUCO/EM-OFAD.AREREHUM.MP`;
+      document.getElementById('ocs_siglas').value = `${fechaCambio.slice(0, 4)}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
       document.getElementById('ocs_lugar').value = docReferencia || '';
       document.getElementById('ocs_hora').value = `${hh}:${mi}`;
       const selObs = document.getElementById('ocs_obs_select');
@@ -18300,7 +18300,7 @@ MOTIVO: ${motivoText}`;
       ocsNroEl.value = '';
       ocsNroEl.placeholder = 'Ej. 001-2026';
 
-      document.getElementById('ocs_siglas').value = `${fechaYmd.slice(0, 4)}-COMOPPOL/DIRNOS PNP/REGPOL HUANUCO/EM-OFAD.AREREHUM.MP`;
+      document.getElementById('ocs_siglas').value = `${fechaYmd.slice(0, 4)}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
       document.getElementById('ocs_lugar').value = _csOrdenData.docReferencia || '';
       document.getElementById('ocs_hora').value = `${hh}:${mi}`;
       document.getElementById('ocs_vacaciones').value = 'NO REGISTRA';
@@ -18548,7 +18548,7 @@ MOTIVO: ${motivoText}`;
       const row = (lbl, val) => `<tr><td style="${L}">${lbl}</td><td style="${S}">:</td><td colspan="3" style="${V}">${e(val)}</td></tr>`;
       const f = d.firmante || { cip: '', nombre: '', grado: '', cargo: '' };
       const nroVal = d.nro ? e(d.nro) : '01';
-      const siglasVal = d.siglas ? e(d.siglas) : `${(d.fechaYmd || '').slice(0, 4)}-COMOPPOL/DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
+      const siglasVal = d.siglas ? e(d.siglas) : `${(d.fechaYmd || '').slice(0, 4)}-DIRNOS PNP/REGPOL HCO/EM-OFAD.AREREHUM.MP`;
       const efNombres = e(d.nombres || '');
       const efGrado = e(d.grado || '');
 
