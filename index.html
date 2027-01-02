@@ -18664,7 +18664,7 @@ MOTIVO: ${motivoText}`;
           </table>
           <div style="width:100%; border-top:1px solid #000; margin:4px 0 4px 0;"></div>
           <p style="text-align:right; margin:0; padding-right:50px; font-family:'Arial Narrow', Arial, sans-serif; font-size:8.5pt;">${e(_csFechaLarga(d.fechaYmd))}</p>
-          <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:${esCopiaInferior ? '14px' : '40px'}; padding-left:1.875cm; padding-right:35px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:${esCopiaInferior ? '42px' : '68px'}; padding-left:1.875cm; padding-right:35px;">
             ${esCopiaInferior ? `
             <div style="display:inline-flex; align-items:flex-end; gap:12px;">
               <div style="display:inline-flex; flex-direction:column; align-items:center; min-width:160px;">
@@ -18693,7 +18693,7 @@ MOTIVO: ${motivoText}`;
       if (!_csOrdenData) return;
       const copiaSup = _csOrdenCopiaHtml(_csOrdenData, false);
       const copiaInf = _csOrdenCopiaHtml(_csOrdenData, true);
-      const corte = `<div class="ocs-corte" style="height:3.6cm;"></div>`;
+      const corte = `<div class="ocs-corte" style="height:3.25cm;"></div>`;
       document.getElementById('ocsSheet').innerHTML = copiaSup + corte + copiaInf;
       if (abrir === true) document.getElementById('ordenCambioSubunidadPreviewModal').classList.add('open');
     }
